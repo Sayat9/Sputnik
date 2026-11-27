@@ -531,3 +531,6 @@ body.bt-peek #battle { display: none !important; }
 .bt-boom.arc .flash { background: radial-gradient(circle, rgba(255, 255, 255, .95) 0, rgba(200, 160, 255, .65) 35%, transparent 70%); }
 .bt-boom.arc .ball { background: radial-gradient(circle, #fff 0, #cfa8ff 30%, #7a4de0 60%, rgba(60, 20, 120, 0) 78%); }
 .bt-boom.arc .ring { border-color: rgba(200, 160, 255, .95); } .bt-boom.arc .shard { background: #e2ccff; box-shadow: 0 0 6px #9a6cff; }
+/* Башня, 27.11: лужа чернил и рунный круг */
+.bt-zcell.k-ink { background: radial-gradient(ellipse at 50% 55%, rgb(20 20 45 / .62), rgb(40 30 80 / .32) 70%); box-shadow: inset 0 0 0 1px rgb(120 110 200 / .3); }
+.bt-zcell.k-rune { background: radial-gradient(circle, rgb(120 170 255 / .26), rgb(80 110 230 / .1)); box-shadow: inset 0 0 0 1px rgb(150 190 255 / .6); animation: kelpulse 1.4s ease-in-out infinite alternate; }

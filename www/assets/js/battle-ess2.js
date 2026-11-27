@@ -3946,5 +3946,177 @@
     if (ok) { sx.hp = Math.max(1, Math.round(sx.maxHp * 0.75)); log(`Загадка сфинкса: ${h.name} отгадывает (${tot} против 16). Сфинкс ранен.`, "good"); }
     else { for (const x of hs) x.riddleDis = true; log(`Загадка сфинкса: ${h.name} не отгадывает (${tot} против 16). Первая атака каждого героя — с помехой.`, "bad"); }
     S.riddle = { hero: h.name, total: tot, ok }; };
+  /* ===== Башня, 27.11: ещё 9–6 класс и пугало-голем (автор одобрил; числа — черновик) ===== */
+  Object.assign(D.essCd, { "ink-blot": 3, "living-broom": 2, "stone-chick": 3, "failed-apprentice": 2, "spire-griffon": 4, "hearth-spirit": 4, "scarecrow-golem": 3, "tower-warden": 4, "spire-wyvern": 3, puppeteer: 4 });
+  Object.assign(D.monTune, { "ink-blot": { role: "ranged", keep: 2, focus: ["nearest"] }, "living-broom": { role: "skirmisher", focus: ["nearest"] }, "stone-chick": { role: "brute", focus: ["nearest"] },
+    "failed-apprentice": { role: "ranged", keep: 3, focus: ["weak", "nearest"] }, "spire-griffon": { role: "skirmisher", focus: ["weak", "nearest"], noFlee: true }, "hearth-spirit": { role: "brute", focus: ["cluster", "nearest"], noFlee: true },
+    "scarecrow-golem": { role: "brute", focus: ["nearest"], noFlee: true }, "tower-warden": { role: "ranged", keep: 3, focus: ["weak"], noFlee: true }, "spire-wyvern": { role: "skirmisher", focus: ["weak", "nearest"], noFlee: true },
+    puppeteer: { role: "secondLine", focus: ["weak", "nearest"], noFlee: true }, marionette: { role: "brute", focus: ["nearest"], noFlee: true } });
+  Object.assign(D.status, {
+    inked: { name: "В чернилах", ico: '<path d="M12 4c3 4 5 7 5 10a5 5 0 01-10 0c0-3 2-6 5-10z"/><path d="M4 20h16"/>', desc: "Обзор −1 клетка." },
+    noreact: { name: "Сбит с толку", ico: '<path d="M6 6l12 12M18 6L6 18"/>', desc: "Нет реакции до своего хода." },
+    stonefright: { name: "Окаменел от испуга", good: true, ico: '<rect x="7" y="9" width="10" height="9" rx="2"/><path d="M9 9V6h6v3"/>', desc: "Защита +3, скорость 0." },
+    unmasked: { name: "Механизм", good: true, ico: '<circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/>', desc: "Солома сброшена: без Защиты, Уворот +2, скорость +2 клетки, атаки +1 к попаданию и +4 урона." },
+    frameon: { name: "Каркас", good: true, ico: '<path d="M6 4v16M18 4v16M6 8h12M6 16h12"/>', desc: "Скорость +1 клетка, урон ближних атак +2." },
+    springjump: { name: "После прыжка", good: true, ico: '<path d="M5 19c2-8 12-8 14 0"/><path d="M12 5v6"/>', desc: "Следующая атака в этот ход — с преимуществом." },
+    spirevenom: { name: "Яд шпиля", ico: '<path d="M12 3l3 7-3 11-3-11z"/>', desc: "1к6 ядом в начале своего хода." } });
+  const nearestTo = (t, skip) => live().filter(o => alive(o) && !o.down && !o.isObj && o !== t && !(skip || []).includes(o)).sort((a, b) => dist(a, t) - dist(b, t))[0] || null;
+  const twNear = (t, u, r = 1) => B.freeCellsNear(t, r, u).sort((p, q) => distCell(u, p[0], p[1]) - distCell(u, q[0], q[1]));
+  /* Чернильная клякса: след (обзор −1) и лужа (скользко) */
+  const inkOn = t => { if (!has(t, "inked")) { if (t.inkBase == null) t.inkBase = t.sightMod || 0; t.sightMod = t.inkBase - 1; } addStatus(t, "inked", { k: Infinity, data: durEnd(t, 1) }); };
+  const inkFix = () => { if (!B.S) return; for (const o of live()) if (o.inkBase != null && !has(o, "inked")) { o.sightMod = o.inkBase; o.inkBase = null; } };
+  P["ink-blot"] = { afterAttack(u, ctx) { const r = ctx.res, t = ctx.tgt; if (r && r.hit && t && t.side !== u.side && alive(t) && !t.down && !t.isObj) { inkOn(t); fx(t, "в чернилах", "bad"); } } };
+  P["body:ink-blot"] = { resist(u, { dt }) { return dt === "bludgeon"; } };
+  A["ink-blot"] = { time: "action", tgt(u) { return { type: "cell", prompt: "Лужа чернил: центр области 3×3 в 4 клетках", cells: B.cellsWithin(u, 4).filter(([x, y]) => B.inB(x, y)), kind: "area", radius: 1 }; },
+    can(u) { return foesIn(u, 5).length ? true : "нет врагов рядом"; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; ctl.commit(); B.addZone({ kind: "ink", owner: u.id, cells: crBox(c[0], c[1], 1), until: B.S.round + 2, dc: dcOf(u, u.side === "hero" ? "dex" : "con") });
+      fx(u, "лужа чернил", "good"); log(`${u.name} разливает чернила: пол скользкий.`, "skill"); return true; },
+    ai(u) { const b = crBestBox(u, 4, 1, 1); return b ? { cell: b.cell, score: 4 + b.sc * 2 } : null; } };
+  /* Зоны Башни: вход в лужу чернил и рунный круг (шаг движения), начало хода в рунном круге */
+  const zoneHit = async (u, entering) => {
+    const S = B.S; if (!S || !S.zones || !S.zones.length || !alive(u) || u.down || u.isObj) return;
+    for (const z of B.zonesAt(u)) {
+      if (!alive(u) || u.down) break; const ow = B.byId(z.owner);
+      if (z.kind === "ink" && entering && !B.isFlying(u) && !has(u, "prone")) {
+        const sv = await save(u, "dex", z.dc || 12, "Лужа чернил", [], ow);
+        if (!sv.ok && alive(u)) { B.knock(u, ow); addStatus(u, "slowed", { k: 1, when: "end", data: { mult: 0 } }); fx(u, "поскользнулся", "bad"); log(`${u.name} поскальзывается в чернилах.`, "bad"); }
+      } else if (z.kind === "rune" && ow && ow.side !== u.side) {
+        const tag = S.round + ":" + S.turn; z.hit ||= {}; if (z.hit[u.id] === tag) continue; z.hit[u.id] = tag;
+        fx(u, "руны жгут", "bad"); await B.applyDamage(ow, u, [{ v: roll(2, 6).total, dt: "force", label: "Рунный круг" }], { src: ow, noAbilParts: true });
+      }
+    }
+  };
+  { const pi = B.illusionCheck; B.illusionCheck = async function (u) { if (pi) await pi.apply(this, arguments); await zoneHit(u, true); }; }
+  { const p1 = B.coldTurnStart; B.coldTurnStart = async function (u) { inkFix(); if (p1) await p1.apply(this, arguments); if (alive(u) && !u.down) await zoneHit(u, false); }; }
+  { const p2 = B.coldTurnEnd; B.coldTurnEnd = async function (u) { if (p2) await p2.apply(this, arguments); inkFix(); }; }
+  /* Ожившая метла (пассивка — вне боя, index.html: стоянка и ночлег) */
+  P["living-broom"] = {};
+  P["body:living-broom"] = { vulnerable(u, { dt }) { return dt === "fire"; } };
+  A["living-broom"] = { time: "action", tgt(u) { return specUnit(u, "Взмах метлой: враг рядом", foesIn(u, 1), B.cellsWithin(u, 1)); }, can(u) { return foesIn(u, 1).length ? true : "рядом нет врага"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); const sv = await save(t, "str", dcOf(u, "dex"), "Взмах метлой", [], u);
+      if (!sv.ok && alive(t) && !t.down) { await B.push(t, u.x, u.y, 1); if (alive(t) && t.t) t.t.react = 0; addStatus(t, "noreact", { k: Infinity, data: { endAtStartOf: t.id } }); fx(t, "без реакции", "bad"); } return true; },
+    ai(u) { const ts = foesIn(u, 1); return ts.length ? { unit: ts[0], score: 6 } : null; } };
+  /* Каменный птенец */
+  P["stone-chick"] = { onDamaged(u) { if (u.chickDone || !alive(u) || u.down || u.hp >= u.maxHp / 2) return; u.chickDone = true;
+      addStatus(u, "stonefright", { k: Infinity, data: { prot: 3, ...durEnd(u, 1) } }); addStatus(u, "slowed", { k: Infinity, data: { mult: 0, ...durEnd(u, 1) } }); fx(u, "окаменел от испуга", "good"); log(`${u.name} каменеет от испуга: Защита +3, не двигается.`, "skill"); } };
+  A["stone-chick"] = { time: "action", tgt(u) { return specUnit(u, "Свалиться сверху: враг рядом", foesIn(u, 1), B.cellsWithin(u, 1)); }, can(u) { if (has(u, "prone")) return "ты и так лежишь"; return foesIn(u, 1).length ? true : "рядом нет врага"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); ui() && ui().banner("Свалиться сверху");
+      await B.applyDamage(u, t, [{ v: roll(1, 8).total, dt: "bludgeon", label: "Свалиться сверху" }], { src: u });
+      if (alive(t) && !t.down) { const sv = await save(t, "str", dcOf(u, "con"), "Свалиться сверху", [], u); if (!sv.ok) { B.knock(t, u); fx(t, "сбит с ног", "bad"); } }
+      if (alive(u) && !u.down) { B.knock(u, u); fx(u, "упал", ""); } return true; },
+    ai(u) { const ts = foesIn(u, 1).filter(t => !has(t, "prone")); return ts.length && !has(u, "prone") ? { unit: ts[0], score: 6 } : null; } };
+  /* Ученик-неудачник */
+  P["failed-apprentice"] = { abilityParts(u, { tgt, parts, o }) { if (!tgt || tgt === u || tgt.side === u.side || o.sparkDone || !parts.some(p => p.v > 0)) return; o.sparkDone = true;
+      if (roll(1, 6).total === 6) { parts.push({ v: roll(1, 6).total, dt: "force", label: "Дикая искра" }); fx(u, "дикая искра", "good"); } } };
+  P["body:failed-apprentice"] = { async turnStartAsync(u) { if (u.side !== "mon") return; u.twinBolt = false; const d = roll(1, 6).total;
+      if (d === 1) { log(`${u.name}: заклятье срывается и бьёт по нему самому.`, "good"); fx(u, "сорвалось", "good"); await B.applyDamage(null, u, [{ v: roll(1, 6).total, dt: "force", label: "Сорвавшееся заклятье" }], {}); }
+      else if (d === 6) { u.twinBolt = true; fx(u, "заклятье удалось", "bad"); } },
+    afterAttack(u, ctx) { const a = ctx.atk, t = ctx.tgt; if (!u.twinBolt || !a || a.kind !== "ranged" || !t) return; u.twinBolt = false; B.queue(async () => { if (alive(u) && !u.down && alive(t) && !t.down) { log(`${u.name}: второй снаряд!`, "bad"); await B.doAttack(u, t, a, { free: true }); } }); } };
+  A["failed-apprentice"] = { time: "action", tgt(u) { return specUnit(u, "Неустойчивый снаряд: цель в 6 клетках", foesIn(u, 6), B.cellsWithin(u, 6)); }, can(u) { return foesIn(u, 6).length ? true : "нет цели в 6 клетках"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); ui() && ui().banner("Неустойчивый снаряд");
+      const d1 = roll(1, 8).total, d2 = roll(1, 8).total, v = d1 + d2, dc = dcOf(u, "int");
+      const hit = async x => { const sv = await save(x, "dex", dc, "Неустойчивый снаряд", [], u); if (alive(x)) await B.applyDamage(u, x, [{ v: sv.ok ? Math.floor(v / 2) : v, dt: "force", label: "Неустойчивый снаряд" }], { src: u }); };
+      await hit(t);
+      if (d1 === 1 || d2 === 1) { const n = nearestTo(t); if (n) { log(`Снаряд срывается и задевает ${n.name}!`, "bad"); fx(n, "задело снарядом", "bad"); await hit(n); } }
+      return true; },
+    ai(u) { const ts = foesIn(u, 6).sort((a, b) => a.hp - b.hp); return ts.length ? { unit: ts[0], score: 8 } : null; } };
+  /* Грифон шпиля */
+  P["spire-griffon"] = { turnStart(u) { for (const e of enemiesOf(u)) if (alive(e) && dist(e, u) <= 2 && has(e, "hidden")) { removeStatus(e, "hidden"); fx(e, "замечен", "bad"); log(`${u.name} замечает ${e.name}.`, "skill"); } } };
+  const liftable = t => (t.w || 1) * (t.h || 1) === 1 && (t.size || 1) <= 1 && !t.isObj;
+  A["spire-griffon"] = { time: "action", tgt(u) { return specUnit(u, "Унести в небо: соседняя цель", foesIn(u, 1).filter(liftable), B.cellsWithin(u, 1)); }, can(u) { return foesIn(u, 1).some(liftable) ? true : "рядом нет цели среднего размера"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); const sv = await save(t, "str", dcOf(u, "str"), "Унести в небо", [], u); if (sv.ok || !alive(t) || t.down) return true;
+      const al = alliesOf(t).filter(a => alive(a) && a !== t && !a.down), cs = B.cellsWithin(t, 3).filter(([x, y]) => B.inB(x, y) && (x !== t.x || y !== t.y) && B.canStand(t, x, y))
+        .map(c => [c, al.length ? Math.min(...al.map(a => distCell(a, c[0], c[1]))) : 0]).sort((p, q) => q[1] - p[1]);
+      if (cs.length) { const [x, y] = cs[0][0]; await B.teleport(t, x, y); const c = twNear(t, u)[0]; if (c) await B.teleport(u, c[0], c[1]); log(`${u.name} уносит ${t.name} и бросает.`, "bad"); }
+      await B.applyDamage(u, t, [{ v: roll(2, 6).total, dt: "bludgeon", label: "Унести в небо" }], { src: u }); if (alive(t) && !t.down) { B.knock(t, u); fx(t, "брошен", "bad"); } return true; },
+    ai(u) { const ts = foesIn(u, 1).filter(liftable).sort((a, b) => a.hp - b.hp); return ts.length ? { unit: ts[0], score: 10 } : null; } };
+  /* Каминный дух */
+  P["hearth-spirit"] = { turnStart(u) { for (const e of enemiesOf(u)) if (e.pass && !e.pass.includes("body:fanflame")) e.pass.push("body:fanflame"); } };
+  P["body:fanflame"] = { dmgFlat(u, { dt, v, memo }) { if (dt !== "fire" || !(v > 0) || (memo && memo.fan)) return 0; if (!enemiesOf(u).some(e => alive(e) && !e.down && (e.pass || []).includes("hearth-spirit") && dist(e, u) <= 2)) return 0; if (memo) memo.fan = true; return 2; } };
+  P["body:hearth-spirit"] = { dmgFlat(u, { dt, v }) { if (dt !== "fire" || !(v > 0)) return 0; B.heal(u, v, u); fx(u, `+${v} от огня`, "good"); return -v; }, vulnerable(u, { dt }) { return dt === "cold"; } };
+  A["hearth-spirit"] = { time: "action", tgt(u) { return coneSpec(u, "Выдох пламени", 3); }, can(u) { return B.cellsWithin(u, 1).some(c => coneFoes(u, c, 3).length) ? true : "никого в конусе"; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; const cells = coneCells(u, c[0], c[1], 3), ts = coneFoes(u, c, 3); if (!ts.length) return false; ctl.commit(); ui() && ui().banner("Выдох пламени");
+      for (const t of ts) await saveDmg(u, t, "dex", dcOf(u, "cha"), [2, 6], "fire", "Выдох пламени", ["splash"]);
+      if (B.igniteAt) for (const [x, y] of cells) B.igniteAt(x, y, u); return true; },
+    ai(u) { const b = bestCone(u, 3); return b ? { cell: b.cell, score: 6 + b.n * 3 } : null; } };
+  /* Пугало-голем: солома слетает — встаёт механизм */
+  P["body:scarecrow-golem"] = {
+    beforeZero(u) { if (u.unmaskedDone) return false; u.unmaskedDone = true; u.prot = 0; u.ac += 2; addStatus(u, "unmasked", { k: Infinity }); log(`${u.name} сбрасывает солому: внутри — механизм!`, "bad"); fx(u, "сбросил солому", "bad"); return Math.max(1, Math.round(u.maxHp * 0.4)); },
+    vulnerable(u, { dt }) { return dt === "fire" && !u.unmaskedDone; },
+    speedBonus(u) { return u.unmaskedDone ? 2 : 0; },
+    attackMods(u, ctx) { if (u.unmaskedDone) ctx.mods.push({ l: "Механизм", v: 1 }); },
+    dmgBonusVs(u, { o }) { return u.unmaskedDone && o && o.ctx && onceO(o, "maskDmg") ? 4 : 0; } };
+  P["scarecrow-golem"] = {
+    onDamaged(u) { if (u.frameDone || !alive(u) || u.down || u.hp >= u.maxHp / 2) return; u.frameDone = true; addStatus(u, "frameon", { k: Infinity }); fx(u, "каркас", "good"); log(`${u.name}: под соломой — каркас.`, "skill"); },
+    speedBonus(u) { return has(u, "frameon") ? 1 : 0; },
+    dmgBonusVs(u, { o }) { return has(u, "frameon") && o && o.ctx && o.ctx.melee && onceO(o, "frameDmg") ? 2 : 0; },
+    attackMods(u, ctx) { if (has(u, "springjump") && ctx.adv) { ctx.adv.push("пружинный прыжок"); removeStatus(u, "springjump"); } } };
+  const jumpCells = u => B.cellsWithin(u, 3).filter(([x, y]) => B.inB(x, y) && (x !== u.x || y !== u.y) && B.canStand(u, x, y));
+  A["scarecrow-golem"] = { time: "bonus", tgt(u) { return { type: "cell", prompt: "Пружинный прыжок: куда (до 3 клеток)", cells: jumpCells(u), kind: "move" }; },
+    can(u) { if (speedOf(u) <= 0) return "не можешь двигаться"; return jumpCells(u).length ? true : "некуда прыгнуть"; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c || !B.canStand(u, c[0], c[1])) return false; ctl.commit(); await B.teleport(u, c[0], c[1]); addStatus(u, "springjump", { k: Infinity, data: durEnd(u, 0) }); fx(u, "прыжок", "good"); return true; },
+    ai(u) { if (enemiesOf(u).some(e => alive(e) && !e.down && dist(e, u) <= 1)) return null; let best = null;
+      for (const [x, y] of jumpCells(u)) { const n = enemiesOf(u).filter(e => alive(e) && !e.down && distCell(e, x, y) <= 1).length; if (n && (!best || n > best.n)) best = { cell: [x, y], n }; }
+      return best ? { cell: best.cell, score: 7 } : null; } };
+  /* Смотритель Башни: учёность, рунный круг, переходы между кругами */
+  P["tower-warden"] = {
+    saveAura(a, { u, ctx }) { if (a !== u && B.zonesAt(u, "rune").some(z => z.owner === a.id)) ctx.mods.push({ l: "Рунный круг", v: 2 }); },
+    saveMods(u, ctx) { if (B.zonesAt(u, "rune").some(z => z.owner === u.id)) ctx.mods.push({ l: "Рунный круг", v: 2 }); },
+    foeSaveAura(e, { ctx }) { if (ctx.o && ctx.o.from === e) ctx.mods.push({ l: "Учёность (Сл +1)", v: -1 }); } };
+  { const prevUA = B.useActive; B.useActive = async function (u, id) { const mp0 = u.mp, r = await prevUA.apply(this, arguments);
+      if (r && u.side === "hero" && (u.pass || []).includes("tower-warden") && u.mp < mp0) { u.loreN = (u.loreN || 0) + 1; if (u.loreN % 3 === 0) { B.setMp(u, mp0); fx(u, "учёность: без маны", "good"); log(`${u.name}: учёность — активка без маны.`, "skill"); } }
+      return r; }; }
+  const runesOf = u => (B.S.zones || []).filter(z => z.kind === "rune" && z.owner === u.id);
+  A["tower-warden"] = { time: "action", tgt(u) { return { type: "cell", prompt: "Рунный круг: центр круга 3×3 в 5 клетках", cells: B.cellsWithin(u, 5).filter(([x, y]) => B.inB(x, y)), kind: "area", radius: 1 }; },
+    can() { return true; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; ctl.commit(); const mine = runesOf(u); if (mine.length >= 2) B.S.zones = B.S.zones.filter(z => z !== mine[0]);
+      B.addZone({ kind: "rune", owner: u.id, cells: crBox(c[0], c[1], 1), until: B.S.round + 3 }); ui() && ui().banner("Рунный круг"); log(`${u.name} чертит рунный круг.`, "skill"); return true; },
+    ai(u) { const b = crBestBox(u, 5, 1, 1); if (b) return { cell: b.cell, score: 6 + b.sc * 3 }; if (!runesOf(u).length) { const c = twNear(u, u, 2)[0]; if (c) return { cell: c, score: 3 }; } return null; } };
+  P["body:tower-warden"] = { async turnStartAsync(u) { const S = B.S; if (!S || u.side !== "mon" || (u.runeJump != null && S.round - u.runeJump < 2)) return; const es = enemiesOf(u).filter(e => alive(e) && !e.down); if (!es.some(e => dist(e, u) <= 1)) return;
+      const far = ([x, y]) => Math.min(99, ...es.map(e => distCell(e, x, y)));
+      const cs = runesOf(u).flatMap(z => z.cells).filter(([x, y]) => B.inB(x, y) && B.canStand(u, x, y)).sort((p, q) => far(q) - far(p)); if (!cs.length || far(cs[0]) <= 1) return;
+      u.runeJump = S.round; await B.teleport(u, cs[0][0], cs[0][1]); fx(u, "рунный переход", "bad"); log(`${u.name} переносится в рунный круг.`, "bad"); } };
+  /* Виверна шпиля: яд и нырок */
+  const venomOn = (u, t) => { if (B.immuneTo && B.immuneTo(t, "poisoned")) return false; const st = has(t, "spirevenom"); if (st) { st.data.left = 2; return true; }
+    addStatus(t, "spirevenom", { k: Infinity, data: { by: u.id, left: 2 } }); if (t.pass && !t.pass.includes("body:spirevenom")) t.pass.push("body:spirevenom"); addStatus(t, "poisoned", { k: 2, when: "end" }); return true; };
+  P["body:spirevenom"] = { async turnStartAsync(u) { const st = has(u, "spirevenom"); if (!st) { u.pass = u.pass.filter(p => p !== "body:spirevenom"); return; } st.data.left--; const src = B.byId(st.data.by);
+      log(`${u.name}: яд шпиля жжёт.`, "bad"); await B.applyDamage(src, u, [{ v: roll(1, 6).total, dt: "poison", label: "Яд шпиля" }], { src, noAbilParts: true });
+      if (st.data.left <= 0) { removeStatus(u, "spirevenom"); u.pass = u.pass.filter(p => p !== "body:spirevenom"); } } };
+  P["spire-wyvern"] = { onHitDealt(u, { tgt, atk }) { if (!tgt || !alive(tgt) || tgt.down || tgt.isObj || !atk || atk.dt !== "pierce") return;
+      B.queue(async () => { if (!alive(tgt) || tgt.down) return; const sv = await save(tgt, "con", dcOf(u, "con"), "Яд шпиля", ["poison"], u); if (!sv.ok && alive(tgt) && venomOn(u, tgt)) fx(tgt, "яд шпиля", "bad"); }); } };
+  const diveTargets = (u, r) => foesIn(u, r + 1).filter(t => dist(u, t) <= 1 || B.freeCellsNear(t, 1, u).some(c => distCell(u, c[0], c[1]) <= r));
+  A["spire-wyvern"] = { time: "action", tgt(u) { return specUnit(u, "Жалящий нырок: цель (полёт до 4 клеток)", diveTargets(u, 4), B.cellsWithin(u, 5)); },
+    can(u) { if (!atkFor(u, "melee")) return "нужна атака ближнего боя"; return diveTargets(u, 4).length ? true : "нет цели"; },
+    async run(u, pk, ctl) { const t = pk.unit, a = atkFor(u, "melee"); if (!t || !a) return false;
+      if (dist(u, t) > 1) { const c = twNear(t, u)[0]; if (!c) return false; await B.teleport(u, c[0], c[1]); }
+      const ex = [{ n: 2, s: 6, b: 0, dt: "poison", label: "Жалящий нырок" }]; if (has(t, "spirevenom") || has(t, "poisoned")) ex.push({ n: 2, s: 6, b: 0, dt: "poison", label: "Яд по отравленному" });
+      const r = await B.doAttack(u, t, a, { extra: ex, onCommit: () => { B.commitAttack(u, a, t); ctl.commit(); } }); if (r && r.cancelled) ctl.commit(); return true; },
+    ai(u) { const ts = diveTargets(u, 4).sort((p, q) => (has(q, "spirevenom") ? 1 : 0) - (has(p, "spirevenom") ? 1 : 0)); return ts.length ? { unit: ts[0], score: has(ts[0], "spirevenom") ? 13 : 9 } : null; } };
+  /* Кукловод и марионетки */
+  const dollsOf = u => live().filter(o => alive(o) && o.ref === "marionette" && o.owner === u.id);
+  const spawnDoll = (u, side, rounds) => { const c = B.freeCellsNear(u, 2, { size: 1, side, id: "tmpd" })[0]; if (!c) return null; const m = B.monUnit("marionette", -1);
+    Object.assign(m, { summon: true, kind: "doll", owner: u.id, side, idx: null, x: c[0], y: c[1], noReward: true, auto: true, ess: [], name: "Марионетка", base: "Марионетка", ...(rounds ? { expires: B.S.round + rounds } : {}) });
+    if (side === "hero") { const lv = (u.hero && u.hero.level) || u.level || 1, dm = amod(u.abil.dex); m.maxHp = m.hp = 5 * lv; m.atk = m.atk.map(a => ({ ...a, hit: (u.pb || 2) + dm, dmg: { ...a.dmg, n: 1, s: 8, b: dm } })); }
+    B.addUnit(m, u.id); m.ai = Object.assign({}, m.ai, { noFlee: true, fleeHp: null }); const g = ui(); if (g) g.refresh(); return m; };
+  B.spawnDoll = spawnDoll;
+  const swapPlaces = (a, b) => { const ax = a.x, ay = a.y; a.x = b.x; a.y = b.y; b.x = ax; b.y = ay; B.breakGrapples(a); B.breakGrapples(b); fx(a, "нити", "good"); log(`${a.name} меняется местами с ${b.name}.`, "skill"); const g = ui(); if (g) g.refresh(); };
+  P["body:puppeteer"] = { async turnStartAsync(u) { const S = B.S; if (!S || u.side !== "mon") return; if (!u.dollsMade) { u.dollsMade = true; if (spawnDoll(u, "mon", 0) && spawnDoll(u, "mon", 0)) log(`${u.name} дёргает нити: оживают марионетки.`, "bad"); }
+      if (u.threadRound === S.round || !enemiesOf(u).some(e => alive(e) && !e.down && dist(e, u) <= 1)) return;
+      const d = dollsOf(u).filter(o => !o.down && dist(o, u) <= 6 && dist(o, u) >= 2 && !enemiesOf(u).some(e => alive(e) && !e.down && dist(e, o) <= 1))[0]; if (d) { u.threadRound = S.round; swapPlaces(u, d); } } };
+  { const ps = B.sphinxRiddle; B.sphinxRiddle = function (S) { if (ps) ps.apply(this, arguments); try { for (const m of B.mons().filter(m => m.ref === "puppeteer" && alive(m) && !m.dollsMade)) { m.dollsMade = true; spawnDoll(m, "mon", 0); spawnDoll(m, "mon", 0); } } catch (e) { console.error("puppeteer:", e); } }; }
+  { const prevShare = B.shareDamage; B.shareDamage = async function (src, tgt, total, o) {
+      if (total > 0 && tgt && (tgt.pass || []).includes("body:puppeteer") && !(o && o.shared) && dollsOf(tgt).length) { total = Math.ceil(total / 2); fx(tgt, "нити держат удар", ""); }
+      return prevShare ? prevShare.call(this, src, tgt, total, o) : total; }; }
+  P.puppeteer = {};
+  A.puppeteer = { time: "action", tgt() { return { type: "none" }; },
+    can(u) { if (!B.freeCellsNear(u, 2, { size: 1, side: u.side, id: "tmpd" }).length) return "нет места рядом"; if (u.side === "mon" && (dollsOf(u).length >= 2 || (u.resummon || 0) >= 2)) return "куклы на месте"; return true; },
+    async run(u, pk, ctl) { ctl.commit(); if (u.side === "hero") { for (const d of dollsOf(u)) B.vanish(d, "обрывает нити"); } else u.resummon = (u.resummon || 0) + 1;
+      const m = spawnDoll(u, u.side, u.side === "hero" ? 3 : 0); if (m) log(`${u.name} выпускает марионетку.`, "skill"); return true; },
+    ai(u) { if (u.side === "hero") return foesIn(u, 6).length && !dollsOf(u).length ? { score: 7 } : null; return dollsOf(u).length < 2 && (u.resummon || 0) < 2 ? { score: 9 } : null; } };
+  { const prevIA = B.iceActions; B.iceActions = (u, out) => { out = prevIA ? prevIA(u, out) : out;
+      if (u.side === "hero" && !u.summon && (u.pass || []).includes("puppeteer") && B.S) { const ds = live().filter(o => alive(o) && !o.down && o.summon && o.owner === u.id && dist(o, u) <= 6 && (o.w || 1) === (u.w || 1) && (o.h || 1) === (u.h || 1)), used = u.threadRound === B.S.round;
+        out.push({ id: "threads", cat: "other", label: "Нити кукловода", ico: "move", sub: ds.length ? "поменяться местами со своим призванным в 6 клетках · бесплатно, раз в раунд" : "нет своего призванного в 6 клетках", enabled: !!ds.length && !used, why: used ? "уже в этом раунде" : "нет призванного рядом",
+          run: async () => { const d = ds.length === 1 ? ds[0] : await chooseTarget(u, ds, "Нити кукловода: с кем поменяться местами", "heal"); if (!d) return false; u.threadRound = B.S.round; swapPlaces(u, d); return true; } }); }
+      return out; }; }
   B.fillActiveTimes();
 })();

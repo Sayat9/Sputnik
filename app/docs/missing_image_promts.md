@@ -152,6 +152,52 @@
 
 > `full-body an unremarkable humanoid shadow, a thin grey silhouette with no face that looks like an ordinary person at first glance, slightly blurred edges dissolving into smoke, holding a short dark knife low behind its back, standing in the corner of a dim stone tower room, torchlight casting long shadows, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
 
+### Башня — 4 этаж, новые монстры (27.11)
+
+### Чернильная клякса — `monsters/ink-blot-full`
+
+> `full-body a small living ink blot slime, glossy black-violet puddle body with a few ink droplets floating above it, two tiny pale eyes, dripping from a library shelf onto old parchment, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Ожившая метла — `monsters/living-broom-full`
+
+> `full-body an animated old straw broom with a worn wooden handle, bristles bent like legs, sweeping dust into the air, no face, in a dusty tower corridor, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Каменный птенец — `monsters/stone-chick-full`
+
+> `full-body a tiny gargoyle chick carved of grey stone, oversized head and stubby stone wings, cracked eggshell of rock beside it, perched on a ledge of a tower, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Ученик-неудачник — `monsters/failed-apprentice-full`
+
+> `full-body a clumsy young apprentice mage in a scorched oversized robe, singed hair, holding a cracked wand with a sputtering unstable magic bolt, books scattered around, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Грифон шпиля — `monsters/spire-griffon-full`
+
+> `full-body a griffon with eagle head and wings and lion body, grey-gold feathers, perched on the top of a stone tower spire against a stormy sky, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Каминный дух — `monsters/hearth-spirit-full`
+
+> `full-body a fire elemental spirit rising from an old stone fireplace, body of embers and soft flames, coal-dark eyes, sparks drifting, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Пугало-голем — `monsters/scarecrow-golem-full`
+
+> `full-body a scarecrow golem, ragged straw and burlap stuffed over a hidden steel mechanical frame with gears showing through tears, sickle in hand, pumpkin-sack head, standing in a tower hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Марионетка — `monsters/marionette-full`
+
+> `full-body a life-size wooden marionette with jointed limbs and a blank painted face, thin glowing threads rising from its joints into darkness, holding a wooden blade, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Смотритель Башни — `monsters/tower-warden-full`
+
+> `full-body an elderly tower warden mage in a long dark-blue robe with silver runes, holding a tall staff, glowing rune circle on the stone floor under him, keys on his belt, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Виверна шпиля — `monsters/spire-wyvern-full`
+
+> `full-body a wyvern with leathery wings and a long tail ending in a venomous stinger, dark green scales, clinging to the side of a stone tower spire, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Кукловод — `monsters/puppeteer-full`
+
+> `full-body a thin masked puppeteer in a long patched coat, fingers trailing glowing threads, a dagger on a thread in one hand, two wooden marionettes behind him, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
 ### Кладбище прошлого, монстры мест (14.11)
 
 ### Колодезная утопленница — `monsters/well-drowned-full`

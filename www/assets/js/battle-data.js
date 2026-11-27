@@ -289,7 +289,7 @@
   D.bgImages = { goblin: 0, beast: 0, undead: 0, stone: 0 };
   D.cdShift = 0;
   // Боевая запись монстра 2 этажа по его статблоку (traits с видом «attacks»: «+5 к попаданию, 1к4+3 колющего; 6/18 м»). Особые способности монстров — их эссенции.
-  const DT_RU = { "колющего": "pierce", "рубящего": "slash", "дробящего": "bludgeon", "огнём": "fire", "ядом": "poison", "холодом": "cold", "некротическим": "necrotic", "психическим": "psychic", "молнией": "lightning", "звуком": "thunder", "излучением": "radiant", "магией": "arcane" };
+  const DT_RU = { "колющего": "pierce", "рубящего": "slash", "дробящего": "bludgeon", "огнём": "fire", "ядом": "poison", "холодом": "cold", "некротическим": "necrotic", "психическим": "psychic", "молнией": "lightning", "звуком": "thunder", "излучением": "radiant", "магией": "arcane", "силовым": "force", "кислотой": "acid" };
   // Поведение монстров Кристального разлома (поверх выведенного из статблока).
   D.monTune = {
     rat: { role: "swarm", circle: true, focus: ["wounded", "weak"], fleeHp: 0.5 },

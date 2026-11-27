@@ -1801,7 +1801,7 @@ const MON_SUB = {
 };
 // Вид по id там, где поле type не говорит главного (слизи и химеры записаны «Тварь» и т. п.).
 const MON_KIND = {
-  ooze: ["slime", "acid-slime", "stone-slime", "split-slime", "rimuru", "blood-puddle"],
+  ooze: ["slime", "acid-slime", "stone-slime", "split-slime", "rimuru", "blood-puddle", "ink-blot"],
   monster: ["chimera-hound", "lab-direwolf", "mutant-boar", "fled-chimera", "luna"],
 };
 const MON_SUB_BY_ID = Object.fromEntries(Object.entries(MON_SUB).flatMap(([k, ids]) => ids.map(id => [id, k])));
@@ -3008,9 +3008,36 @@ const F4_MON = [
   ["sphinx", "Сфинкс-привратник", 6, "Большое чудовище", "Чудовище (сфинкс)", "beast", "15", "105 (12к10+40)", "12 м", [18, 14, 18, 18, 18, 16], "Истинное зрение 9 м.", [
     ["Загадка", "В начале боя загадывает загадку: герой с лучшим Интеллектом проверяет его (Сл 16). Отгадал — сфинкс начинает бой раненым (−25 % ОЗ); не отгадал — первая атака каждого героя с помехой.", "behavior"],
     ["Две атаки", "За ход два удара когтями.", "attacks"], ["Когти", "+8 к попаданию, 2к6+5 рубящего.", "attacks"]]],
-];
-for (const [id, name, cls, size, type, ph, ac, hp, speed, abil, senses, traits] of F4_MON) MONSTERS.push({ id, zone: "stone", rare: false, weight: 1, name, floor: 4, cls, rank: "normal", size, type, group: cls === 6 ? "Мини-босс Башни" : "Башня",
+  // 27.11 (автор одобрил): ещё 9–6 класс и пугало-голем (статблоки — черновик)
+  ["ink-blot", "Чернильная клякса", 9, "Маленькая слизь", "Слизь", "beast", "11", "12 (3к6+2)", "4,5 м", [6, 14, 14, 1, 8, 2], "Слепое зрение 6 м.", [
+    ["Растекается", "Дробящий урон по ней вдвое меньше.", "body"], ["Чернильный плевок", "+4 к попаданию, 6/12 м, 1к6+2 кислотой.", "attacks"]]],
+  ["living-broom", "Ожившая метла", 9, "Маленький конструкт", "Конструкт (метла)", "elemental", "12", "10 (3к6)", "9 м", [10, 15, 10, 3, 10, 3], "Слепое зрение 6 м.", [
+    ["Сухие прутья", "Уязвима к огню.", "body"], ["Прутья", "+4 к попаданию, 1к6+2 дробящего.", "attacks"]]],
+  ["stone-chick", "Каменный птенец", 9, "Маленький конструкт", "Конструкт (камень)", "elemental", "12 (камень)", "13 (3к6+3)", "3 м, полёт 6 м", [12, 10, 14, 2, 10, 4], "Тёмное зрение 18 м.", [
+    ["Птенец гаргульи", "Держится рядом с гаргульями.", "behavior"], ["Клюв", "+4 к попаданию, 1к6+2 колющего.", "attacks"]]],
+  ["failed-apprentice", "Ученик-неудачник", 7, "Средний гуманоид", "Гуманоид (маг)", "humanoid", "12 (мантия)", "44 (8к8+8)", "9 м", [8, 14, 12, 17, 10, 12], "Восприятие +2.", [
+    ["Срывающееся заклятье", "Каждый ход бросает к6: на 1 заклятье бьёт его самого (1к6 силовым), на 6 первый снаряд за ход летит дважды.", "behavior"],
+    ["Посох", "+6 к попаданию, 1к6+2 дробящего.", "attacks"], ["Магический снаряд", "+6 к попаданию, 18/36 м, 2к6+3 силовым.", "attacks"]]],
+  ["spire-griffon", "Грифон шпиля", 7, "Большой зверь", "Зверь (грифон)", "beast", "14", "45 (6к10+12)", "9 м, полёт 24 м", [16, 15, 14, 2, 13, 8], "Тёмное зрение 18 м. Восприятие +5.", [
+    ["Две атаки", "За ход удар клювом и когтями.", "attacks"], ["Клюв", "+6 к попаданию, 1к8+3 колющего.", "attacks"], ["Когти", "+6 к попаданию, 1к8+3 рубящего.", "attacks"]]],
+  ["hearth-spirit", "Каминный дух", 7, "Средний элементаль", "Элементаль огня", "elemental", "13", "52 (8к8+16)", "9 м", [10, 16, 14, 8, 12, 14], "Тёмное зрение 18 м.", [
+    ["Огонь лечит", "Урон огнём не ранит, а лечит его. Уязвим к холоду.", "body"], ["Горящая ладонь", "+6 к попаданию, 2к6+3 огнём.", "attacks"]]],
+  ["scarecrow-golem", "Пугало-голем", 7, "Средний конструкт", "Конструкт (пугало)", "humanoid", "12 (солома поверх стали)", "52 (8к8+16)", "6 м", [17, 10, 16, 3, 10, 3], "Слепое зрение 9 м.", [
+    ["Сбросить солому", "Когда ОЗ кончаются, солома слетает и встаёт механизм: 40 % ОЗ, без Защиты, Уворот +2, скорость +2 клетки, атаки +1 к попаданию и +4 урона. Пока в соломе — уязвим к огню.", "body"],
+    ["Серп", "+6 к попаданию, 2к6+3 рубящего.", "attacks"]]],
+  ["tower-warden", "Смотритель Башни", 6, "Средний гуманоид", "Гуманоид (маг)", "humanoid", "13 (мантия)", "72 (13к8+13)", "9 м", [10, 14, 12, 20, 16, 12], "Истинное зрение 9 м.", [
+    ["Рунные переходы", "Когда враг рядом, раз в 2 раунда переносится в свой рунный круг.", "behavior"],
+    ["Посох смотрителя", "+8 к попаданию, 1к8+3 дробящего.", "attacks"], ["Руна-стрела", "+8 к попаданию, 18/36 м, 2к8+4 силовым.", "attacks"]]],
+  ["spire-wyvern", "Виверна шпиля", 6, "Большой дракон", "Дракон (виверна)", "beast", "15", "78 (12к10+12)", "6 м, полёт 24 м", [18, 14, 14, 5, 12, 8], "Тёмное зрение 36 м.", [
+    ["Две атаки", "За ход укус и удар жалом.", "attacks"], ["Укус", "+7 к попаданию, 1к10+4 колющего.", "attacks"], ["Жало", "+7 к попаданию, досягаемость 3 м, 1к8+3 колющего.", "attacks"]]],
+  ["puppeteer", "Кукловод", 6, "Средний гуманоид", "Гуманоид", "humanoid", "14 (кожаный доспех)", "72 (11к8+22)", "9 м", [10, 18, 14, 16, 12, 18], "Восприятие +4.", [
+    ["Марионетки", "Приходит с двумя марионетками. Пока хоть одна жива, получает половину урона.", "behavior"],
+    ["Кинжал на нити", "+7 к попаданию, досягаемость 3 м, 1к10+4 колющего.", "attacks"]]],
+];for (const [id, name, cls, size, type, ph, ac, hp, speed, abil, senses, traits] of F4_MON) MONSTERS.push({ id, zone: "stone", rare: false, weight: 1, name, floor: 4, cls, rank: "normal", size, type, group: cls === 6 ? "Мини-босс Башни" : "Башня",
   areas: ["4 этаж: Башня"], ac, hp, speed, cr: String(cls), abil, senses, traits, loot: `Камень ${cls}-го класса.`, essence: id, ph, statDraft: true });
+// Марионетка кукловода (27.11): только призыв — приходит с кукловодом, не встречается сама, без эссенции и наград
+MONSTERS.push({ id: "marionette", zone: "stone", rare: false, weight: 1, name: "Марионетка", floor: 4, cls: 8, rank: "normal", size: "Средний конструкт", type: "Конструкт (кукла)", group: "Свита кукловода", draft: true,
+  areas: ["4 этаж: Башня"], ac: "13", hp: "14 (4к8-4)", speed: "9 м", cr: "8", abil: [12, 15, 12, 1, 8, 1], senses: "Слепое зрение 6 м.", traits: [["Деревянный клинок", "+5 к попаданию, 1к6+3 рубящего.", "attacks"]], loot: "", ph: "humanoid", statDraft: true });
 // эссенции: [название, статы, прочее, [пассивка], [активка: имя, мана, время, текст]]
 const F4_ESS = {
   "creeping-vine": ["Эссенция ползучей лозы", { dex: 2, cha: -1 }, ["Скрытность +1"], ["Цепкие побеги", "Раз в раунд: враг, вошедший в клетку рядом с тобой, — спасбросок Силы, провал — опутан до конца своего хода."], ["Оплести", 3, "действие", "Перезарядка 3 раунда. Цель в 2 клетках — спасбросок Силы, провал — опутана до конца своего следующего хода и подтянута к тебе на 1 клетку."]],
@@ -3035,6 +3062,17 @@ const F4_ESS = {
   "treant-warden": ["Эссенция древня-стража", { con: 4, str: 2, wis: 1, dex: -1, cha: -1 }, ["Уязвимость к урону огнём"], ["Сок жизни", "В начале твоего хода +5 ОЗ, если в прошлый свой ход ты не двигался. Огонь останавливает это до конца твоего следующего хода."], ["Корни из-под земли", 5, "действие", "Перезарядка 3 раунда. Область 3×3 в 5 клетках — спасбросок Силы: 2к6 дробящего и опутан до конца своего хода, успех — половина урона."]],
   "centaur-chief": ["Эссенция кентавра-вождя", { cha: 3, dex: 2, wis: 1, con: -1, int: -1 }, ["Угроза +1", "Скрытность −1"], ["Знамя табуна", "Союзники в 3 клетках от тебя наносят дальними атаками +2 урона."], ["Залп табуна", 5, "действие", "Перезарядка 4 раунда. Ты и союзники с дальней атакой в 6 клетках сразу стреляют по выбранной цели."]],
   sphinx: ["Эссенция сфинкса-привратника", { int: 3, wis: 2, cha: 2, str: -1, dex: -1 }, ["Скрытность −1"], ["Мудрость веков", "Вне боя — +2 к проверкам Интеллекта и Мудрости (испытания Башни, библиотеки)."], ["Рык истины", 4, "действие", "Перезарядка 4 раунда. Враги в 3 клетках — спасбросок Мудрости, провал — испуганы до конца своего следующего хода; все скрытые враги в 3 клетках раскрыты."]],
+  // 27.11 (автор одобрил): новые эссенции Башни — черновик чисел
+  "ink-blot": ["Эссенция чернильной кляксы", { dex: 1, con: 1, int: -1 }, ["Скрытность +1"], ["Чернильный след", "После твоего попадания цель до конца своего следующего хода видит на 1 клетку меньше."], ["Лужа чернил", 2, "действие", "Перезарядка 3 раунда. Клетка в 4 клетках и соседние с ней на 2 раунда скользкие: вошедший — спасбросок Ловкости, провал — падает и останавливается."]],
+  "living-broom": ["Эссенция ожившей метлы", { dex: 2, str: 1, wis: -1 }, [], ["Подмести следы", "Ночные нападения и опасность долгой стоянки — на 1 меньше."], ["Взмах метлой", 2, "действие", "Перезарядка 2 раунда. Враг рядом — спасбросок Силы, провал: отлетает на 1 клетку и до своего хода без реакции."]],
+  "stone-chick": ["Эссенция каменного птенца", { con: 2, dex: -1 }, ["КД +1"], ["Окаменеть от испуга", "Раз за бой, когда ОЗ падают ниже половины: до конца своего следующего хода Защита +3, но скорость 0."], ["Свалиться сверху", 2, "действие", "Перезарядка 3 раунда. Враг рядом: 1к8 дробящего и спасбросок Силы, провал — сбит с ног. Ты тоже падаешь."]],
+  "failed-apprentice": ["Эссенция ученика-неудачника", { int: 2, wis: 2, str: -1, con: -1 }, ["Восприятие +1"], ["Дикая искра", "Урон твоих активок: по каждой цели бросок к6, на 6 — ещё +1к6 силовым."], ["Неустойчивый снаряд", 3, "действие", "Перезарядка 2 раунда. Цель в 6 клетках — спасбросок Ловкости: 2к8 силовым, успех — половина. Выпала единица на кубике урона — снаряд задевает и ближайшего к цели, кем бы он ни был."]],
+  "spire-griffon": ["Эссенция грифона шпиля", { str: 2, dex: 2, int: -1, cha: -1 }, ["Скорость +1,5 м"], ["Острый взгляд", "В начале твоего хода затаившиеся и невидимые враги в 2 клетках становятся видны."], ["Унести в небо", 4, "действие", "Перезарядка 4 раунда. Соседняя цель не больше среднего размера — спасбросок Силы, провал: уносишь её до 3 клеток и бросаешь — 2к6 дробящего, сбита с ног."]],
+  "hearth-spirit": ["Эссенция каминного духа", { cha: 2, con: 2, dex: -1, wis: -1 }, ["Сопротивление урону огнём"], ["Раздуть пламя", "Враги в 2 клетках от тебя получают от огня +2 урона."], ["Выдох пламени", 4, "действие", "Перезарядка 4 раунда. Конус 3 клетки — спасбросок Ловкости: 2к6 огнём, успех — половина. Горючее загорается."]],
+  "scarecrow-golem": ["Эссенция пугала-голема", { str: 2, con: 2, dex: -1, cha: -1 }, ["Атлетика +1"], ["Каркас под соломой", "Раз за бой, когда ОЗ падают ниже половины, до конца боя: скорость +1 клетка, урон ближних атак +2."], ["Пружинный прыжок", 2, "бонусное действие", "Перезарядка 3 раунда. Прыжок до 3 клеток через препятствия и бойцов, без атак по возможности; следующая атака в этот ход — с преимуществом."]],
+  "tower-warden": ["Эссенция смотрителя Башни", { int: 3, wis: 2, con: 1, str: -1, dex: -1, cha: -1 }, ["Расследование +1"], ["Учёность", "Сл твоих активок +1. Каждая третья активка за бой не тратит ману."], ["Рунный круг", 5, "действие", "Перезарядка 4 раунда. Круг 3×3 в 5 клетках на 3 раунда: союзники в нём +2 к спасброскам; враг, вошедший в круг или начавший в нём ход, получает 2к6 силовым (раз за ход)."]],
+  "spire-wyvern": ["Эссенция виверны шпиля", { con: 3, dex: 2, str: 2, int: -1, cha: -1, wis: -1 }, [], ["Яд шпиля", "Попадание колющим оружием — спасбросок Телосложения, провал: отравлен на 2 хода, 1к6 ядом в начале каждого своего хода. Новое попадание продлевает яд."], ["Жалящий нырок", 4, "действие", "Перезарядка 3 раунда. Летишь до 4 клеток к цели и бьёшь ближним оружием с +2к6 ядом; по отравленной цели — ещё +2к6."]],
+  puppeteer: ["Эссенция кукловода", { dex: 3, cha: 2, int: 2, str: -1, con: -1, wis: -1 }, [], ["Нити кукловода", "Раз в раунд бесплатно меняешься местами со своим призванным в 6 клетках."], ["Марионетка", 4, "действие", "Перезарядка 4 раунда. Деревянная кукла на 3 раунда, ходит сама: ОЗ = 5 × уровень, удар 1к8 + мод. Ловкости. Новая кукла убирает прежнюю."]],
 };
 for (const [id, [name, stats, other, [pn, pt], [an, mana, time, at]]] of Object.entries(F4_ESS)) ESSENCES[id] = { id, name, cls: MONSTERS.find(m => m.id === id).cls, source: id, draft: true, stats, other, passive: { name: pn, text: pt }, active: { name: an, mana, time, text: at } };
 const RIFT_RANK = 7, RIFT_EXIT_DAYS = 2;
@@ -4130,18 +4168,51 @@ const TW_WEIGHT = { fight: 30, group: 18, hard: 14, rest: 6, heal: 10, trial: 10
 const TW_FIGHT_ROOMS = ["fight", "group", "hard", "mini", "boss"], TW_IDLE_MAX = 3, TW_RAID_AMBUSH = 0.5;
 const twRoomRest = room => !!(room && TW_FIGHT_ROOMS.includes(room.type) && room.done);
 const TW_BOSSES = ["troll", "ogre", "brood-mother", "mana-devourer", "dread-rider", "ruin-guardian"], TW_BIG_BOSS = ["brood-mother", "dread-rider", "ruin-guardian"];
-const TW_MINIS = ["elder-gargoyle", "steam-bull", "treant-warden", "centaur-chief", "sphinx", "orc-chief"];          // 18.11 (автор): новые мини-боссы 6 класса + вождь орков; Альфа-01 — секретный босс, не здесь
+const TW_MINIS = ["elder-gargoyle", "steam-bull", "treant-warden", "centaur-chief", "sphinx", "orc-chief", "tower-warden", "spire-wyvern", "puppeteer"];          // 18.11 (автор): новые мини-боссы 6 класса + вождь орков; Альфа-01 — секретный босс, не здесь
 // 18.11 (автор, вариант 1): в Башне — новые монстры 4 этажа и не больше 30 % старых, только этот список
 const TW_OLD = ["hobgoblin-shield", "orc-spear", "iron-fox", "bolt-golem", "bone-knight", "crystal-colossus", "marble-guardian", "witch-cat"];
 const towerState = () => state.run && state.run.tower;
 const twBand = L => L >= 20 ? 3 : L >= 10 ? 2 : 1;          // с 10-го и с 20-го уровня бои сложнее
 const twPool = cls => MONSTERS.filter(m => m.cls === cls && !m.draft && !m.dyn && !m.rift && !m.spectral && !m.rare && m.rank === "normal" && ((m.floor === 4 && !TW_MINIS.includes(m.id)) || TW_OLD.includes(m.id)) && m.abil && m.traits);
 const twPick = cls => { const a = twPool(cls); return a.length ? a[rnd(a.length)].id : null; };
+// 27.11 (автор): групповой бой по уровням Башни — 1–5: два 8 и два 9 класса; 6–10: три 9 и два 8 (8 → 7 с шансом); 11–15: 9, два 8 и 7 (7 → 6 с шансом);
+// 16–20: по одному 9, 8, 7 и 6 + 50 % ещё один 9 или 8. Классы: до 5-го уровня только 9–8, с 6-го — 7, с 11-го — 6.
+// Черновик (моё): шансы замен TW_SWAP_P, уровни 21–50, обычный и тяжёлый бой по тем же ступеням.
+const TW_SWAP_P = 0.3, TW_EXTRA_P = 0.5;
+function twTable(type, L) {
+  const ch = p => Math.random() < p, pk = a => a[rnd(a.length)], ex = a => ch(TW_EXTRA_P) ? [pk(a)] : [];
+  if (type === "group") {
+    if (L <= 5) return [8, 8, 9, 9];
+    if (L <= 10) return [9, 9, 9, 8, ch(TW_SWAP_P) ? 7 : 8];
+    if (L <= 15) return [9, 8, 8, ch(TW_SWAP_P) ? 6 : 7];
+    if (L <= 20) return [9, 8, 7, 6, ...ex([9, 8])];
+    if (L <= 25) return [9, 8, 8, 7, 6, ...ex([9, 8])];
+    if (L <= 30) return [8, 8, 7, 7, 6, ...ex([8, 7])];
+    if (L <= 35) return [8, 7, 7, 7, 6, ...ex([8, 7])];
+    if (L <= 40) return [8, 7, 7, 6, 6, ...ex([8, 7])];
+    if (L <= 45) return [7, 7, 7, 6, 6, ...ex([8, 7])];
+    return [7, 7, 6, 6, 6, ...ex([7, 6])];
+  }
+  if (type === "hard") {
+    if (L <= 5) return [8, 8, 8];
+    if (L <= 10) return [7, 8, 8];
+    if (L <= 15) return [ch(TW_SWAP_P) ? 6 : 7, 7, 8];
+    if (L <= 20) return [6, 7, 8];
+    if (L <= 30) return [6, 7, 7];
+    if (L <= 40) return [6, 6, 7];
+    return [6, 6, 7, 7];
+  }
+  if (L <= 5) return [8, 9, 9];          // обычный бой (и набег на комнату отдыха)
+  if (L <= 10) return [ch(TW_SWAP_P) ? 7 : 8, 8, 9];
+  if (L <= 15) return [7, 8, 9];
+  if (L <= 20) return [7, 8, 8];
+  if (L <= 30) return [7, 7, 8];
+  if (L <= 40) return [6, 7, 8];
+  return [6, 7, 7];
+}
 function towerGroup(type, L) {
-  const b = twBand(L), p = c => twPick(c), n = (lo, hi) => lo + rnd(hi - lo + 1);
-  const T = {
-    fight: [[7, 8, 8], [7, 7, 8], [7, 7, 7]], group: [[8, 8, 8, 8, ...(n(0, 1) ? [8] : [])], [8, 8, 8, 7, 7], [7, 7, 7, 7, 8, 8]], hard: [[7, 7, 8], [7, 7, 7], [6, 7, 7]],
-  }[type][b - 1];
+  const p = c => twPick(c);
+  const T = twTable(type, L);
   const list = T.map(c => c === 6 ? pick1(TW_MINIS.filter(id => MONSTERS.some(m => m.id === id))) : p(c)).filter(Boolean);
   if (list.includes("elder-harpy") && !list.includes("harpy")) { const i = list.findIndex(x => x !== "elder-harpy" && MONSTERS.find(m => m.id === x).cls === 8); if (i >= 0) list[i] = "harpy"; }          // вожак стаи приходит с гарпиями
   const Tw = towerState();          // Непримечательная тень (17.11): с 20-го уровня, одна, в группе от 4; в первом групповом бою — обязательно
@@ -4199,7 +4270,7 @@ function towerFight(room) {
   let list, title, big = false;
   if (t === "boss") { const id = room.boss || (room.boss = pick1(TW_BOSSES)); list = [id]; title = `Башня, уровень ${L}: босс — ${MONSTERS.find(m => m.id === id).name}`; big = TW_BIG_BOSS.includes(id); }
   else if (t === "mini") { const id = room.mini || (room.mini = pick1(TW_MINIS.filter(x => MONSTERS.some(m => m.id === x)))); list = (id === "centaur-chief" ? [id, "centaur-raider", "centaur-raider"] : [id, twPick(8), twPick(7)]).filter(Boolean); title = `Башня, уровень ${L}: мини-босс — ${MONSTERS.find(m => m.id === id).name}`; big = true; }          // вождь кентавров — со свитой из двух разбойников
-  else { list = room.list || (room.list = towerGroup(t, L)); title = `Башня, уровень ${L}: ${TW_DOOR[t].name.toLowerCase()}`; }
+  else { list = room.list || (room.list = towerGroup(t, L)); title = `Башня, уровень ${L}: ${TW_DOOR[t].name.toLowerCase()}`; big = list.length >= 6 || list.some(id => { const m = MONSTERS.find(x => x.id === id); return m && m.cls <= 6; }); }          // 27.11: с мини-боссом или вшестером — поле 10×10
   startSpecial(title, { zone: "stone", place: "Башня", list, big10: big });
   dgUi.enc.tower = true; dgUi.enc.noFlee = !(t === "boss" && !state.run.towerBossFled); dgUi.enc.tBoost = b === 3 ? { hp: 1.4, dmg: 2, hit: 1 } : b === 2 ? { hp: 1.2, dmg: 1 } : null;
 }
@@ -4460,8 +4531,9 @@ Object.assign(MON_ARMOR, { "goblin-merchant": 0, "goblin-lamplighter": 1, "city-
 Object.assign(MON_ARMOR, { "moss-hedgehog": 1, "firefly-swarm": 0, "branded-critter": 0, "tree-lynx": 0, "chimera-hound": 1, homunculus: 0, "alch-intern": 1, "lab-direwolf": 1, "senior-alch": 1, "mutant-boar": 2, "fled-chimera": 1, "swarm-mother": 0, "fallen-keeper": 3, naturalist: 2, luna: 2 });
 Object.assign(MON_ARMOR, { "troll": 2, ogre: 2, "brood-mother": 1, "brood-larva": 1, "mana-devourer": 1, "dread-rider": 1, "ruin-guardian": 3, "unfinished-blade": 3, "ash-owl": 0, "clockwork-orange": 2, "pendulum-guard": 3, "goblin-miner": 1, kobold: 1, slime: 0, "kobold-guard": 2, "goblin-blaster": 1, "acid-slime": 0, "stone-slime": 3, "split-slime": 0, "mine-ghost": 0, "cart-mimic": 3, "kobold-captain": 3, "goblin-foreman": 2, rimuru: 1, "sand-vulture": 0, "sand-scorpion": 2, "worm-larva": 1, "sand-worm": 2, "big-stinger": 2, "pseudo-cactus": 2, "mirage-scorpion": 2, "dead-vulture": 1, "kel-worm": 3, "ice-imp": 0, "frost-beetle": 2, "snow-hunter": 1, "ice-spirit": 0, "mammoth-calf": 1, "ice-deer": 0, "half-troll": 2 });          // Ледяной грот
 MON_ARMOR["plain-shadow"] = 0;
-Object.assign(MON_ARMOR, { "creeping-vine": 0, "candle-stub": 0, "dust-moth": 0, "wall-bug": 2, harpy: 0, gargoyle: 3, "centaur-raider": 1, flytrap: 1, "living-tome": 0, "empty-armor": 3, "sand-sentinel": 3, "elder-harpy": 0, "gargoyle-guard": 2, "centaur-knight": 3, "mech-horse": 3, "siren-flower": 0, "glass-golem": 2, "elder-gargoyle": 3, "steam-bull": 4, "treant-warden": 3, "centaur-chief": 2, sphinx: 1 });          // 4 этаж (18.11)
-[...F4_MON.map(x => x[0]), "plain-shadow", "troll", "ogre", "brood-mother", "brood-larva", "mana-devourer", "dread-rider", "ruin-guardian"].forEach(id => { const m = MONSTERS.find(x => x.id === id); if (!m) return; const d = monDefOf({ ...m, armor: undefined }); m.armor = d.tier; m.dodge = d.dodge; m.prot = d.prot; });          // 5 класс: броня задана ниже общего расчёта
+Object.assign(MON_ARMOR, { "creeping-vine": 0, "candle-stub": 0, "dust-moth": 0, "wall-bug": 2, harpy: 0, gargoyle: 3, "centaur-raider": 1, flytrap: 1, "living-tome": 0, "empty-armor": 3, "sand-sentinel": 3, "elder-harpy": 0, "gargoyle-guard": 2, "centaur-knight": 3, "mech-horse": 3, "siren-flower": 0, "glass-golem": 2, "elder-gargoyle": 3, "steam-bull": 4, "treant-warden": 3, "centaur-chief": 2, sphinx: 1,
+  "ink-blot": 0, "living-broom": 1, "stone-chick": 3, "failed-apprentice": 0, "spire-griffon": 1, "hearth-spirit": 0, "scarecrow-golem": 2, "tower-warden": 1, "spire-wyvern": 2, puppeteer: 1, marionette: 1 });          // 4 этаж (18.11; 27.11 — новые)
+[...F4_MON.map(x => x[0]), "marionette", "plain-shadow", "troll", "ogre", "brood-mother", "brood-larva", "mana-devourer", "dread-rider", "ruin-guardian"].forEach(id => { const m = MONSTERS.find(x => x.id === id); if (!m) return; const d = monDefOf({ ...m, armor: undefined }); m.armor = d.tier; m.dodge = d.dodge; m.prot = d.prot; });          // 5 класс: броня задана ниже общего расчёта
 Object.assign(MON_BOOST, { "flesh-golem": { hp: 1.15, dmg: 2, hit: 1 }, abomination: { hp: 1.5, dmg: 4, hit: 2 } });
 Object.assign(MON_BOOST, { "alpha01": { hp: 1.35, dmg: 2, hit: 1 }, "lesser-death": { hp: 0.85, dmg: -1 }, "night-abbot": { hp: 1.2, dmg: 1, hit: 1 }, "buried-priest": { dmg: 1 }, "azik-lich": { hp: 0.9 } });          // Кладбище прошлого (13.11, черновик): по прогонам отряда 5 ур. в стали          // Мордрейн (страж) — без правки: статблок = обычный 7 класс ×1,3 (v116)
 Object.assign(MON_BOOST, { "primal-crystal": { hp: 1.3, dmg: 2, hit: 1 }, "crystal-alchemist": { hp: 1.6, dmg: 4, hit: 2 }, "crystal-greed": { hp: 1.6, dmg: 4, hit: 2 }, "singing-crystal": { hp: 1.3, dmg: 1 } });          // Кристальный рудник прошлого (14.11, прогоны lab)
@@ -5371,7 +5443,7 @@ const essStash = () => { const inv = inventory(); return (inv.essStash ||= []); 
 
 /* ===================== ТАКТИЧЕСКИЙ БОЙ (тестовая функция, полностью отключаемая) ===================== */
 // Файлы боя грузятся только при включённом переключателе. Выключен — работает старый экран боя (encounterOverlay).
-const BATTLE_REV = 162;
+const BATTLE_REV = 163;
 const BATTLE_FILES = ["assets/css/battle.css", "assets/js/battle-data.js", "assets/js/battle-core.js", "assets/js/battle-rules.js", "assets/js/battle-dice.js", "assets/js/battle-ext.js",
   "assets/js/battle-act.js", "assets/js/battle-ess.js", "assets/js/battle-ess2.js", "assets/js/battle-weap.js", "assets/js/battle-weap2.js", "assets/js/battle-env.js", "assets/js/battle-ai.js", "assets/js/battle-ui.js", "assets/js/battle-menu.js", "assets/js/battle-end.js", "assets/js/battle-net.js", "assets/js/battle.js"];
 function settings() { const st = state.settings ||= {}; if (st.tactical === undefined || !isMaster() || st.dev === false) st.tactical = true; return st; }
@@ -7596,7 +7668,8 @@ function campCheck() {
   if (stayed < CAMP_ACTS + trkDelay || zoneAt(r.pos.x, r.pos.y).kind === "safe" || r.tier) return;
   const fat = Math.max(0, ...state.party.map(c => r.status[c.id].fat));
   const luck = state.party.length ? Math.round(state.party.reduce((a, c) => a + luckOf(c), 0) / state.party.length) : 1;
-  const thr = Math.max(1, Math.min(19, CAMP_BASE + (stayed - CAMP_ACTS) + fat - (luck - 1) + (inDarkness() ? 1 : 0)));
+  const broom = state.party.some(c => !c.dead && (c.essences || []).includes("living-broom")) ? 1 : 0;          // «Подмести следы» (27.11): опасность стоянки на 1 меньше
+  const thr = Math.max(1, Math.min(19, CAMP_BASE + (stayed - CAMP_ACTS) + fat - (luck - 1) + (inDarkness() ? 1 : 0) - broom));
   logRun(`Отряд стоит на месте уже ${stayed} действий: монстры чуют стоянку. Нападение на к20 ≤ ${thr}.`);
   queueRoll({ cause: "camp", thr, stayed, fat, luck, dk: inDarkness(), x: r.pos.x, y: r.pos.y, pick: null, dark: false });
 }
@@ -8190,7 +8263,8 @@ function rollEncounter(cause, guardFat = 0) {
   if (!p0 || (guarded && guardFat <= 0)) return;
   if (quietOn()) { logRun("Беззвучный шаг: отряд тих — ночью никто не пришёл."); return; }
   const trk = state.party.some(c => !c.dead && (c.essences || []).includes("tracker-hunter")) ? (curFloor() === 3 && FLOOR3.zoneName(r.pos.x, r.pos.y) === F3_FALLBACK ? 0.5 : 0.75) : 1;          // «Замаскированная стоянка» следопыта
-  const base = Math.min(0.6, (guarded ? p0 + 0.01 * guardFat : p0 * 2) + (dark ? 0.06 : 0)) * trk, pct = 1 + rnd(100), lim = Math.round(base * 100);
+  const broom = state.party.some(c => !c.dead && (c.essences || []).includes("living-broom")) ? 5 : 0;          // «Подмести следы» (27.11): ночные нападения на 1 из к20 (5 %) реже
+  const base = Math.min(0.6, (guarded ? p0 + 0.01 * guardFat : p0 * 2) + (dark ? 0.06 : 0)) * trk, pct = 1 + rnd(100), lim = Math.max(0, Math.round(base * 100) - broom);
   if (pct > lim) return;
   logRun(`Ночью кто-то приближается (шанс ${lim} %, выпало ${pct}). Мастер, брось к20.`);
   { let n = 0; for (const [id, d] of Object.entries(r.lastSleep || {})) { const back = Math.floor(d / 2), st = r.status[id]; if (back > 0 && st) { st.fat = Math.min(4, st.fat + back); n++; } } r.lastSleep = {}; if (n) logRun("Ночное нападение сорвало отдых: Усталость восстановлена вдвое меньше."); }          // автор 13.11
