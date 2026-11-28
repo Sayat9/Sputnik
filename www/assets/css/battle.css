@@ -534,3 +534,7 @@ body.bt-peek #battle { display: none !important; }
 /* Башня, 27.11: лужа чернил и рунный круг */
 .bt-zcell.k-ink { background: radial-gradient(ellipse at 50% 55%, rgb(20 20 45 / .62), rgb(40 30 80 / .32) 70%); box-shadow: inset 0 0 0 1px rgb(120 110 200 / .3); }
 .bt-zcell.k-rune { background: radial-gradient(circle, rgb(120 170 255 / .26), rgb(80 110 230 / .1)); box-shadow: inset 0 0 0 1px rgb(150 190 255 / .6); animation: kelpulse 1.4s ease-in-out infinite alternate; }
+.bt-zcell.k-gears { background: repeating-conic-gradient(from 0deg, rgb(200 150 70 / .34) 0 20deg, rgb(90 60 30 / .18) 20deg 40deg); box-shadow: inset 0 0 0 1px rgb(220 170 90 / .45); }
+.bt-zcell.k-rayshadow { background: radial-gradient(ellipse at 50% 50%, rgb(10 10 20 / .58), rgb(10 10 30 / .28) 75%); box-shadow: inset 0 0 0 1px rgb(255 90 90 / .5); animation: kelpulse 1.1s ease-in-out infinite alternate; }
+.bt-wind { position: absolute; right: 6px; top: 6px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 10px; background: rgb(20 30 45 / .72); color: #cfe3ff; font-size: 11px; pointer-events: none; }
+.bt-wind i { width: 16px; height: 16px; transform: rotate(var(--wa, 0deg)); background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12h15M13 6l6 6-6 6' fill='none' stroke='%23cfe3ff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }

@@ -55,6 +55,8 @@
     stakes: '<ellipse cx="50" cy="84" rx="38" ry="8" fill="#000" opacity=".28"/><path d="M18 84 L24 32 L32 84Z M42 84 L48 20 L56 84Z M66 84 L72 36 L80 84Z" fill="#8a6a3a" stroke="#3d2c14" stroke-width="3" stroke-linejoin="round"/>',
     fire: '<ellipse cx="50" cy="78" rx="36" ry="13" fill="#2b2b2b"/><circle cx="22" cy="78" r="7" fill="#6b6e72"/><circle cx="78" cy="78" r="7" fill="#6b6e72"/><circle cx="40" cy="86" r="6" fill="#7a7d80"/><circle cx="62" cy="86" r="6" fill="#7a7d80"/>' +
       '<path class="fl" d="M50 18 C64 38 74 48 67 64 C63 76 37 76 33 64 C27 48 43 42 50 18Z" fill="#f2851f"/><path class="fl2" d="M50 42 C58 52 61 58 57 66 C54 72 46 72 44 66 C40 58 47 54 50 42Z" fill="#ffd54a"/>',
+    banner: '<ellipse cx="50" cy="90" rx="22" ry="5" fill="#000" opacity=".3"/><path d="M46 90 V10" stroke="#5b4630" stroke-width="5"/><path d="M50 12 H86 L78 26 L86 40 H50Z" fill="#8a2a22" stroke="#3a120e" stroke-width="2.5"/><circle cx="66" cy="26" r="6" fill="none" stroke="#d9b45a" stroke-width="2.5"/><path d="M66 16v4M66 32v4M56 26h4M72 26h4" stroke="#d9b45a" stroke-width="2"/>',
+    shields: '<ellipse cx="50" cy="88" rx="46" ry="8" fill="#000" opacity=".3"/>' + [6, 36, 66].map(x => `<path d="M${x} 24 H${x + 28} V62 Q${x + 14} 86 ${x} 62Z" fill="#7d8792" stroke="#2c333b" stroke-width="3"/><path d="M${x + 14} 30 V70 M${x + 5} 44 H${x + 23}" stroke="#c9d2db" stroke-width="2.5" opacity=".8"/>`).join(""),
     fog: '<ellipse cx="32" cy="58" rx="32" ry="19" fill="#cdd3dc" opacity=".5"/><ellipse cx="64" cy="48" rx="34" ry="21" fill="#dbe0e8" opacity=".46"/><ellipse cx="50" cy="68" rx="36" ry="15" fill="#c0c7d2" opacity=".44"/>',
     trap: '<ellipse cx="50" cy="70" rx="38" ry="13" fill="#2a1e12"/><path d="M12 68 L25 38 L38 68 L50 38 L62 68 L75 38 L88 68Z" fill="#a3a9af" stroke="#3b3f44" stroke-width="2.5" stroke-linejoin="round"/>',
     palisade: '<ellipse cx="50" cy="88" rx="46" ry="8" fill="#000" opacity=".3"/>' + [8,26,44,62,80].map((x,i)=>`<path d="M${x} 90 L${x} ${28+(i%2)*8} L${x+9} ${14+(i%2)*8} L${x+18} ${28+(i%2)*8} L${x+18} 90Z" fill="#8a6a3a" stroke="#3d2c14" stroke-width="3" stroke-linejoin="round"/>`).join("") + '<path d="M4 52 H96 M4 72 H96" stroke="#4a3418" stroke-width="5" stroke-linecap="round"/>',
@@ -99,6 +101,8 @@
     stakes:  { name: "Колья", cost: 2, note: "Труднопроходимо." },
     fire:    { name: "Костёр", hazard: "fire", light: 3, note: "Огонь: обжигает. Светит." },
     fog:     { name: "Туман", cover: 2, hide: true, note: "Укрытие от стрел, можно прятаться." },
+    banner:  { name: "Знамя", obstacle: true, note: "Не пройти. Знамя: воодушевляет своих рядом." },
+    shields: { name: "Стена щитов", obstacle: true, block: true, note: "Не пройти. Полное укрытие: закрывает обзор." },
     palisade: { name: "Частокол", obstacle: true, block: true, note: "Не пройти. Полное укрытие: закрывает обзор." },
     deadfall: { name: "Бурелом", obstacle: true, block: true, note: "Не пройти. Полное укрытие: закрывает обзор." },
     cryptwall: { name: "Стена склепа", obstacle: true, block: true, note: "Не пройти. Полное укрытие: закрывает обзор." },

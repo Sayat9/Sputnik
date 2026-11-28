@@ -191,7 +191,7 @@
     if (typeof durAmulet === "function") durAmulet(c);                                      // «Амулет прочности»: временные +20 вещам носителя
     const u = baseUnit("hero"), t = totals(c), dv = derived(t, c), eb = essBonus(c), st = (state.run && state.run.status && state.run.status[c.id]) || { fat: 0 };
     Object.assign(u, { ref: c.id, hero: c, name: c.name, race: c.race, level: c.level, pb: dv.pb, ac: dv.ac, prot: dv.prot || 0, threat: typeof threatOf === "function" ? threatOf(c) : 1, maxHp: maxHp(c), hp: hpOf(c), maxMp: dv.mana, mp: mpOf(c),
-      speedC: cellsOfM(dv.speed), initB: eb.init + (c.race === "beastkin" ? 2 : 0), skills: eb.skills, saveB: eb.saves, ctl: "ui", fat: st.fat || 0, face: (typeof raceFace === "function" ? raceFace(c.race, c.gender) : ART.race(c.race)), dv: D.race[c.race] && D.race[c.race].dv });
+      speedC: cellsOfM(dv.speed), initB: eb.init + (c.race === "beastkin" ? 2 : 0), skills: eb.skills, saveB: eb.saves, ctl: "ui", fat: st.fat || 0, face: (typeof heroFace === "function" ? heroFace(c) : typeof raceFace === "function" ? raceFace(c.race, c.gender) : ART.race(c.race)), dv: D.race[c.race] && D.race[c.race].dv });
     for (const k of ABIL) u.abil[k] = t[k].total;
     u.ess = (c.essences || []).filter(id => ESSENCES[id]);
     u.pass = [...u.ess, "race:" + c.race, "weap", "weap2"];
@@ -340,7 +340,7 @@
         const nx = cur.x + dx, ny = cur.y + dy;
         if (!canPass(u, nx, ny, o)) continue;
         if (o.avoid && o.avoid(nx, ny)) continue;
-        const c = cur.cost + stepCost(u, nx, ny);
+        const c = cur.cost + stepCost(u, nx, ny) * (B.windMul ? B.windMul(u, dx, dy) : 1);          // ветер повелителя бурь (28.11)
         if (c > budget) continue;
         const ex = best.get(key(nx, ny));
         if (!ex || c < ex.cost) { const nd = { x: nx, y: ny, cost: c, prev: cur }; best.set(key(nx, ny), nd); open.push(nd); }

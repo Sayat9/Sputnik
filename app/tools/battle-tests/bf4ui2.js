@@ -1,7 +1,7 @@
 // 27.11: бои Башни с новыми монстрами в настоящем интерфейсе (герои ходят сами): нет ошибок страницы, бой не виснет, зоны (чернила, руны) и марионетки рисуются.
 // Запуск: NODE_PATH=$(npm root -g) node bf4ui2.js [боёв]. Нужен сервер на :8765.
 const { chromium } = require('playwright');
-const RUNS = +process.argv[2] || 4;
+const RUNS = +process.argv[2] || 8;
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 400, height: 860 } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load|ERR_FILE/.test(m.text())) errs.push(m.text()); });
@@ -9,7 +9,7 @@ const RUNS = +process.argv[2] || 4;
   await p.goto(process.env.APP_URL || 'http://127.0.0.1:8765/index.html'); await p.waitForTimeout(500);
   const r = await p.evaluate(async (RUNS) => {
     const out = { fights: 0, hung: 0, zones: {}, dolls: 0, outcomes: [] };
-    const LISTS = [['puppeteer', 'ink-blot', 'living-broom'], ['tower-warden', 'hearth-spirit', 'stone-chick'], ['spire-wyvern', 'spire-griffon', 'failed-apprentice'], ['scarecrow-golem', 'hearth-spirit', 'ink-blot', 'stone-chick']];
+    const LISTS = [['puppeteer', 'ink-blot', 'living-broom'], ['tower-warden', 'hearth-spirit', 'stone-chick'], ['spire-wyvern', 'spire-griffon', 'failed-apprentice'], ['scarecrow-golem', 'hearth-spirit', 'ink-blot', 'stone-chick'], ['steel-knight', 'steel-knight', 'auto-bannerman', 'gear-beetle'], ['storm-lord', 'balloon-bomber', 'shield-auto', 'shell-bee'], ['gear-commander', 'mech-squire', 'mech-squire', 'cloud-ram'], ['cloud-singer', 'sky-ray', 'faith-horn', 'mech-chariot', 'vane-guard']];
     const mk = (id, n) => { const c = Object.assign(clone(state.example), { id, name: n, example: false, level: 6, rank: 6 }); ensureKit(c); c.hp = maxHp(c); return c; };
     for (let run = 0; run < RUNS; run++) {
       state.party = [mk('p0', 'А'), mk('p1', 'Б'), mk('p2', 'В'), mk('p3', 'Г')]; newRun(); dgUi = freshUi(); location.hash = 'labyrinth'; rerender();

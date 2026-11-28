@@ -356,6 +356,124 @@
 
 > `full-body a small living statue of a hooded acolyte made of cracked grey stone, crumbling pebbles falling, temple of statues, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
 
+### Башня — 4 этаж, механизмы и воздушные монстры (28.11)
+
+### Заводной подмастерье — `monsters/clockwork-apprentice-full`
+
+> `full-body a small clockwork apprentice automaton, brass body with a wind-up key in its back, oversized leather apron full of tiny tools, holding a big wrench, oil stains, in a tower workshop corridor, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Снарядная пчела — `monsters/shell-bee-full`
+
+> `full-body a giant bee the size of a cat with a long steel-tipped stinger shaped like a crossbow bolt, amber and black striped body, buzzing wings, aiming from the air in a high tower hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Флюгер-страж — `monsters/vane-guard-full`
+
+> `full-body a living weather vane construct, rusty iron rooster-shaped vane on a pole with short metal legs, spinning sharp blades, gusts of wind and dust around it, on a windy tower balcony, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Стриж шпиля — `monsters/spire-swift-full`
+
+> `full-body a tiny dark swift bird with razor-sharp sickle wings and a needle beak, diving at high speed, motion blur, near the top of a stone tower spire under storm clouds, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Шестерёнчатый жук — `monsters/gear-beetle-full`
+
+> `full-body a mechanical beetle made of copper gears and plates, visible spinning cogs inside its shell, clicking mandibles, loose small gears scattered on the floor, in a tower machine room, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Механический сквайр — `monsters/mech-squire-full`
+
+> `full-body a mechanical squire automaton in dented steel plates, round shield with a gear emblem and a short sword, steam venting from joints, standing guard in a tower hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Знаменосец-автомат — `monsters/auto-bannerman-full`
+
+> `full-body a tall automaton standard-bearer in worn brass armor, holding a long pole with a tattered red banner with a gear sign, clockwork joints, in a tower gallery, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Небесная медуза — `monsters/sky-jelly-full`
+
+> `full-body a translucent floating jellyfish drifting in the air, glowing pale blue bell, long tentacles crackling with small lightning, inside a dim tower room with high windows, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Механический сокол — `monsters/mech-falcon-full`
+
+> `full-body a mechanical falcon of riveted steel feathers, glowing glass eyes, sharp metal talons spread for attack, gears visible at the wing joints, diving down a tower stairwell, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Паровой котёл — `monsters/steam-boiler-full`
+
+> `full-body a walking steam boiler construct, a round riveted iron tank on stubby legs with two piston arms, pressure gauges and a whistle, hot steam leaking from cracks, glowing furnace door on its belly, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Облачный барашек — `monsters/cloud-ram-full`
+
+> `full-body a ram made of living cloud, fluffy grey-white mist wool, curled horns of dense vapor, wisps of fog trailing from its body, standing on a windy tower roof, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Шлем-соглядатай — `monsters/watcher-helm-full`
+
+> `full-body an empty knight helmet floating in the air, a single glowing eye looking through the visor slit, small brass propellers on the sides, scratched old steel, in a dark tower corridor, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Турнирный манекен — `monsters/tilt-dummy-full`
+
+> `full-body an animated tournament practice dummy, spinning wooden post with a straw-stuffed body and a sandbag arm, old shield nailed to it, patched canvas, in a tower training yard, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Механическая колесница — `monsters/mech-chariot-full`
+
+> `full-body a driverless mechanical war chariot, heavy steel body on big spiked wheels with scythe blades, steam pipes and pistons, charging forward through a wide tower hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Рупор веры — `monsters/faith-horn-full`
+
+> `full-body an iron priest automaton in a heavy metal robe, a brass speaking horn instead of a mouth, holding a smoking censer on a chain, candles on its shoulders, in a tower chapel, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Громогласный вестник — `monsters/herald-auto-full`
+
+> `full-body a clockwork herald automaton in a faded tabard, a long brass trumpet built into its chest and mouth, a mace at its belt, gears turning in the neck, in a tower gate hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Осадный таран-голем — `monsters/siege-ram-full`
+
+> `full-body a huge bronze golem shaped like a siege ram, massive battering head with a ram skull ornament, thick armored body on short legs, cracked stone floor around it, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Смерч — `monsters/whirlwind-full`
+
+> `full-body a living tornado elemental, a tall spinning funnel of grey wind with debris, papers and stones caught inside, two glowing eyes in the vortex, inside a ruined tower hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Небесный скат — `monsters/sky-ray-full`
+
+> `full-body a huge manta ray gliding through the air, dark blue-grey skin with pale spots, long whip tail, its wide shadow falling on the stone floor of a tower roof, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Гироскоп-часовой — `monsters/gyro-sentry-full`
+
+> `full-body a sentry automaton balanced on a single gyroscope wheel, a large round spinning shield ring around its body, arrows bouncing off it, steel and brass, in a tower hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Паровой дракончик — `monsters/steam-drake-full`
+
+> `full-body a small mechanical dragon of copper plates, steam pouring from its nostrils, riveted wings, glowing furnace in the chest, perched on a pipe in a tower workshop, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Грозовой орёл — `monsters/storm-eagle-full`
+
+> `full-body a great storm eagle with dark grey feathers crackling with blue lightning, sharp golden beak and talons, spread wings, above the top of a tower in a thunderstorm, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Оружейник-автомат — `monsters/armorer-auto-full`
+
+> `full-body an armorer automaton with a heavy hammer and a whetstone wheel built into one arm, leather apron over steel body, sparks flying, rows of blades on the wall behind, in a tower forge, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Шар-бомбардир — `monsters/balloon-bomber-full`
+
+> `full-body a patched hot-air balloon automaton, a small mechanical gondola with bomb racks and a crank arm dropping a round black bomb, floating high under a tower ceiling, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Щитоносец-автомат — `monsters/shield-auto-full`
+
+> `full-body a heavy shield-bearer automaton carrying a huge tower shield, extra folded shields on its back, thick steel plates, standing in a narrow tower corridor, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Стальной рыцарь — `monsters/steel-knight-full`
+
+> `full-body a steel knight automaton in full plate armor with gear details, long sword in hand, empty dark visor with a faint glow, a twin knight silhouette behind it, in a grand tower hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Облачный певец — `monsters/cloud-singer-full`
+
+> `full-body an elegant harpy singer with silver-blue feathered wings and long white hair, singing with an open mouth, sound waves rippling the clouds around her, perched on a tower spire above the clouds, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Командор ордена шестерней — `monsters/gear-commander-full`
+
+> `full-body a commander automaton in ornate brass and steel plate armor, a cape with a gear emblem, a rapier raised to give orders, small mechanical squires behind it, in a tower throne hall, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
+### Повелитель бурь — `monsters/storm-lord-full`
+
+> `full-body a storm lord elemental, a tall figure made of dark clouds and wind with a crown of lightning, arms of swirling air, rain and gusts around it, on an open tower roof in a thunderstorm, hand-painted dark fantasy creature art, full figure, portrait 2:3, no text`
+
 ## Предметы, оружие и броня
 
 Стальное и более сильное снаряжение рисуется на лучшем фоне, чем обычное: «новое, блестящее» предмет (`new shiny steel …`), резная подставка (`decorated wooden display stand`), ниша-арсенал (`softly lit arsenal alcove`), знамёна и доспехи вдоль стен. Образец: `a new shiny steel warhammer with a squared head and a pointed back spike on a hardwood haft, standing upright, resting against a decorated wooden display stand, on a small stone pedestal with a faintly glowing amber magic stone set into its front, inside a softly lit arsenal alcove, warm light, hand-painted fantasy RPG item art, stylized, clean readable silhouette, centered, square 1:1, no text`.
@@ -444,3 +562,134 @@
 
 Все 14 прежних зданий нарисованы. Новое:
 
+## Расы — второй и третий портреты (28.11)
+
+У каждой расы по 3 портрета для мужчин и для женщин: первый уже есть (`races/<id>`, `races/<id>-f`), ниже — второй и третий. Размер как у прежних: 512 × 640.
+
+### Человек, мужчина 2 — `races/human-2`
+
+> `bust portrait of a young human man adventurer with short curly black hair, a light stubble, a cut on the lip, a worn travel cloak and a cheerful confident look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Человек, мужчина 3 — `races/human-3`
+
+> `bust portrait of a grizzled middle-aged human man with grey-streaked beard, a broken nose, a leather gambeson and tired wise eyes, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Человек, женщина 2 — `races/human-f2`
+
+> `bust portrait of a young human woman with short ash-blonde hair, freckles, a scarf around the neck, a quiver strap over the shoulder and a sharp focused look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Человек, женщина 3 — `races/human-f3`
+
+> `bust portrait of a stern older human woman with long silver hair in a bun, a thin scar on the chin, a dark hooded mantle and a calm commanding gaze, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Варвар, мужчина 2 — `races/barbarian-2`
+
+> `bust portrait of a huge young barbarian man with a shaved head, blue tribal tattoos on the scalp and neck, a bear-tooth necklace and a wild grin, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Варвар, мужчина 3 — `races/barbarian-3`
+
+> `bust portrait of an old barbarian chieftain with a long braided white beard, a wolf pelt over the shoulders, many old scars and heavy brows, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Варвар, женщина 2 — `races/barbarian-f2`
+
+> `bust portrait of a muscular barbarian woman with black hair in many thin braids, white war paint stripes across the eyes, fur collar and a fierce look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Варвар, женщина 3 — `races/barbarian-f3`
+
+> `bust portrait of a weathered barbarian huntress with short blonde hair, a scar across the cheek, bone earrings, leather straps and a calm deadly gaze, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Дварф, мужчина 2 — `races/dwarf-2`
+
+> `bust portrait of a young dwarf man with a short red beard tied with copper rings, soot on the face, a miner's helmet with a lamp and a stubborn look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Дварф, мужчина 3 — `races/dwarf-3`
+
+> `bust portrait of an old dwarf warrior with a long forked grey beard, a steel helmet with a dent, an eyepatch and heavy mail on the shoulders, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Дварф, женщина 2 — `races/dwarf-f2`
+
+> `bust portrait of a young dwarf woman with thick black hair in two heavy braids, rosy cheeks, a leather apron of a brewer and a mischievous smile, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Дварф, женщина 3 — `races/dwarf-f3`
+
+> `bust portrait of an older dwarf woman with silver braids wrapped around the head, small spectacles, a jeweler's loupe on a chain and a shrewd look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Зверолюд, мужчина 2 — `races/beastkin-2`
+
+> `bust portrait of a beastkin man with a wolf-like face, grey fur, one torn ear, yellow eyes and a leather hunter's collar, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Зверолюд, мужчина 3 — `races/beastkin-3`
+
+> `bust portrait of a beastkin man with a lynx-like face, tufted ears, spotted tawny fur, long whiskers and a calm watchful look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Зверолюд, женщина 2 — `races/beastkin-f2`
+
+> `bust portrait of a beastkin woman with a cat-like face, black sleek fur, green eyes, a silver ear ring and a playful sly look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Зверолюд, женщина 3 — `races/beastkin-f3`
+
+> `bust portrait of a beastkin woman with a hare-like face, long soft ears, light brown fur, a woven scarf and a gentle but alert expression, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Фея, мужчина 2 — `races/fairy-2`
+
+> `bust portrait of a slender fairy man with long pointed ears, pale skin, long straight golden hair, a circlet of twigs and calm distant eyes, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Фея, мужчина 3 — `races/fairy-3`
+
+> `bust portrait of a fairy ranger man with long pointed ears, short dark-green hair, a hooded leaf-pattern cloak and a sharp sly smile, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Фея, женщина 2 — `races/fairy-f2`
+
+> `bust portrait of a young fairy woman with long pointed ears, short pink-white hair, small flowers in it, luminous skin and a curious bright look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Фея, женщина 3 — `races/fairy-f3`
+
+> `bust portrait of a fairy sorceress with long pointed ears, very long silver hair, a thin silver diadem with a green gem and wise ancient eyes, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Дракон, мужчина 2 — `races/dragon-2`
+
+> `bust portrait of a dragonborn man with dark bronze scales, two long swept-back horns, a scarred snout, heavy leather armor and fiery orange eyes, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Дракон, мужчина 3 — `races/dragon-3`
+
+> `bust portrait of an old dragonborn sage with pale silver-white scales, chipped horns, a long beard of thin spines and calm golden eyes, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Дракон, женщина 2 — `races/dragon-f2`
+
+> `bust portrait of a dragonborn woman with deep emerald scales, a crest of thin frills, gold jewelry on the horns and a proud piercing look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Дракон, женщина 3 — `races/dragon-f3`
+
+> `bust portrait of a dragonborn warrior woman with dark red scales, short curved horns, a scar over one eye, a steel gorget and a fierce determined face, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Гном, мужчина 2 — `races/gnome-2`
+
+> `bust portrait of a young gnome man with a big nose, wild orange hair, brass goggles on the forehead, a smudge of grease and an excited grin, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Гном, мужчина 3 — `races/gnome-3`
+
+> `bust portrait of an old gnome alchemist with a bald head, a long white moustache, round spectacles, a stained alchemist's coat and a kind clever look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Гном, женщина 2 — `races/gnome-f2`
+
+> `bust portrait of a young gnome woman with curly purple hair in two buns, big bright eyes, freckles, a tinkerer's tool belt across the chest and a cheeky smile, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Гном, женщина 3 — `races/gnome-f3`
+
+> `bust portrait of an older gnome shopkeeper woman with grey hair in a neat braid, half-moon glasses, a velvet shawl with many pockets and a shrewd friendly look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Тёмная фея, мужчина 2 — `races/darkfairy-2`
+
+> `bust portrait of a dark fairy man with long pointed ears, ash-grey skin, short white hair, violet eyes and a high black collar, a cold quiet look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Тёмная фея, мужчина 3 — `races/darkfairy-3`
+
+> `bust portrait of a dark fairy assassin man with long pointed ears, dusky blue skin, black hair tied back, a thin scar across the nose and a hooded mask lowered, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Тёмная фея, женщина 2 — `races/darkfairy-f2`
+
+> `bust portrait of a dark fairy woman with long pointed ears, pale grey-violet skin, long black hair with silver strands, dark lips and a mysterious smile, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
+
+### Тёмная фея, женщина 3 — `races/darkfairy-f3`
+
+> `bust portrait of a dark fairy night-market merchant woman with long pointed ears, ash skin, short silver hair, glowing mushroom earrings and sharp amused eyes, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`

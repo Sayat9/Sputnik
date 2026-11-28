@@ -4118,5 +4118,388 @@
         out.push({ id: "threads", cat: "other", label: "Нити кукловода", ico: "move", sub: ds.length ? "поменяться местами со своим призванным в 6 клетках · бесплатно, раз в раунд" : "нет своего призванного в 6 клетках", enabled: !!ds.length && !used, why: used ? "уже в этом раунде" : "нет призванного рядом",
           run: async () => { const d = ds.length === 1 ? ds[0] : await chooseTarget(u, ds, "Нити кукловода: с кем поменяться местами", "heal"); if (!d) return false; u.threadRound = B.S.round; swapPlaces(u, d); return true; } }); }
       return out; }; }
+  /* ===== Башня, 28.11: механизмы-рыцари и воздушные монстры (автор одобрил; числа — черновик) ===== */
+  Object.assign(D.essCd, { "clockwork-apprentice": 3, "shell-bee": 5, "vane-guard": 3, "spire-swift": 3, "gear-beetle": 3, "mech-squire": 3, "auto-bannerman": 4, "sky-jelly": 4, "mech-falcon": 3, "steam-boiler": 3, "cloud-ram": 4, "watcher-helm": 3, "tilt-dummy": 3,
+    "mech-chariot": 4, "faith-horn": 4, "herald-auto": 3, "siege-ram": 3, whirlwind: 4, "sky-ray": 4, "gyro-sentry": 4, "steam-drake": 3, "storm-eagle": 3, "armorer-auto": 4, "balloon-bomber": 3, "shield-auto": 4, "steel-knight": 3, "cloud-singer": 4, "gear-commander": 3, "storm-lord": 5 });
+  Object.assign(D.monTune, {
+    "clockwork-apprentice": { role: "secondLine", focus: ["nearest"] }, "shell-bee": { role: "ranged", keep: 3, focus: ["weak"], noFlee: true }, "vane-guard": { role: "brute", focus: ["nearest"] },
+    "spire-swift": { role: "skirmisher", focus: ["weak", "nearest"] }, "gear-beetle": { role: "brute", focus: ["nearest"] }, "mech-squire": { role: "brute", focus: ["nearest"], noFlee: true },
+    "auto-bannerman": { role: "brute", focus: ["nearest"], noFlee: true }, "sky-jelly": { role: "brute", focus: ["nearest"] }, "mech-falcon": { role: "skirmisher", focus: ["weak", "nearest"] },
+    "steam-boiler": { role: "brute", focus: ["cluster", "nearest"], noFlee: true }, "cloud-ram": { role: "brute", focus: ["nearest"] }, "watcher-helm": { role: "secondLine", focus: ["weak"] }, "tilt-dummy": { role: "brute", focus: ["nearest"], noFlee: true },
+    "mech-chariot": { role: "brute", focus: ["cluster", "nearest"], noFlee: true }, "faith-horn": { role: "secondLine", focus: ["nearest"], noFlee: true }, "herald-auto": { role: "secondLine", focus: ["cluster", "nearest"], noFlee: true },
+    "siege-ram": { role: "brute", focus: ["nearest"], noFlee: true }, whirlwind: { role: "brute", focus: ["cluster", "nearest"], noFlee: true }, "sky-ray": { role: "skirmisher", focus: ["cluster", "weak"], noFlee: true },
+    "gyro-sentry": { role: "brute", focus: ["nearest"], noFlee: true }, "steam-drake": { role: "skirmisher", focus: ["cluster", "nearest"], noFlee: true }, "storm-eagle": { role: "skirmisher", focus: ["weak", "nearest"], noFlee: true },
+    "armorer-auto": { role: "secondLine", focus: ["nearest"], noFlee: true }, "balloon-bomber": { role: "ranged", keep: 3, focus: ["cluster", "weak"], noFlee: true }, "shield-auto": { role: "brute", focus: ["nearest"], noFlee: true },
+    "steel-knight": { role: "brute", focus: ["nearest", "weak"], noFlee: true }, "cloud-singer": { role: "ranged", keep: 3, focus: ["weak"], noFlee: true }, "gear-commander": { role: "secondLine", focus: ["weak", "nearest"], noFlee: true },
+    "storm-lord": { role: "ranged", keep: 3, focus: ["weak"], noFlee: true } });
+  const IC = { aim: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', zap: '<path d="M13 2L5 14h6l-2 8 8-12h-6z"/>', eye: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle cx="12" cy="12" r="3"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>', cloud: '<path d="M6 18a4 4 0 010-8 6 6 0 0111-2 4 4 0 011 10z"/>', up: '<path d="M12 4v16M5 11l7-7 7 7"/>', fire: '<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-5 6-11z"/>', sword: '<path d="M14 4l6 0 0 6-9 9-6-6z"/><path d="M4 20l3-3"/>' };
+  Object.assign(D.status, {
+    beeaim: { name: "На прицеле", ico: IC.aim, desc: "В этого бойца целится снарядная пчела." },
+    jellystung: { name: "Обожжён щупальцами", ico: IC.zap, desc: "Не двигается; атаки по нему — с преимуществом." },
+    helmmark: { name: "Наводка", ico: IC.eye, desc: "Атаки врагов по нему пробивают 2 Защиты; затаиться не может." },
+    helmhint: { name: "Подсказка", good: true, ico: IC.eye, desc: "Следующая атака по указанному врагу +2 к попаданию." },
+    tiltstance: { name: "Турнирная стойка", good: true, ico: IC.shield, desc: "Промахнулся по нему в ближнем бою — получи ответный удар." },
+    cloudform: { name: "Облако", good: true, ico: IC.cloud, desc: "Физический урон вдвое меньше, проходит сквозь врагов, не атакует." },
+    sermon: { name: "Проповедь", ico: IC.up, desc: "Читает проповедь: атаки по нему +2 к попаданию." },
+    sermonward: { name: "Под проповедью", good: true, ico: IC.up, desc: "+2 к спасброскам." },
+    knightrage: { name: "Ярость стали", good: true, ico: IC.sword, desc: "+3 к урону." },
+    honed: { name: "Заточено", good: true, ico: IC.sword, desc: "Урон оружием выше до конца боя." },
+    squirehand: { name: "Оружие подано", good: true, ico: IC.sword, desc: "Следующая атака +2 к попаданию и +2 урона." },
+    swiftloop: { name: "Петля стрижа", good: true, ico: IC.up, desc: "Следующая атака — с преимуществом." },
+    valveheat: { name: "Клапан открыт", good: true, ico: IC.fire, desc: "Следующая атака +1к6 огнём." },
+    steamed: { name: "В пару", ico: IC.cloud, desc: "Обзор −2 клетки." },
+    shieldspin: { name: "Щит раскручен", good: true, ico: IC.shield, desc: "Дальние атаки по нему и союзникам рядом −3 к попаданию." },
+    tilttrain: { name: "Разогрет", good: true, ico: IC.sword, desc: "Следующая атака точнее." },
+    charged: { name: "Наэлектризован", ico: IC.zap, desc: "Урон молнией по нему вдвое больше." },
+    lowered: { name: "Опустился", ico: '<path d="M12 4v16M5 13l7 7 7-7"/>', desc: "Шар опустился: его достают и ближние атаки." } });
+  const mrec = o => o && (o.mon || (typeof MONSTERS !== "undefined" ? MONSTERS.find(m => m.id === o.ref) : null));
+  const isMech = o => { if (!o || o.isObj) return false; const m = mrec(o); return !!m && /конструкт/i.test(m.type || ""); };
+  const actor = () => { const S = B.S; return S && S.order ? B.byId(S.order[S.turn]) : null; };
+  const liveFoes = (u, r) => enemiesOf(u).filter(e => alive(e) && !e.down && !e.isObj && (r == null || dist(e, u) <= r));
+  const liveAllies = (u, r) => alliesOf(u).filter(a => alive(a) && !a.down && !a.isObj && a !== u && (r == null || dist(a, u) <= r));
+  const passOn = (t, id) => { if (t && t.pass && !t.pass.includes(id)) t.pass.push(id); };
+  const buff = (t, id, data, k = Infinity) => { passOn(t, "body:twbuff"); return addStatus(t, id, { k, data: data || {} }); };
+  // Временная местность Башни: клетка становится kind до конца раунда until (препятствия и занятые клетки — по желанию — не трогаем)
+  const tmpTer = (x, y, kind, rounds, o = {}) => { const S = B.S; if (!S || !B.inB(x, y)) return false; const cur = S.cells[y][x] || "", ti = cur ? D.terrain[cur] : null;
+    if (ti && (ti.obstacle || ti.block)) return false; if (o.empty && B.occupant(x, y)) return false; (S.twTer ||= {})[x + "," + y] = { old: cur, kind, until: S.round + rounds }; S.cells[y][x] = kind; return true; };
+  { const pr = B.onRound; B.onRound = function (round) { if (pr) pr.apply(this, arguments); const S = B.S; if (!S) return; let ch = false;
+      for (const [k, v] of Object.entries(S.twTer || {})) if (round > v.until) { const [x, y] = k.split(",").map(Number); if (S.cells[y] && S.cells[y][x] === v.kind) { S.cells[y][x] = v.old || ""; if (S.objHp) delete S.objHp[k]; } delete S.twTer[k]; ch = true; }
+      if (S.wind && round > S.wind.until) { S.wind = null; log("Ветер стихает.", "skill"); ch = true; }
+      if (ch) { const g = ui(); if (g) g.refresh(); } }; }
+  // общие временные усиления (оружие подано, петля стрижа, клапан, подсказка, ярость, заточка) и метки на цели (наводка, щупальца, проповедь)
+  P["body:twbuff"] = {
+    attackMods(u, ctx) { const t = ctx.tgt;
+      if (has(u, "swiftloop")) ctx.adv.push("петля стрижа");
+      if (has(u, "squirehand")) ctx.mods.push({ l: "Оружие подано", v: 2 });
+      const hh = has(u, "helmhint"); if (hh && t && hh.data.tgt === t.id) ctx.mods.push({ l: "Подсказка", v: 2 });
+      const tt = has(u, "tilttrain"); if (tt) ctx.mods.push({ l: "Тренировочный", v: Math.min(3, tt.data.n || 1) });
+      if (has(u, "valveheat") && ctx.extra) ctx.extra.push({ n: 1, s: 6, b: 0, dt: "fire", label: "Клапан" }); },
+    defendMods(t, ctx) { const a = ctx.att;
+      const hm = has(t, "helmmark"); if (hm && a && a.side !== t.side && !ctx.helmDone) { ctx.helmDone = true; ctx.protIgnore = (ctx.protIgnore || 0) + 2; ctx.notes.push("наводка: −2 Защиты"); }
+      if (has(t, "jellystung") && a && a.side !== t.side) ctx.adv.push("обожжён щупальцами");
+      if (has(t, "sermon") && a && a.side !== t.side) ctx.mods.push({ l: "Проповедь", v: 2 }); },
+    dmgOut(u, { o }) { let v = 0; if (has(u, "squirehand")) v += 2; if (has(u, "knightrage")) v += 3; const h = has(u, "honed"); if (h && o && o.ctx && o.ctx.atk && o.ctx.atk.kind) v += h.data.v || 0; return v; },
+    afterAttack(u, ctx) { for (const id of ["swiftloop", "squirehand", "valveheat", "tilttrain"]) removeStatus(u, id); const hh = has(u, "helmhint"); if (hh && ctx.tgt && hh.data.tgt === ctx.tgt.id) removeStatus(u, "helmhint"); },
+    vulnerable(u, { dt }) { return dt === "lightning" && !!has(u, "charged"); },
+    turnStart(u) { if (has(u, "helmmark") || has(u, "beeaim")) { const h = has(u, "hidden"); if (h && !h.data.invis) removeStatus(u, "hidden"); } } };
+  /* ветер повелителя бурь: S.wind = { dx, dy, until } */
+  const windVec = () => { const S = B.S; return S && S.wind && S.wind.until >= S.round ? S.wind : null; };
+  B.windMul = (u, dx, dy) => { const w = windVec(); if (!w || B.isFlying && B.isFlying(u) && (u.pass || []).some(p => p === "storm-lord")) return 1; const d = dx * w.dx + dy * w.dy; return d > 0 ? 0.66 : d < 0 ? 1.5 : 1; };
+  B.windDis = (att, tgt) => { const w = windVec(); if (!w || (att.pass || []).includes("storm-lord")) return false; const dx = tgt.x - att.x, dy = tgt.y - att.y; return dx * w.dx + dy * w.dy < 0 && Math.abs(dx * w.dx + dy * w.dy) >= Math.max(Math.abs(dx * w.dy), Math.abs(dy * w.dx)); };
+  const WIND_RU = { "0,-1": "на север (вверх)", "0,1": "на юг (вниз)", "1,0": "на восток (вправо)", "-1,0": "на запад (влево)" };
+  const setWind = (u, dx, dy, rounds) => { const S = B.S; S.wind = { dx, dy, until: S.round + rounds, by: u.id }; const t = `Ветер дует ${WIND_RU[dx + "," + dy] || ""}`; ui() && ui().banner(t); log(`${u.name}: ${t.toLowerCase()}. По ветру идти легче, против — труднее, стрелы против ветра — с помехой.`, "skill"); const g = ui(); if (g) g.refresh(); };
+  /* толчки: «По ветру» (+1 клетка), «Сцепление» (не больше 1), «Сокрушитель»/«Ломатель» (удар о преграду 2к6), «Ватная поступь» */
+  B.pushAdj = (u, n) => { const by = actor(); if (by && by !== u && by.side !== u.side && (by.pass || []).includes("vane-guard")) n += 1; if ((u.pass || []).includes("gear-beetle")) n = Math.min(n, 1); return n; };
+  B.wallDice = u => { const by = actor(); return by && by !== u && by.side !== u.side && (by.pass || []).some(p => p === "siege-ram" || p === "body:siege-ram") ? 2 : 1; };
+  B.wallSoft = u => (u.pass || []).includes("cloud-ram");
+  B.tooHigh = (u, t, atk) => (t.pass || []).includes("body:balloon-bomber") && !t.down && !has(t, "lowered") && (atk.reach || 1) < 2 && !(B.isFlying && B.isFlying(u));
+  /* шестерёнки (жук) — скользкая зона, как лужа чернил */
+  { const pi = B.illusionCheck; B.illusionCheck = async function (u) { if (pi) await pi.apply(this, arguments); const S = B.S; if (!S || !S.zones || !alive(u) || u.down || u.isObj || B.isFlying(u) || has(u, "prone") || (u.pass || []).includes("cloud-ram")) return;
+      for (const z of B.zonesAt(u, "gears")) { const sv = await save(u, "dex", z.dc || 11, "Шестерёнки", [], B.byId(z.owner)); if (!sv.ok && alive(u)) { B.knock(u, null); addStatus(u, "slowed", { k: 1, when: "end", data: { mult: 0 } }); fx(u, "поскользнулся", "bad"); log(`${u.name} поскальзывается на шестерёнках.`, "bad"); } break; } }; }
+
+  /* ----- 9 класс ----- */
+  // Заводной подмастерье
+  P["clockwork-apprentice"] = {};          // «Смазанные шарниры» — починка на ночлеге (index.html, repairAmount)
+  const fixPool = u => [u, ...liveAllies(u, 1)].filter(a => u.side === "hero" || (a !== u && isMech(a)));
+  A["clockwork-apprentice"] = { time: "bonus", tgt(u) { return specUnit(u, "Подкрутить: ты или союзник рядом", fixPool(u), B.cellsWithin(u, 1), "heal"); },
+    can(u) { return fixPool(u).some(a => a.hp < a.maxHp) ? true : "все целы"; },
+    async run(u, pk, ctl) { const t = pk.unit || u; if (!alive(t)) return false; ctl.commit(); const v = Math.max(1, roll(1, 6).total + (u.side === "mon" ? 2 : amod(u.abil.int))); B.heal(t, v, u); fx(t, `+${v} подкручено`, "good"); return true; },
+    ai(u) { const ts = fixPool(u).filter(a => a.hp < a.maxHp * 0.75).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp); return ts.length ? { unit: ts[0], score: 6 } : null; } };
+  // Снарядная пчела: прицел, выстрел и гибель
+  P["shell-bee"] = { attackMods(u, ctx) { if (u.side === "hero" && u.beeWait && ctx.atk && ctx.atk.kind !== "melee" && u.t && !u.t.beeShot) ctx.mods.push({ l: "Выжидание", v: 2 }); },
+    afterAttack(u, ctx) { if (u.t && ctx.atk && ctx.atk.kind !== "melee") u.t.beeShot = true; }, turnEnd(u) { u.beeWait = !(u.t && u.t.attacked); } };
+  const beeAtk = u => ({ id: "beesting", n: "Последнее жало", kind: "ranged", range: [6, 6], hit: (u.pb || 2) + amod(u.abil.dex), dmg: { n: 3, s: 6, b: amod(u.abil.dex) }, dt: "pierce", time: "action" });
+  A["shell-bee"] = { time: "action", tgt(u) { return specUnit(u, "Последнее жало: цель в 6 клетках", foesIn(u, 6), B.cellsWithin(u, 6)); }, can(u) { return foesIn(u, 6).length ? true : "нет цели в 6 клетках"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; const r = await B.doAttack(u, t, beeAtk(u), { onCommit: () => ctl.commit() }); if (r && r.cancelled) ctl.commit();
+      if (alive(u) && !u.down) { const v = roll(1, 6).total; log(`${u.name}: жало вырвано — ${v} урона себе.`, "bad"); await B.applyDamage(null, u, [{ v, dt: "pierce", label: "Последнее жало" }], { noReflect: true }); } return true; },
+    ai(u) { if (u.side === "mon") return null; const ts = foesIn(u, 6).sort((a, b) => a.hp - b.hp); return ts.length && u.hp > u.maxHp * 0.4 ? { unit: ts[0], score: 9 } : null; } };
+  P["body:shell-bee"] = {
+    async turnStartAsync(u) { const S = B.S; if (!S || u.side !== "mon" || !alive(u) || u.down) return; const a = (u.atk || [])[0]; if (!a) return;
+      const vis = liveFoes(u).filter(e => B.visibleTo(u, e)); let t = u.beeTgt ? B.byId(u.beeTgt) : null;
+      if (t && alive(t) && !t.down && has(t, "beeaim") && vis.includes(t) && B.inAttackRange(u, t, a)) {
+        removeStatus(t, "beeaim"); u.beeTgt = null; ui() && ui().banner("Жало-снаряд!"); log(`${u.name} выстреливает жалом в ${t.name}!`, "bad");
+        await B.doAttack(u, t, a, { free: true }); B.spendTime(u, "action"); if (u.t) { u.t.move = 0; u.t.bonus = 0; }
+        if (alive(u) && !u.down) { log(`${u.name} гибнет после выстрела.`, "skill"); u.beeSpent = true; await B.applyDamage(null, u, [{ v: u.hp + (u.temp || 0) + 50, dt: "force", label: "Последний выстрел" }], { pure: true }); }
+        return; }
+      if (t && has(t, "beeaim")) removeStatus(t, "beeaim");
+      const pool = vis.filter(e => B.inAttackRange(u, e, a)); const nt = (pool.length ? pool : vis).sort((p, q) => p.hp - q.hp)[0]; if (!nt) return;
+      u.beeTgt = nt.id; addStatus(nt, "beeaim", { k: Infinity, data: { by: u.id } }); passOn(nt, "body:twbuff"); fx(nt, "на прицеле", "bad"); log(`${u.name} целится в ${nt.name}.`, "bad");
+      if (pool.includes(nt)) { B.spendTime(u, "action"); if (u.t) { u.t.move = 0; u.t.bonus = 0; } } },
+    onDeath(u) { for (const o of live()) { const st = has(o, "beeaim"); if (st && st.data.by === u.id) removeStatus(o, "beeaim"); } } };
+  // Флюгер-страж
+  P["vane-guard"] = {};          // «По ветру» — B.pushAdj
+  P["body:vane-guard"] = { async turnStartAsync(u) { if (u.side !== "mon" || !alive(u) || u.down) return; const t = liveFoes(u, 3).filter(e => B.visibleTo(u, e)).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (!t) return;
+      const sv = await save(t, "str", 11, "Порыв", [], u); if (!sv.ok && alive(t) && !t.down) { fx(t, "сдуло", "bad"); log(`${u.name}: порыв сдувает ${t.name}.`, "bad"); await B.push(t, u.x, u.y, 1); } } };
+  A["vane-guard"] = { time: "action", tgt(u) { return specUnit(u, "Порыв ветра: враг в 3 клетках", foesIn(u, 3), B.cellsWithin(u, 3)); }, can(u) { return foesIn(u, 3).length ? true : "нет врага в 3 клетках"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); const sv = await save(t, "str", dcOf(u, "wis"), "Порыв ветра", [], u); if (!sv.ok && alive(t) && !t.down) { fx(t, "отброшен", "bad"); await B.push(t, u.x, u.y, 2); } return true; },
+    ai(u) { if (u.side === "mon") return null; const ts = foesIn(u, 1); return ts.length ? { unit: ts[0], score: 5 } : null; } };
+  // Стриж шпиля
+  P["spire-swift"] = { dmgBonusVs(u, { o }) { const S = B.S; if (!S || S.round !== 1 || u.swiftDone || !o || !o.ctx || !onceO(o, "swiftFirst")) return 0; u.swiftDone = true; const v = roll(1, 6).total; fx(u, "первый взмах", "good"); return v; } };
+  P["body:spire-swift"] = { afterAttack(u) { if (u.t) u.t.disengage = true; } };
+  A["spire-swift"] = { time: "bonus", tgt(u) { return specUnit(u, "Петля над шпилем: союзник в 4 клетках", liveAllies(u, 4), B.cellsWithin(u, 4), "heal"); },
+    can(u) { return liveAllies(u, 4).length ? true : "нет союзника в 4 клетках"; },
+    async run(u, pk, ctl) { const a = pk.unit; if (!a) return false; ctl.commit(); if (dist(u, a) > 1) { const c = twNear(a, u)[0]; if (c) await B.teleport(u, c[0], c[1]); } buff(a, "swiftloop", durEnd(a, 1)); fx(a, "петля стрижа", "good"); return true; },
+    ai(u) { const al = liveAllies(u, 4).filter(a => liveFoes(a, 1).length && !a.summon); return al.length ? { unit: al[0], score: 5 } : null; } };
+  // Шестерёнчатый жук
+  P["gear-beetle"] = {};          // «Сцепление» — B.pushAdj
+  P["body:gear-beetle"] = { onDeath(u) { if (!B.S || !B.inB(u.x, u.y)) return; B.addZone({ kind: "gears", owner: u.id, cells: crBox(u.x, u.y, 1), until: B.S.round + 2, dc: 11 }); log(`${u.name} рассыпается шестерёнками: пол скользкий.`, "bad"); } };
+  A["gear-beetle"] = { time: "action", tgt(u) { return specUnit(u, "Горсть шестерёнок: цель в 3 клетках", foesIn(u, 3), B.cellsWithin(u, 3)); }, can(u) { return foesIn(u, 3).length ? true : "нет цели в 3 клетках"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); const sv = await save(t, "dex", dcOf(u, "con"), "Горсть шестерёнок", [], u);
+      if (!sv.ok && alive(t)) { await B.applyDamage(u, t, [{ v: roll(1, 6).total, dt: "slash", label: "Горсть шестерёнок" }], { src: u }); if (alive(t) && !t.down && !B.isFlying(t)) { B.knock(t, u); fx(t, "сбит с ног", "bad"); } } return true; },
+    ai(u) { const ts = foesIn(u, 3).filter(t => !has(t, "prone") && !B.isFlying(t)); return ts.length ? { unit: ts[0], score: dist(u, ts[0]) > 1 ? 6 : 4 } : null; } };
+
+  /* ----- 8 класс ----- */
+  // Механический сквайр: принимает удар по соседнему механизму; «Щит оруженосца», «Подать оружие»
+  P["body:mech-squire"] = { async redirectAlly(a, c) { const S = B.S; if (!S || a.side !== "mon" || a.squireRound === S.round || !c.tgt || c.tgt === a || dist(a, c.tgt) > 1 || !isMech(c.tgt)) return null;
+      a.squireRound = S.round; log(`${a.name} принимает удар вместо ${c.tgt.name}!`, "skill"); fx(a, "принимает удар", "good"); return a; } };
+  const hasShield = u => u.side === "mon" || !!(B.hasTowerShield && B.hasTowerShield(u)) || !!(u.hero && u.hero.equip && Object.values(u.hero.equip).some(e => e && /shield/.test(e.id || "")));
+  P["mech-squire"] = {};
+  { const prevShare = B.shareDamage; B.shareDamage = async function (src, tgt, total, o) {
+      if (total > 0 && tgt && src && src.side !== tgt.side && o && o.ctx && B.S) { const sq = liveAllies(tgt, 1).find(a => (a.pass || []).includes("mech-squire") && a.sqGuard !== B.S.round && hasShield(a));
+        if (sq) { sq.sqGuard = B.S.round; const cut = Math.min(3, total); total -= cut; fx(tgt, `щит оруженосца −${cut}`, "good"); } }
+      return prevShare ? prevShare.call(this, src, tgt, total, o) : total; }; }
+  A["mech-squire"] = { time: "bonus", tgt(u) { return specUnit(u, "Подать оружие: союзник рядом", liveAllies(u, 1), B.cellsWithin(u, 1), "heal"); }, can(u) { return liveAllies(u, 1).length ? true : "рядом нет союзника"; },
+    async run(u, pk, ctl) { const a = pk.unit; if (!a) return false; ctl.commit(); buff(a, "squirehand", durEnd(a, 1)); fx(a, "оружие подано", "good"); return true; },
+    ai(u) { const al = liveAllies(u, 1).filter(a => liveFoes(a, 1).length || (a.atk || []).some(x => x.kind !== "melee")); return al.length ? { unit: al[0], score: 5 } : null; } };
+  // Знаменосец-автомат: знамя на поле
+  const bannerUp = (u, x, y, rounds) => { const S = B.S; if (!tmpTer(x, y, "banner", rounds == null ? 99 : rounds, { empty: true })) return false; (S.banners ||= []).push({ x, y, side: u.side, owner: u.id }); fx({ x, y, size: 1, id: "obj" }, "знамя", "good"); log(`${u.name} ставит знамя.`, "skill"); const g = ui(); if (g) g.refresh(); return true; };
+  const bannersOf = side => (B.S && B.S.banners || []).filter(b => b.side === side && B.S.cells[b.y] && B.S.cells[b.y][b.x] === "banner");
+  P["auto-bannerman"] = { saveAura(a, { u, ctx }) { if (a !== u && u.side === a.side && dist(a, u) <= 2 && !ctx.mods.some(m => m.l === "Под знаменем")) ctx.mods.push({ l: "Под знаменем", v: 1 }); },
+    attackAura(a, { att, ctx }) { if (ctx.mods.some(m => m.l === "Знамя")) return; if (bannersOf(a.side).some(b => distCell(att, b.x, b.y) <= 3)) ctx.mods.push({ l: "Знамя", v: 1 }); },
+    attackMods(u, ctx) { if (!ctx.mods.some(m => m.l === "Знамя") && bannersOf(u.side).some(b => distCell(u, b.x, b.y) <= 3)) ctx.mods.push({ l: "Знамя", v: 1 }); } };
+  P["body:auto-bannerman"] = { turnStart(u) { if (u.side !== "mon" || u.bannerDone) return; u.bannerDone = true; const c = B.freeCellsNear(u, 1, { size: 1, side: u.side, id: "tmpb" }).filter(([x, y]) => !B.terrain(x, y))[0]; if (c) bannerUp(u, c[0], c[1], 99); } };
+  A["auto-bannerman"] = { time: "action", tgt(u) { return { type: "cell", prompt: "Поднять знамя: свободная клетка в 2 клетках", cells: B.cellsWithin(u, 2).filter(([x, y]) => B.inB(x, y) && !B.occupant(x, y) && !B.terrain(x, y)), kind: "move" }; },
+    can(u) { return B.cellsWithin(u, 2).some(([x, y]) => B.inB(x, y) && !B.occupant(x, y) && !B.terrain(x, y)) ? true : "нет свободной клетки"; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; ctl.commit(); return bannerUp(u, c[0], c[1], 3) || true; },
+    ai(u) { if (u.side === "mon") return null; return null; } };
+  // Небесная медуза: жгучие щупальца
+  P["body:sky-jelly"] = { onHitDealt(u, { tgt, atk }) { const S = B.S; if (!S || !tgt || tgt.isObj || !alive(tgt) || tgt.down || !atk || atk.kind !== "melee") return; tgt.jellyAt ||= {}; if (S.round - (tgt.jellyAt[u.id] ?? -9) < 2) return; tgt.jellyAt[u.id] = S.round;
+      B.queue(async () => { if (!alive(tgt) || tgt.down) return; const sv = await save(tgt, "con", 12, "Жгучие щупальца", [], u); if (!sv.ok && alive(tgt) && addStatus(tgt, "paralyzed", { k: Infinity, data: { dc: 12, abil: "con", by: u.id, ...durEnd(tgt, 1) } })) { fx(tgt, "парализован", "bad"); log(`${tgt.name} парализован щупальцами!`, "bad"); } }); } };
+  P["sky-jelly"] = { dmgFlat(u, { dt, v }) { return (dt === "poison" || dt === "acid") && v > 0 ? -Math.min(2, v) : 0; } };
+  A["sky-jelly"] = { time: "action", tgt(u) { return specUnit(u, "Стрекательные нити: цель в 2 клетках", foesIn(u, 2), B.cellsWithin(u, 2)); }, can(u) { return foesIn(u, 2).length ? true : "нет цели в 2 клетках"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); const sv = await save(t, "con", dcOf(u, "con"), "Стрекательные нити", [], u);
+      if (!sv.ok && alive(t)) { await B.applyDamage(u, t, [{ v: roll(1, 6).total, dt: "lightning", label: "Стрекательные нити" }], { src: u }); if (alive(t) && !t.down) { buff(t, "jellystung", durEnd(t, 1)); addStatus(t, "slowed", { k: Infinity, data: { mult: 0, ...durEnd(t, 1) } }); fx(t, "обожжён", "bad"); } } return true; },
+    ai(u) { if (u.side === "mon") return null; const ts = foesIn(u, 2).sort((a, b) => b.hp - a.hp); return ts.length ? { unit: ts[0], score: 7 } : null; } };
+  // Механический сокол
+  P["mech-falcon"] = { attackMods(u, ctx) { const t = ctx.tgt, S = B.S; if (S && t && t.hurtRound === S.round) ctx.mods.push({ l: "Хищный расчёт", v: 2 }); } };
+  const peck = (u, t) => { if (!alive(t) || t.down || t.isObj) return; addStatus(t, "pecked", { k: Infinity, data: durEnd(t, 1) }); fx(t, "удар в глаза", "bad"); };
+  P["body:mech-falcon"] = { onHitDealt(u, { tgt, atk }) { if (u.side === "mon" && atk && atk.kind === "melee" && u.t && (u.t.moved || 0) >= 2) peck(u, tgt); } };
+  A["mech-falcon"] = { time: "action", tgt(u) { return specUnit(u, "Удар в глаза: враг в досягаемости", B.attackTargets(u, atkFor(u, "melee") || { kind: "melee", reach: 1 }).filter(t => !t.isObj), B.cellsWithin(u, 1)); },
+    can(u) { const a = atkFor(u, "melee"); if (!a) return "нужна атака ближнего боя"; return B.attackTargets(u, a).some(t => !t.isObj) ? true : "рядом нет врага"; },
+    async run(u, pk, ctl) { const t = pk.unit, a = atkFor(u, "melee"); if (!t || !a) return false; const r = await B.doAttack(u, t, a, { onCommit: () => { B.commitAttack(u, a, t); ctl.commit(); } }); if (r && r.cancelled) ctl.commit(); if (r && r.hit) peck(u, t); return true; },
+    ai(u) { if (u.side === "mon") return null; const a = atkFor(u, "melee"); const ts = a ? B.attackTargets(u, a).filter(t => !t.isObj && !has(t, "pecked")) : []; return ts.length ? { unit: ts[0], score: 8 } : null; } };
+  // Паровой котёл
+  P["steam-boiler"] = { dmgFlat(u, { dt, v }) { return (dt === "fire" || dt === "cold") && v > 0 ? -Math.min(2, v) : 0; } };
+  const steamCloud = (x, y, r, rounds) => { (B.S.dust ||= []).push({ cells: crBox(x, y, r), until: B.S.round + rounds, steam: true }); const g = ui(); if (g) g.refresh(); };
+  P["body:steam-boiler"] = { onDeath(u) { if (u.boilerBoom) return; u.boilerBoom = true; const x = u.x, y = u.y; B.queue(async () => { ui() && ui().banner("Котёл взрывается!"); log(`${u.name} взрывается паром!`, "bad");
+      for (const o of live().filter(o => o !== u && alive(o) && !o.down && !o.isObj && distCell(o, x, y) <= 1)) await saveDmg(u, o, "dex", 12, [2, 6], "fire", "Взрыв котла", ["splash"]);
+      steamCloud(x, y, 1, 2); }); } };
+  const jetLine = (u, c) => { const sx = Math.sign(c[0] - u.x), sy = Math.sign(c[1] - u.y), out = []; let x = u.x, y = u.y; for (let i = 0; i < 3; i++) { x += sx; y += sy; if (!B.inB(x, y)) break; out.push([x, y]); } return out; };
+  const jetFoes = (u, c) => { const cells = jetLine(u, c); return live().filter(o => alive(o) && !o.down && !o.isObj && o.side !== u.side && crIn(o, cells)); };
+  A["steam-boiler"] = { time: "action", tgt(u) { return { type: "cell", prompt: "Струя пара: направление (линия 3 клетки)", cells: B.cellsWithin(u, 1).filter(([x, y]) => B.inB(x, y) && (x !== u.x || y !== u.y)), kind: "area" }; },
+    can(u) { return B.cellsWithin(u, 1).some(c => jetFoes(u, c).length) ? true : "никого на линии"; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; const ts = jetFoes(u, c); if (!ts.length) return false; ctl.commit(); ui() && ui().banner("Струя пара");
+      for (const t of ts) await saveDmg(u, t, "con", dcOf(u, "con"), [2, 6], "fire", "Струя пара", ["splash"]); return true; },
+    ai(u) { let best = null; for (const c of B.cellsWithin(u, 1)) { const n = jetFoes(u, c).length, bad = live().filter(o => o.side === u.side && o !== u && crIn(o, jetLine(u, c))).length; if (n && !bad && (!best || n > best.n)) best = { cell: c, n }; } return best ? { cell: best.cell, score: 5 + best.n * 3 } : null; } };
+  // Облачный барашек
+  P["body:cloud-ram"] = { onDamaged(u) { if (!alive(u) || u.down || !B.S) return; const x = u.x, y = u.y; const cur = B.S.cells[y][x]; if (cur && cur !== "fog") return; if (cur === "fog" && B.S.twTer && B.S.twTer[x + "," + y]) { B.S.twTer[x + "," + y].until = B.S.round + 1; return; } if (tmpTer(x, y, "fog", 1)) fx(u, "клочья тумана", ""); } };
+  P["cloud-ram"] = {};
+  P["body:cloudform"] = { passThrough: true, resist(u, { dt }) { return has(u, "cloudform") && PHYS.includes(dt); } };
+  { const prevIR = B.inAttackRange; B.inAttackRange = (u, t, atk) => has(u, "cloudform") ? false : prevIR(u, t, atk); }
+  A["cloud-ram"] = { time: "bonus", tgt() { return { type: "self" }; }, can(u) { return has(u, "cloudform") ? "ты уже облако" : true; },
+    async run(u, pk, ctl) { ctl.commit(); passOn(u, "body:cloudform"); addStatus(u, "cloudform", { k: Infinity, data: { endAtStartOf: u.id } }); fx(u, "облако", "good"); log(`${u.name} тает в облако.`, "skill"); return true; },
+    ai(u) { return u.hp < u.maxHp * 0.45 && liveFoes(u, 1).length >= 1 ? { score: 6 } : null; } };
+  // Шлем-соглядатай: наводка и подсказка
+  P["watcher-helm"] = {};
+  const helmHint = (att, tgt) => { if (!B.S || !att || !tgt || att.side === tgt.side) return; const h = liveAllies(att, 3).find(a => (a.pass || []).includes("watcher-helm") && a.helmRound !== B.S.round && B.visibleTo(a, tgt)); if (!h) return; h.helmRound = B.S.round; buff(att, "helmhint", { tgt: tgt.id, ...durEnd(att, 1) }); fx(att, "подсказка", "good"); };
+  P["body:twaura"] = { onMiss(u, ctx) { helmHint(u, ctx.tgt); },
+    onDamaged(u) { const S = B.S; if (!S) return; u.hurtRound = S.round;
+      if (u.side === "hero" && u.down) { const tag = S.round + ":" + S.turn; if (u.downTag !== tag) { u.downTag = tag; for (const k of liveAllies(u, 1).filter(a => (a.pass || []).includes("steel-knight"))) { passOn(k, "body:twbuff"); removeStatus(k, "knightrage"); addStatus(k, "knightrage", { k: 2, when: "end" }); fx(k, "ярость стали", "good"); } } } },
+    speedBonus(u) { return u && !u.isObj && B.S && liveAllies(u, 3).some(a => (a.pass || []).includes("cloud-singer")) ? 1 : 0; } };
+  { const pau = B.addUnit; B.addUnit = function (m) { const r = pau.apply(this, arguments); try { passOn(m, "body:twaura"); } catch (e) {} return r; }; }
+  A["watcher-helm"] = { time: "bonus", tgt(u) { return specUnit(u, "Наводка: враг в 6 клетках", liveFoes(u, 6).filter(e => B.visibleTo(u, e)), B.cellsWithin(u, 6)); }, can(u) { return liveFoes(u, 6).some(e => B.visibleTo(u, e)) ? true : "нет врага в 6 клетках"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); for (const o of live()) { const st = has(o, "helmmark"); if (st && st.data.by === u.id) removeStatus(o, "helmmark"); }
+      buff(t, "helmmark", { by: u.id, endAtStartOf: u.id }); const h = has(t, "hidden"); if (h && !h.data.invis) removeStatus(t, "hidden"); fx(t, "наводка", "bad"); log(`${u.name} наводит союзников на ${t.name}.`, "skill"); return true; },
+    ai(u) { const ts = liveFoes(u, 6).filter(e => B.visibleTo(u, e) && !has(e, "helmmark")).sort((a, b) => a.hp - b.hp); return ts.length ? { unit: ts[0], score: 6 } : null; } };
+  // Турнирный манекен: ответный удар на промах в ближнем бою
+  const tiltRiposte = async (u, att) => { const S = B.S; if (!S || !alive(u) || u.down || !alive(att) || att.down || dist(u, att) > 1 || !B.canAct(u)) return; const tag = S.round + ":" + S.turn; u.tiltHit ||= {}; if (u.tiltHit[att.id] === tag) return; u.tiltHit[att.id] = tag;
+    const a = atkFor(u, "melee"); if (!a) return; log(`${u.name} крутится и бьёт в ответ!`, "skill"); fx(u, "ответный удар", "good"); await B.doAttack(u, att, a, { free: true, reaction: true }); };
+  P["body:tilt-dummy"] = { onMissedBy(u, ctx) { if (ctx.atk && ctx.atk.kind === "melee" && ctx.att) { const att = ctx.att; B.queue(async () => tiltRiposte(u, att)); } } };
+  P["tilt-dummy"] = { onMissedBy(u, ctx) { if (ctx.atk && ctx.atk.kind === "melee" && ctx.att && ctx.att.side !== u.side) { const st = has(u, "tilttrain"); if (st) st.data.n = Math.min(3, (st.data.n || 1) + 1); else buff(u, "tilttrain", { n: 1 }); }
+      if (has(u, "tiltstance") && ctx.atk && ctx.atk.kind === "melee" && ctx.att) { const att = ctx.att; B.queue(async () => tiltRiposte(u, att)); } } };
+  A["tilt-dummy"] = { time: "bonus", tgt() { return { type: "self" }; }, can() { return true; },
+    async run(u, pk, ctl) { ctl.commit(); buff(u, "tiltstance", { endAtStartOf: u.id }); fx(u, "турнирная стойка", "good"); return true; },
+    ai(u) { if (u.side === "mon") return null; return liveFoes(u, 1).length ? { score: 4 } : null; } };
+
+  /* ----- 7 класс ----- */
+  // Механическая колесница: таран по прямой
+  const chargeLines = (u, n) => { const out = []; for (const [dx, dy] of B.DIRS) { if (dx && dy) continue; const path = [], hit = []; for (let i = 1; i <= n; i++) { const x = u.x + dx * i, y = u.y + dy * i; if (!B.inB(x, y)) break; const fpc = footprint(u, x, y); if (fpc.some(([fx, fy]) => !B.inB(fx, fy) || B.obstacleAt(fx, fy))) break;
+        for (const o of live()) if (alive(o) && !o.down && !o.isObj && o !== u && o.side !== u.side && !hit.includes(o) && crIn(o, fpc)) hit.push(o);
+        path.push([x, y]); } let end = path.length; while (end > 0 && !B.canStand(u, path[end - 1][0], path[end - 1][1])) end--; if (end) out.push({ cell: path[end - 1], path: path.slice(0, end), hit: hit.filter(o => crIn(o, path.slice(0, end).flatMap(([x, y]) => footprint(u, x, y)))) }); }
+    return out; };
+  P["mech-chariot"] = { dmgOut(u, { o }) { if (!o || !o.ctx || !u.t || u.t.chargeUsed) return 0; const n = Math.min(3, Math.floor((u.t.straight || 0) / 2)); if (!n) return 0; u.t.chargeUsed = true; return n; } };
+  A["mech-chariot"] = { time: "action", state(u) { return u.side === "mon" ? { cd: 2 } : {}; },
+    tgt(u) { const n = u.side === "mon" ? 5 : 4; return { type: "cell", prompt: `Таран: конец пути по прямой (до ${n} клеток)`, cells: chargeLines(u, n).map(l => l.cell), kind: "move" }; },
+    can(u) { if (speedOf(u) <= 0) return "не можешь двигаться"; return chargeLines(u, u.side === "mon" ? 5 : 4).some(l => l.hit.length) ? true : "на пути никого"; },
+    async run(u, pk, ctl) { const n = u.side === "mon" ? 5 : 4, ln = chargeLines(u, n).find(l => l.cell[0] === pk.cell[0] && l.cell[1] === pk.cell[1]); if (!ln) return false; ctl.commit(); ui() && ui().banner("Таран!");
+      const from = [u.x, u.y]; u.x = ln.cell[0]; u.y = ln.cell[1]; const g = ui(); if (g) await g.animMove(u, from, ln.cell);
+      for (const t of ln.hit) { if (!alive(t) || t.down) continue; const dc = u.side === "mon" ? 14 : dcOf(u, "str"), sv = await save(t, "dex", dc, "Таран", [], u);
+        if (!sv.ok && alive(t)) { const v = u.side === "mon" ? roll(2, 8).total + 4 : roll(2, 6).total + amod(u.abil.str); await B.applyDamage(u, t, [{ v, dt: "bludgeon", label: "Таран" }], { src: u }); if (alive(t) && !t.down) { B.knock(t, u); fx(t, "сбит с ног", "bad"); } } }
+      if (B.occupant(u.x, u.y, u)) { const c = twNear(u, u)[0]; if (c) await B.teleport(u, c[0], c[1]); } if (g) g.refresh(); return true; },
+    ai(u) { let best = null; for (const l of chargeLines(u, u.side === "mon" ? 5 : 4)) if (l.hit.length && (!best || l.hit.length > best.hit.length)) best = l; return best ? { cell: best.cell, score: 7 + best.hit.length * 4 } : null; } };
+  // Рупор веры: проповедь (монстр), «Голос веры», «Литания»
+  P["faith-horn"] = { saveAura(a, { u, abil, ctx }) { if (a === u || u.side !== a.side || dist(a, u) > 3 || !["wis", "cha"].includes(abil) || ctx.mods.some(m => m.l === "Голос веры")) return; ctx.mods.push({ l: "Голос веры", v: 1 }); } };
+  P["body:faith-horn"] = { turnStart(u) { if (u.side !== "mon") return; removeStatus(u, "sermon"); if (u.hornMoved) { u.hornMoved = false; return; } if (B.S.round < 2 && !u.hornReady) { u.hornReady = true; return; }
+      buff(u, "sermon", { endAtStartOf: u.id }); for (const a of liveAllies(u, 3)) { buff(a, "sermonward", { endAtStartOf: u.id }); if (isMech(a) && a.hp < a.maxHp) { const v = roll(1, 6).total; B.heal(a, v, u); fx(a, `+${v}`, "good"); } }
+      fx(u, "проповедь", ""); log(`${u.name} читает проповедь: союзники стойче, механизмы чинятся.`, "skill"); },
+    onMoveStep(u) { if (u.side === "mon") u.hornMoved = true; } };
+  { const prevSM = P["body:twbuff"].saveMods; P["body:twbuff"].saveMods = function (u, ctx) { if (prevSM) prevSM(u, ctx); if (has(u, "sermonward")) ctx.mods.push({ l: "Проповедь", v: 2 }); }; }
+  A["faith-horn"] = { time: "action", tgt() { return { type: "none" }; }, can(u) { return [u, ...liveAllies(u, 3)].some(a => a.hp < a.maxHp) ? true : "все целы"; },
+    async run(u, pk, ctl) { ctl.commit(); ui() && ui().banner("Литания"); for (const a of [u, ...liveAllies(u, 3)]) { const v = Math.max(1, roll(1, 6).total + amod(u.abil.wis)); B.heal(a, v, u); fx(a, `+${v}`, "good"); } return true; },
+    ai(u) { if (u.side === "mon") return null; const hurt = [u, ...liveAllies(u, 3)].filter(a => a.hp < a.maxHp * 0.6).length; return hurt ? { score: 4 + hurt * 3 } : null; } };
+  // Громогласный вестник: труба (оглушение), зов подмоги, «Эхо трубы»
+  P["herald-auto"] = { dmgOut(u, { tgt, o }) { return tgt && o && o.ctx && (has(tgt, "stunned") || has(tgt, "frightened")) ? 2 : 0; } };
+  A["herald-auto"] = { time: "action", tgt(u) { return coneSpec(u, "Глас трубы", 3); }, can(u) { return B.cellsWithin(u, 1).some(c => coneFoes(u, c, 3).length) ? true : "никого в конусе"; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; const ts = coneFoes(u, c, 3); if (!ts.length) return false; ctl.commit(); ui() && ui().banner("Глас трубы!");
+      const dc = u.side === "mon" ? 13 : dcOf(u, "cha");
+      for (const t of ts) { const sv = await save(t, "con", dc, "Глас трубы", [], u); if (!sv.ok && alive(t) && !t.down) { addStatus(t, "stunned", { k: Infinity, data: durEnd(t, 1) }); fx(t, "оглушён", "bad"); } } return true; },
+    ai(u) { const b = bestCone(u, 3); return b ? { cell: b.cell, score: 5 + b.n * 4 } : null; } };
+  P["body:herald-auto"] = { async turnStartAsync(u) { const S = B.S; if (!S || u.side !== "mon" || u.heraldCalled || S.round < 2 || !alive(u) || u.down || !B.spawnFoes) return;
+      const pool = (typeof MONSTERS !== "undefined" ? MONSTERS : []).filter(m => m.floor === 4 && m.cls === 9 && !m.draft && m.id !== "shell-bee" && m.abil && m.traits).map(m => m.id); if (!pool.length) return;
+      u.heraldCalled = true; const id = pool[rnd(pool.length)]; ui() && ui().banner(`${u.name} зовёт подмогу!`); log(`${u.name} трубит зов: на помощь спешит подмога.`, "bad"); B.spawnFoes([id], u); } };
+  // Осадный таран-голем
+  P["siege-ram"] = {};          // «Сокрушитель» — B.wallDice
+  P["body:siege-ram"] = { onHitDealt(u, { tgt, atk }) { if (u.side !== "mon" || !tgt || tgt.isObj || !atk || atk.kind !== "melee" || !u.t || (u.t.straight || 0) < 2 || u.t.ramPushed) return; u.t.ramPushed = true; const x = u.x, y = u.y;
+      B.queue(async () => { if (alive(tgt) && !tgt.down) { fx(tgt, "отброшен", "bad"); await B.push(tgt, x, y, 2); } }); } };
+  A["siege-ram"] = { time: "action", tgt(u) { const a = atkFor(u, "melee"); return specUnit(u, "Таранный удар: враг в досягаемости", a ? B.attackTargets(u, a).filter(t => !t.isObj) : [], B.cellsWithin(u, 1)); },
+    can(u) { const a = atkFor(u, "melee"); if (!a) return "нужна атака ближнего боя"; return B.attackTargets(u, a).some(t => !t.isObj) ? true : "рядом нет врага"; },
+    async run(u, pk, ctl) { const t = pk.unit, a = atkFor(u, "melee"); if (!t || !a) return false; const r = await B.doAttack(u, t, a, { onCommit: () => { B.commitAttack(u, a, t); ctl.commit(); } }); if (r && r.cancelled) ctl.commit();
+      if (r && r.hit && alive(t) && !t.down) { const sv = await save(t, "str", dcOf(u, "str"), "Таранный удар", [], u); await B.push(t, u.x, u.y, sv.ok ? 1 : 2); fx(t, "отброшен", "bad"); } return true; },
+    ai(u) { if (u.side === "mon") return null; const a = atkFor(u, "melee"); const ts = a ? B.attackTargets(u, a).filter(t => !t.isObj) : []; return ts.length ? { unit: ts[0], score: 7 } : null; } };
+  // Смерч: воронка, вихрь, «Вихревые ноги», «Затянуть в воронку»
+  P.whirlwind = { passThrough: true };
+  P["body:whirlwind"] = { defendMods(t, ctx) { if (ctx.o && ctx.o.reaction) ctx.dis.push("вихрь"); } };
+  { const prevTE = B.coldTurnEnd; B.coldTurnEnd = async function (u) { if (prevTE) await prevTE.apply(this, arguments);
+      if (!u || u.side !== "mon" || !(u.pass || []).includes("body:whirlwind") || !alive(u) || u.down) return; const t = liveFoes(u, 1).sort((a, b) => a.hp - b.hp)[0]; if (!t) return;
+      const sv = await save(t, "str", 14, "Воронка", [], u); if (sv.ok || !alive(t)) return; await B.applyDamage(u, t, [{ v: roll(2, 6).total, dt: "bludgeon", label: "Воронка" }], { src: u }); if (!alive(t) || t.down) return;
+      const cs = B.cellsWithin(t, 2).filter(([x, y]) => B.inB(x, y) && distCell(t, x, y) === 2 && distCell(u, x, y) >= 2 && B.canStand(t, x, y)); if (cs.length) { const c = cs[rnd(cs.length)]; await B.teleport(t, c[0], c[1]); fx(t, "выброшен вихрем", "bad"); log(`${u.name} выбрасывает ${t.name}.`, "bad"); } }; }
+  A.whirlwind = { time: "action", tgt() { return { type: "none" }; }, can(u) { return liveFoes(u, 2).length ? true : "нет врагов в 2 клетках"; },
+    async run(u, pk, ctl) { const ts = liveFoes(u, 2); if (!ts.length) return false; ctl.commit(); ui() && ui().banner("Затянуть в воронку");
+      for (const t of ts) { const sv = await save(t, "str", dcOf(u, "dex"), "Воронка", [], u); if (sv.ok || !alive(t) || t.down) continue; if (dist(u, t) > 1 && B.pullAdjacent) await B.pullAdjacent(u, t); if (alive(t)) await B.applyDamage(u, t, [{ v: roll(1, 8).total, dt: "bludgeon", label: "Воронка" }], { src: u }); } return true; },
+    ai(u) { if (u.side === "mon") return null; const n = liveFoes(u, 2).length; return n >= 2 ? { score: 4 + n * 3 } : null; } };
+  // Небесный скат: тень и падение
+  const rayFall = async (u, z, dice, dc, bonus) => { const ts = live().filter(o => alive(o) && !o.down && !o.isObj && o.side !== u.side && crIn(o, z.cells)); ui() && ui().banner("Скат падает!");
+    B.S.zones = B.S.zones.filter(x => x !== z); for (const t of ts) { const sv = await save(t, "dex", dc, "Тень ската", [], u); const d = roll(dice[0], dice[1]).total + (bonus || 0); if (alive(t)) await B.applyDamage(u, t, [{ v: sv.ok ? Math.floor(d / 2) : d, dt: "bludgeon", label: "Падение ската" }], { src: u, splash: true }); if (!sv.ok && alive(t) && !t.down) { B.knock(t, u); fx(t, "сбит с ног", "bad"); } }
+    const g = ui(); if (g) g.refresh(); };
+  P["sky-ray"] = { turnStart(u) { if (u.side === "hero" && has(u, "prone")) { removeStatus(u, "prone"); fx(u, "скольжение", "good"); } },
+    async turnStartAsync(u) { const S = B.S; if (!S) return; for (const z of (S.zones || []).filter(z => z.kind === "rayshadow" && z.owner === u.id)) { if (u.side === "mon") { const c = z.cells[4] || z.cells[0]; if (c && !B.occupant(c[0], c[1], u) && B.canStand(u, c[0], c[1])) await B.teleport(u, c[0], c[1]); await rayFall(u, z, [2, 8], 14, 3); } else await rayFall(u, z, [3, 6], dcOf(u, "dex"), 0); } } };
+  A["sky-ray"] = { time: "action", state(u) { return u.side === "mon" ? { cd: 3 } : {}; },
+    tgt(u) { return { type: "cell", prompt: "Накрыть тенью: центр области 3×3 в 5 клетках", cells: B.cellsWithin(u, 5).filter(([x, y]) => B.inB(x, y)), kind: "area", radius: 1 }; }, can() { return true; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; ctl.commit(); B.addZone({ kind: "rayshadow", owner: u.id, cells: crBox(c[0], c[1], 1), until: B.S.round + 2 }); log(`${u.name} накрывает тенью область.`, "skill"); const g = ui(); if (g) g.refresh(); return true; },
+    ai(u) { const b = crBestBox(u, 5, 1, 1); return b ? { cell: b.cell, score: 5 + b.sc * 3 } : null; } };
+  // Гироскоп-часовой: вращающийся щит
+  const isRanged = ctx => ctx && ctx.atk && ctx.atk.kind && ctx.atk.kind !== "melee";
+  P["body:gyro-sentry"] = { defendMods(t, ctx) { if (isRanged(ctx)) ctx.mods.push({ l: "Вращающийся щит", v: -2 }); },
+    onMissedBy(u, ctx) { if (!isRanged(ctx) || !ctx.att || !alive(ctx.att)) return; const a = ctx.att; B.queue(async () => { if (alive(a) && !a.down) { fx(a, "снаряд отлетел", "bad"); log(`Снаряд отлетает от щита ${u.name} в ${a.name}.`, "bad"); await B.applyDamage(u, a, [{ v: roll(1, 8).total, dt: "pierce", label: "Отражённый снаряд" }], { src: u, noReflect: true }); } }); } };
+  P["gyro-sentry"] = { onMissedBy(u, ctx) { if (u.side !== "hero" || !isRanged(ctx) || !ctx.att || !B.S || u.gyroRound === B.S.round) return; u.gyroRound = B.S.round; const a = ctx.att; B.queue(async () => { if (alive(a) && !a.down) { fx(a, "отражатель", "bad"); await B.applyDamage(u, a, [{ v: roll(1, 6).total, dt: "force", label: "Отражатель" }], { src: u, noReflect: true }); } }); },
+    defendMods(t, ctx) { if (has(t, "shieldspin") && isRanged(ctx)) ctx.mods.push({ l: "Щит раскручен", v: -3 }); },
+    guardAura(a, { tgt, ctx }) { if (has(a, "shieldspin") && isRanged(ctx) && dist(a, tgt) <= 1 && !ctx.mods.some(m => m.l === "Щит раскручен")) ctx.mods.push({ l: "Щит раскручен", v: -3 }); } };
+  A["gyro-sentry"] = { time: "bonus", tgt() { return { type: "self" }; }, can() { return true; },
+    async run(u, pk, ctl) { ctl.commit(); addStatus(u, "shieldspin", { k: Infinity, data: { endAtStartOf: u.id } }); fx(u, "щит раскручен", "good"); return true; },
+    ai(u) { return liveFoes(u).some(e => (e.atk || []).some(a => a.kind !== "melee") || (e.hero && B.attacksOf && B.attacksOf(e).some(a => a.kind !== "melee"))) ? { score: 4 } : null; } };
+  // Паровой дракончик
+  const steamOn = t => { if (!has(t, "steamed")) { if (t.steamBase == null) t.steamBase = t.sightMod || 0; t.sightMod = t.steamBase - 2; } addStatus(t, "steamed", { k: Infinity, data: durEnd(t, 1) }); };
+  { const p1 = B.coldTurnStart; B.coldTurnStart = async function (u) { if (B.S) for (const o of live()) if (o.steamBase != null && !has(o, "steamed")) { o.sightMod = o.steamBase; o.steamBase = null; } if (p1) await p1.apply(this, arguments); }; }
+  P["steam-drake"] = { dmgFlat(u, { dt, v }) { if (u.side === "hero" && dt === "fire" && v > 0 && alive(u)) buff(u, "valveheat", durEnd(u, 1)); return 0; } };
+  A["steam-drake"] = { time: "action", tgt(u) { return coneSpec(u, "Облако пара", 3); }, can(u) { return B.cellsWithin(u, 1).some(c => coneFoes(u, c, 3).length) ? true : "никого в конусе"; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; const ts = coneFoes(u, c, 3); if (!ts.length) return false; ctl.commit(); ui() && ui().banner("Облако пара"); const dc = u.side === "mon" ? 13 : dcOf(u, "con");
+      for (const t of ts) { const sv = await saveDmg(u, t, "con", dc, [2, 6], "fire", "Облако пара", ["splash"]); if (!sv.ok && alive(t) && !t.down) { steamOn(t); fx(t, "в пару", "bad"); } } return true; },
+    ai(u) { const b = bestCone(u, 3); return b ? { cell: b.cell, score: 6 + b.n * 3 } : null; } };
+  // Грозовой орёл: «Наэлектризовать», «Грозовые перья»
+  P["storm-eagle"] = { dmgBonusVs(u, { dt }) { return dt === "lightning" && u.side === "hero" ? 2 : 0; } };
+  A["storm-eagle"] = { time: "action", tgt(u) { return specUnit(u, "Наэлектризовать: цель в 6 клетках", foesIn(u, 6), B.cellsWithin(u, 6)); }, can(u) { return foesIn(u, 6).length ? true : "нет цели в 6 клетках"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); ui() && ui().banner("Наэлектризовать"); const dc = u.side === "mon" ? 13 : dcOf(u, "wis");
+      const sv = await save(t, "con", dc, "Наэлектризовать", [], u); if (sv.ok || !alive(t)) return true;
+      await B.applyDamage(u, t, [{ v: u.side === "mon" ? roll(2, 6).total : roll(1, 8).total, dt: "lightning", label: "Наэлектризовать" }], { src: u });
+      if (alive(t) && !t.down) { buff(t, "charged", durEnd(t, 1)); fx(t, "наэлектризован", "bad"); log(`${t.name} наэлектризован: молния бьёт вдвое.`, "bad"); } return true; },
+    ai(u) { const ts = foesIn(u, 6).filter(t => !has(t, "charged")).sort((a, b) => a.hp - b.hp); return ts.length ? { unit: ts[0], score: 7 } : null; } };
+  // Оружейник-автомат: заточка, «Подогнанное снаряжение»
+  P["armorer-auto"] = { dmgOut(u, { o }) { const a = o && o.ctx && o.ctx.atk, w = a && a.w; if (u.side !== "hero" || !w || !w.id) return 0; const d = typeof durOf === "function" ? durOf(w) : null, mx = typeof durMax === "function" ? durMax(w) : null; return d != null && mx != null && d >= mx ? 1 : 0; } };
+  const hone = (u, t, v) => { (t.honedBy ||= {}); if (t.honedBy[u.id]) return false; t.honedBy[u.id] = true; const st = has(t, "honed"); if (st) st.data.v = (st.data.v || 0) + v; else buff(t, "honed", { v }); fx(t, `заточено +${v}`, "good"); return true; };
+  A["armorer-auto"] = { time: "bonus", state(u) { return u.side === "mon" ? { cd: 2 } : {}; },
+    tgt(u) { const r = u.side === "mon" ? 3 : 1, ts = [u, ...liveAllies(u, r)].filter(a => !(a.honedBy || {})[u.id] && (u.side === "hero" || isMech(a))); return specUnit(u, "Заточить: ты или союзник рядом", ts, B.cellsWithin(u, r), "heal"); },
+    can(u) { const r = u.side === "mon" ? 3 : 1; return [u, ...liveAllies(u, r)].some(a => !(a.honedBy || {})[u.id] && (u.side === "hero" || isMech(a))) ? true : "все уже заточены"; },
+    async run(u, pk, ctl) { const t = pk.unit || u; if (!t) return false; ctl.commit(); hone(u, t, u.side === "mon" ? 2 : 1); return true; },
+    ai(u) { const r = u.side === "mon" ? 3 : 1; const ts = [u, ...liveAllies(u, r)].filter(a => !(a.honedBy || {})[u.id] && (u.side === "hero" || isMech(a)) && !a.summon).sort((a, b) => b.maxHp - a.maxHp); return ts.length ? { unit: ts[0], score: 6 } : null; } };
+  // Шар-бомбардир: высоко, бомбы
+  const bombBox = (u, reach) => { let best = null; for (const [x, y] of B.cellsWithin(u, reach)) { if (!B.inB(x, y)) continue; const cells = crBox(x, y, 1), foes = liveFoes(u).filter(o => crIn(o, cells)).length, mine = liveAllies(u).filter(o => crIn(o, cells)).length, sc = foes - mine * 1.5; if (foes && (!best || sc > best.sc)) best = { cell: [x, y], sc }; } return best && best.sc > 0 ? best : null; };          // шар висит высоко: себя не считает
+  P["body:balloon-bomber"] = { async turnStartAsync(u) { const S = B.S; if (!S || u.side !== "mon" || !alive(u) || u.down || (u.bombAt != null && S.round - u.bombAt < 2)) return; const b = bombBox(u, 6); if (!b) return;
+      u.bombAt = S.round; ui() && ui().banner("Бомба!"); log(`${u.name} сбрасывает бомбу.`, "bad"); const cells = crBox(b.cell[0], b.cell[1], 1);
+      for (const t of live().filter(o => alive(o) && !o.down && !o.isObj && o.side !== u.side && crIn(o, cells))) await saveDmg(u, t, "dex", 12, [2, 6], "fire", "Бомба", ["splash"]);
+      B.spendTime(u, "action");          // бомба — его действие в этот ход
+      addStatus(u, "lowered", { k: Infinity, data: { endAtStartOf: u.id, skipNow: true } }); fx(u, "опустился", ""); },
+    turnStart(u) { const st = has(u, "lowered"); if (st && st.data.skipNow) { st.data.skipNow = false; return; } } };
+  P["balloon-bomber"] = { dmgOut(u, { o }) { const a = o && o.ctx && o.ctx.atk; if (!a || a.kind === "melee") return 0; const t = B.tinfo && B.tinfo(u.x, u.y); return (t && t.elevated) || (B.isFlying && B.isFlying(u)) ? 2 : 0; } };
+  A["balloon-bomber"] = { time: "action", tgt(u) { return specUnit(u, "Свинцовый груз: цель в 5 клетках", foesIn(u, 5), B.cellsWithin(u, 5)); }, can(u) { return foesIn(u, 5).length ? true : "нет цели в 5 клетках"; },
+    async run(u, pk, ctl) { const t = pk.unit; if (!t) return false; ctl.commit(); const sv = await saveDmg(u, t, "dex", dcOf(u, "int"), [3, 6], "bludgeon", "Свинцовый груз", []); if (!sv.ok && alive(t) && !t.down && !B.isFlying(t)) { B.knock(t, u); fx(t, "сбит с ног", "bad"); } return true; },
+    ai(u) { if (u.side === "mon") return null; const ts = foesIn(u, 5).sort((a, b) => a.hp - b.hp); return ts.length ? { unit: ts[0], score: 7 } : null; } };
+  // Щитоносец-автомат: щитовой заслон, «Щит на ремне»
+  P["shield-auto"] = { defendMods(t, ctx) { if (isRanged(ctx) && hasShield(t)) ctx.mods.push({ l: "Щит на ремне", v: -2 }); } };
+  const wallLines = u => { const out = []; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const cx = u.x + dx, cy = u.y + dy, px = dy, py = dx, cells = [[cx - px, cy - py], [cx, cy], [cx + px, cy + py]].filter(([x, y]) => B.inB(x, y) && !B.occupant(x, y) && !B.terrain(x, y)); if (cells.length >= 2) out.push({ cell: [cx, cy], cells, dir: [dx, dy] }); } return out; };
+  A["shield-auto"] = { time: "action", state(u) { return u.side === "mon" ? { cd: 3 } : {}; },
+    tgt(u) { return { type: "cell", prompt: "Щитовой заслон: середина линии рядом с тобой", cells: wallLines(u).map(l => l.cell), kind: "area" }; }, can(u) { return wallLines(u).length ? true : "нет места для щитов"; },
+    async run(u, pk, ctl) { const l = wallLines(u).find(x => x.cell[0] === pk.cell[0] && x.cell[1] === pk.cell[1]); if (!l) return false; ctl.commit(); let n = 0; for (const [x, y] of l.cells) if (tmpTer(x, y, "shields", 2, { empty: true })) n++;
+      log(`${u.name} ставит щитовой заслон.`, "skill"); fx(u, "щитовой заслон", "good"); const g = ui(); if (g) g.refresh(); return n > 0; },
+    ai(u) { const shooters = liveFoes(u).filter(e => (e.atk || []).some(a => a.kind !== "melee") || (e.hero && B.attacksOf && B.attacksOf(e).some(a => a.kind !== "melee"))); if (!shooters.length) return null;
+      let best = null; for (const l of wallLines(u)) { const sc = shooters.filter(s => Math.sign(s.x - u.x) === l.dir[0] && l.dir[0] !== 0 || Math.sign(s.y - u.y) === l.dir[1] && l.dir[1] !== 0).length; if (sc && (!best || sc > best.sc)) best = { cell: l.cell, sc }; } return best ? { cell: best.cell, score: 4 + best.sc * 2 } : null; } };
+
+  /* ----- 6 класс ----- */
+  // Стальной рыцарь: братья по стали
+  const knights = u => live().filter(o => alive(o) && o !== u && o.side === u.side && o.ref === "steel-knight");
+  P["body:steel-knight"] = { onDeath(u) { if (u.side !== "mon") return; for (const o of knights(u)) { if (o.knightPairOn) { o.knightPairOn = false; o.prot -= 1; }
+      if (!o.knightRaged) { o.knightRaged = true; o.prot = Math.max(0, o.prot - 2); buff(o, "knightrage", {}); fx(o, "ярость стали", "bad"); log(`${o.name}: брат пал — ярость стали!`, "bad"); } } } };
+  { const ps = B.sphinxRiddle; B.sphinxRiddle = function (S) { if (ps) ps.apply(this, arguments); try { for (const m of B.mons().filter(m => m.ref === "steel-knight" && alive(m))) { if (knights(m).length && !m.knightPairOn) { m.knightPairOn = true; m.knightWasPair = true; m.prot += 1; } } for (const o of S.units || []) passOn(o, "body:twaura"); } catch (e) { console.error("steel-knight:", e); } }; }
+  P["steel-knight"] = {};
+  { const prevPA = B.protAura; B.protAura = t => { let v = prevPA ? prevPA(t) : 0; if (!t || t.isObj || !B.S) return v;
+      if (t.side === "hero" || (t.pass || []).includes("steel-knight")) { const mine = (t.pass || []).includes("steel-knight"), near = liveAllies(t, 1).filter(a => a.side === t.side && !a.summon);
+        if (t.side === "hero" && ((mine && near.length) || near.some(a => (a.pass || []).includes("steel-knight")))) v += 1; } return v; }; }
+  A["steel-knight"] = { time: "action", tgt(u) { const a = atkFor(u, "melee"); return specUnit(u, "Стальной натиск: враг в досягаемости", a ? B.attackTargets(u, a).filter(t => !t.isObj) : [], B.cellsWithin(u, 1)); },
+    can(u) { const a = atkFor(u, "melee"); if (!a) return "нужна атака ближнего боя"; return B.attackTargets(u, a).some(t => !t.isObj) ? true : "рядом нет врага"; },
+    async run(u, pk, ctl) { const t = pk.unit, a = atkFor(u, "melee"); if (!t || !a) return false; const r1 = await B.doAttack(u, t, a, { onCommit: () => { B.commitAttack(u, a, t); ctl.commit(); } }); if (r1 && r1.cancelled) ctl.commit();
+      let r2 = null; if (alive(t) && !t.down && alive(u) && !u.down) r2 = await B.doAttack(u, t, a, { free: true });
+      if (r1 && r1.hit && r2 && r2.hit && alive(t) && !t.down) { B.knock(t, u); fx(t, "сбит с ног", "bad"); } return true; },
+    ai(u) { if (u.side === "mon") return null; const a = atkFor(u, "melee"); const ts = a ? B.attackTargets(u, a).filter(t => !t.isObj) : []; return ts.length ? { unit: ts[0], score: 10 } : null; } };
+  // Облачный певец: песня с высоты, «Песня полёта», «Зов вершин»
+  P["cloud-singer"] = {};
+  const singPull = async (u, t, n) => { for (let i = 0; i < n; i++) { if (!alive(t) || t.down || dist(u, t) <= 1) break; const sx = Math.sign(u.x - t.x), sy = Math.sign(u.y - t.y), nx = t.x + sx, ny = t.y + sy; if (!B.canStand(t, nx, ny)) break; const from = [t.x, t.y]; t.x = nx; t.y = ny; B.breakGrapples(t); const g = ui(); if (g) await g.animMove(t, from, [nx, ny]); } };
+  A["cloud-singer"] = { time: "action", state(u) { return u.side === "mon" ? { cd: 2 } : {}; }, tgt() { return { type: "none" }; }, can(u) { return liveFoes(u, 4).length ? true : "нет врагов в 4 клетках"; },
+    async run(u, pk, ctl) { const ts = liveFoes(u, 4).filter(e => B.visibleTo(u, e)); if (!ts.length) return false; ctl.commit(); ui() && ui().banner(u.side === "mon" ? "Песня с высоты" : "Зов вершин"); const dc = u.side === "mon" ? 15 : dcOf(u, "cha");
+      for (const t of ts) { const sv = await save(t, "wis", dc, u.side === "mon" ? "Песня с высоты" : "Зов вершин", ["charm"], u); if (sv.ok || !alive(t) || t.down) continue;
+        if (u.side === "mon") await B.applyDamage(u, t, [{ v: roll(1, 8).total, dt: "thunder", label: "Песня с высоты" }], { src: u });
+        if (alive(t) && !t.down) { await singPull(u, t, 2); if (u.side === "hero") { addStatus(t, "taunted", { k: Infinity, data: { by: u.id, ...durEnd(t, 1) } }); } fx(t, "притянут песней", "bad"); } } return true; },
+    ai(u) { const n = liveFoes(u, 4).filter(e => B.visibleTo(u, e)).length; return n ? { score: 5 + n * 3 } : null; } };
+  // Командор ордена шестерней: приказ, «Командный голос»
+  P["gear-commander"] = {};
+  { const prevAura = P["body:twaura"]; prevAura.attackMods = function (u, ctx) { const ow = u.summon && u.owner ? B.byId(u.owner) : null; if (ow && ow.side === u.side && (ow.pass || []).includes("gear-commander")) ctx.mods.push({ l: "Командный голос", v: 2 }); };
+    prevAura.dmgOut = function (u, { o }) { const ow = u.summon && u.owner ? B.byId(u.owner) : null; return ow && ow.side === u.side && (ow.pass || []).includes("gear-commander") && o && o.ctx ? 2 : 0; }; }
+  const orderPool = (u, r) => liveAllies(u, r).filter(a => B.canAct(a) && (a.atk || []).length && (B.attacksOf ? B.attacksOf(a) : a.atk).some(x => B.attackTargets(a, x).some(t => !t.isObj)));
+  const orderAttack = async (u, a) => { const list = (B.attacksOf ? B.attacksOf(a) : a.atk).filter(x => B.attackTargets(a, x).some(t => !t.isObj)); const atk = list[0]; if (!atk) return false; const ts = B.attackTargets(a, atk).filter(t => !t.isObj).sort((p, q) => p.hp - q.hp);
+    log(`${u.name} приказывает: ${a.name} атакует!`, "skill"); fx(a, "приказ", "good"); await B.doAttack(a, ts[0], atk, { free: true }); return true; };
+  A["gear-commander"] = { time: "bonus", tgt(u) { return specUnit(u, "Приказ: союзник в 6 клетках", orderPool(u, 6), B.cellsWithin(u, 6), "heal"); }, can(u) { return orderPool(u, 6).length ? true : "некому приказать"; },
+    async run(u, pk, ctl) { const a = pk.unit; if (!a) return false; ctl.commit(); return (await orderAttack(u, a)) || true; },
+    ai(u) { if (u.side === "mon") return null; const al = orderPool(u, 6).sort((p, q) => (q.atk[0] && q.atk[0].dmg ? q.atk[0].dmg.n * q.atk[0].dmg.s : 0) - (p.atk[0] && p.atk[0].dmg ? p.atk[0].dmg.n * p.atk[0].dmg.s : 0)); return al.length ? { unit: al[0], score: 8 } : null; } };
+  P["body:gear-commander"] = { async turnStartAsync(u) { if (u.side !== "mon" || !alive(u) || u.down || !B.canAct(u)) return; const al = orderPool(u, 6); if (!al.length) return; await orderAttack(u, al[rnd(al.length)]); } };
+  // Повелитель бурь: смена ветра, «Попутный ветер»
+  const WDIRS = [[0, -1], [0, 1], [1, 0], [-1, 0]];
+  P["storm-lord"] = { attackMods(u, ctx) { if (u.side === "hero" && isRanged(ctx)) ctx.mods.push({ l: "Попутный ветер", v: 1 }); } };
+  P["body:storm-lord"] = { turnStart(u) { const S = B.S; if (!S || u.side !== "mon") return; if (u.windAt != null && S.round - u.windAt < 2) return; u.windAt = S.round;
+      const hs = liveFoes(u), shooters = hs.filter(e => e.hero && B.attacksOf && B.attacksOf(e).some(a => a.kind !== "melee"));
+      const score = ([dx, dy]) => (shooters.length ? shooters : hs).reduce((a, e) => a + (((u.x - e.x) * dx + (u.y - e.y) * dy) < 0 ? 1 : 0), 0) + Math.random() * 0.5;          // ветер дует от него к героям: стрелы героев летят против ветра
+      const d = WDIRS.slice().sort((p, q) => score(q) - score(p))[0]; setWind(u, d[0], d[1], 2); } };
+  A["storm-lord"] = { time: "action", tgt(u) { return { type: "cell", prompt: "Смена ветра: клетка рядом — куда дует ветер", cells: WDIRS.map(([dx, dy]) => [u.x + dx, u.y + dy]).filter(([x, y]) => B.inB(x, y)), kind: "move" }; }, can() { return true; },
+    async run(u, pk, ctl) { const c = pk.cell; if (!c) return false; const dx = Math.sign(c[0] - u.x), dy = Math.sign(c[1] - u.y); if (!dx === !dy) return false; ctl.commit(); setWind(u, dx, dy, 3); return true; },
+    ai(u) { if (u.side === "mon") return null; return null; } };
+  { const prevAS = B.arrowSafe; B.arrowSafe = u => !!(u && (u.pass || []).includes("storm-lord")) || (prevAS ? prevAS(u) : false); }
   B.fillActiveTimes();
 })();

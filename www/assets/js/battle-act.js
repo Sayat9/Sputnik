@@ -153,6 +153,7 @@
     const dd = dist(u, t);
     if (!B.atkShapeOK(u, t, atk)) return false;
     if (atk.flower) return dd <= atk.reach && !(dd > 1 && B.lineBlocked(u, t));
+    if (atk.kind === "melee" && B.tooHigh && B.tooHigh(u, t, atk)) return false;          // «Высоко» (шар-бомбардир, 28.11)
     if (atk.kind === "melee") return dd <= (atk.reach || 1) && !((atk.stretch || atk.lineCheck) && dd > 1 && B.lineBlocked(u, t));          // копьё через клетку: между ними не должно быть полного укрытия
     return dd <= atk.range[1] && !B.lineBlocked(u, t);
   };
@@ -629,7 +630,7 @@
       const why = timeWhy(u, atk.time || "action") || (B.attackTargets(u, atk).length ? null : "нет целей рядом");
       opts.push({ id: "atk:" + atk.id, cat: "attack", label: atk.n, ico: "attack", sub: `${atk.kind === "melee" ? "до " + (atk.reach || 1) + " кл." : "дальний"} · ${B.fmtDice(atk.dmg)} ${D.DT[atk.dt]}${atk.dmgMult ? " · вполсилы" : ""}`, time: atk.time || "action", enabled: !why, why, atk, run: () => runAttack(u, atk) });
     }
-    opts.push({ id: "move", cat: "move", label: "Перемещение", ico: "move", sub: `осталось ${t.move} кл.`, time: "move", enabled: t.move > 0 && speedOf(u) > 0, why: "нет движения", run: () => runMove(u) });
+    opts.push({ id: "move", cat: "move", label: "Перемещение", ico: "move", sub: `осталось ${Math.round(t.move * 10) / 10} кл.`, time: "move", enabled: t.move > 0 && speedOf(u) > 0, why: "нет движения", run: () => runMove(u) });
     if (has(u, "prone")) opts.push({ id: "stand", cat: "move", label: "Встать", ico: "move", sub: `стоит ${B.standCost(u)} кл.`, time: "move", enabled: t.move >= B.standCost(u) && t.move > 0, why: "нет движения", run: () => runStand(u) });
     opts.push(simple("dash", "Рывок", "dash", "ещё столько же клеток движения", () => doDash(u), { enabled: !timeWhy(u, "action") && speedOf(u) > 0, why: timeWhy(u, "action") || "скорость 0" }));
     return opts;
@@ -649,7 +650,7 @@
     // навыки эссенций и особенности пассивок
     opts.push(...skillOptions(u));
     // движение
-    opts.push({ id: "move", cat: "move", label: "Перемещение", ico: "move", sub: `осталось ${t.move} кл.`, time: "move", enabled: t.move > 0 && speedOf(u) > 0, why: speedOf(u) === 0 ? "скорость 0" : "нет движения", run: () => runMove(u) });
+    opts.push({ id: "move", cat: "move", label: "Перемещение", ico: "move", sub: `осталось ${Math.round(t.move * 10) / 10} кл.`, time: "move", enabled: t.move > 0 && speedOf(u) > 0, why: speedOf(u) === 0 ? "скорость 0" : "нет движения", run: () => runMove(u) });
     if (has(u, "prone")) opts.push({ id: "stand", cat: "move", label: "Встать", ico: "move", sub: `стоит ${B.standCost(u)} кл.${B.standCost(u) > Math.ceil(speedOf(u) / 2) ? " (глубокая яма: всё движение)" : ""}`, time: "move", enabled: t.move >= B.standCost(u) && t.move > 0, why: "нет движения", run: () => runStand(u) });
     // оборона и прочие действия
     opts.push({ id: "defend", cat: "defend", label: "Оборона", ico: "defend", sub: "атаки по вам с помехой, преимущество на спасброски Ловкости", time: "action", enabled: timeOK(u, "action"), why: timeWhy(u, "action"), run: () => doDefend(u) });

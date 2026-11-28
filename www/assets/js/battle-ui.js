@@ -190,6 +190,7 @@
       if (bigOn) h += `<div class="bt-warmall"></div>`;
       for (const k of warm) { const [x, y] = k.split(",").map(Number); h += `<div class="bt-zcell k-warm" style="left:${x * cell}px;top:${y * cell}px;width:${cell}px;height:${cell}px"></div>`; }
     }
+    if (S.wind && S.wind.until >= S.round) { const ang = Math.round(Math.atan2(S.wind.dy, S.wind.dx) * 180 / Math.PI); h += `<div class="bt-wind" title="Ветер" style="--wa:${ang}deg"><i></i><b>ветер</b></div>`; }          // ветер повелителя бурь (28.11)
     if (UI.foeSight && S.phase === "fight") for (const k of B.foeSightCells()) { const [x, y] = k.split(",").map(Number); h += `<div class="bt-zcell k-foesight" style="left:${x * cell}px;top:${y * cell}px;width:${cell}px;height:${cell}px"></div>`; }
     l.innerHTML = h;
   }

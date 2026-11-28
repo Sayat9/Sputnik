@@ -295,6 +295,7 @@
     for (const c of att.conds || []) { const st = D.status[c.id]; if (st && st.atkDis) ctx.dis.push(st.name); if (st && c.data && c.data.atkMod) ctx.mods.push({ l: st.name, v: c.data.atkMod }); }          // «Визг», «Песок в глаза» — помеха на атаки (03.11)
     { const tn = has(att, "taunted"); if (tn && tn.data && tn.data.by && tgt.id !== tn.data.by && att.side === "hero") ctx.dis.push("насмешка"); }          // героя раздразнили: по другим целям — с помехой (угроза, 03.11)
     if (B.S && B.S.dust && B.S.dust.some(d => d.until >= B.S.round && footprint(tgt).some(([x, y]) => d.cells.some(([cx, cy]) => cx === x && cy === y)))) ctx.dis.push("пыльная завеса");
+    if (B.windDis && atk && atk.kind !== "melee" && B.windDis(att, tgt)) ctx.dis.push("против ветра");          // ветер повелителя бурь (28.11)
     for (const a of alliesOf(att)) hookAll(a, "attackAura", { ally: a, att, tgt, ctx });          // «Пока король жив»
     for (const a of alliesOf(tgt)) if (a !== tgt) hookAll(a, "guardAura", { att, tgt, ctx });          // «Хранитель порога» гаргульи-стража (18.11)
     if (att.riddleDis) ctx.dis.push("загадка сфинкса");
@@ -337,7 +338,8 @@
       if (broken) L.tbroken = (L.tbroken || 0) + 1; else B.S.drops.push({ kind: "arrow", ammo: id, hero: att.hero.id, x: tgt.x, y: tgt.y });
       return { broken, note };
     }
-    if (f.nat === 1) { broken = true; note = "стрела сломалась"; }
+    if (B.arrowSafe && B.arrowSafe(att)) { if (!f.hit) note = "стрела упала на поле"; }          // «Попутный ветер» (28.11): стрелы не ломаются
+    else if (f.nat === 1) { broken = true; note = "стрела сломалась"; }
     else if (!f.hit) note = "стрела упала на поле";
     else if (!f.crit && margin <= D.arrow.breakMargin - (steel ? 1 : 0)) { broken = true; note = "стрела сломалась"; }          // стальная ломается реже: только при попадании ровно в Уворот
     if (broken) L.broken++; else B.S.drops.push({ kind: "arrow", ammo: id, hero: att.hero.id, x: tgt.x, y: tgt.y });
@@ -585,7 +587,7 @@
     { const hv = path.length ? has(u, "hidden") : null; if (hv && hv.data && hv.data.swampStill) { removeStatus(u, "hidden"); log(`${u.name}: движение выдало — невидимость пропала.`); } }          // «Слиться с топью»: пока стоишь
     for (const [x, y] of path) {
       if (!alive(u) || u.down) { interrupted = true; break; }
-      const sc = B.stepCost(u, x, y);
+      const sc = B.stepCost(u, x, y) * (B.windMul ? B.windMul(u, x - u.x, y - u.y) : 1);          // ветер повелителя бурь (28.11)
       if (!o.noProvoke && !(u.t && u.t.disengage)) await provoke(u, x, y);
       if (!alive(u) || u.down) { interrupted = true; break; }
       const from = [u.x, u.y]; u.x = x; u.y = y; spent += sc;
@@ -625,6 +627,7 @@
   };
   async function push(u, fromX, fromY, n) {
     let moved = 0; if (has(u, "bastion")) return 0;          // бастион: не сдвинуть
+    if (B.pushAdj) n = B.pushAdj(u, n);          // «По ветру», «Сцепление» (28.11)
     if (u.mon && B.forceVs(u).immune) { log(`${u.name}: ${B.forceVs(u).why} — не сдвинуть.`); const g0 = ui(); if (g0) g0.fxText(u, "не сдвинуть", ""); return 0; }
     if (u.pass && u.pass.includes("toll-guard")) { const d = Math.max(roll(1, 20).total, roll(1, 20).total) + amod(u.abil.str); if (d >= 12) { log(`${u.name}: тяжёлая стойка — не сдвинуть (${d}).`, "skill"); return 0; } }          // «Тяжёлая стойка»: против сдвига — спасбросок Силы Сл 12 с преимуществом
     for (let i = 0; i < n; i++) {
@@ -633,7 +636,8 @@
       if (!B.canStand(u, nx, ny)) {
         // упёрся в стену, край поля или непроходимую местность: удар о преграду (бойцом на пути он не считается)
         const t = B.inB(nx, ny) ? B.tinfo(nx, ny) : null, wall = !B.inB(nx, ny) || (t && (t.block || t.obstacle)) || (u.size > 1 && footprint(u, nx, ny).some(([fx, fy]) => !B.inB(fx, fy)));
-        if (wall && alive(u)) { const dmg = roll(1, 6).total; log(`${u.name} врезается в преграду: ${dmg} урона.`, "bad"); await applyDamage(null, u, [{ v: dmg, dt: "bludgeon", label: "Удар о преграду" }], { noReflect: true }); }
+        if (wall && alive(u) && B.wallSoft && B.wallSoft(u)) { log(`${u.name} мягко ударяется о преграду.`); break; }          // «Ватная поступь» (28.11)
+        if (wall && alive(u)) { const dmg = roll(B.wallDice ? B.wallDice(u) : 1, 6).total; log(`${u.name} врезается в преграду: ${dmg} урона.`, "bad"); await applyDamage(null, u, [{ v: dmg, dt: "bludgeon", label: "Удар о преграду" }], { noReflect: true }); }
         break;
       }
       const from = [u.x, u.y]; u.x = nx; u.y = ny; moved++;

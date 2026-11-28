@@ -81,7 +81,8 @@ const N = +process.argv[2] || 2;
     o.lv1_5 = many('group', 3).every(l => l.length === 4 && cnt(l, 8) === 2 && cnt(l, 9) === 2);
     o.lv6_10 = many('group', 8).every(l => l.length === 5 && cnt(l, 9) === 3 && cnt(l, 8) + cnt(l, 7) === 2 && cnt(l, 7) <= 1) && many('group', 8, 80).some(l => cnt(l, 7) === 1);
     o.lv11_15 = many('group', 12).every(l => l.length === 4 && cnt(l, 9) === 1 && cnt(l, 8) === 2 && cnt(l, 7) + cnt(l, 6) === 1) && many('group', 12, 80).some(l => cnt(l, 6) === 1);
-    o.lv16_20 = many('group', 18).every(l => { const base = [9, 8, 7, 6].every(c => cnt(l, c) >= 1); return base && (l.length === 4 || (l.length === 5 && cnt(l, 9) + cnt(l, 8) === 3)); }) && many('group', 18, 80).some(l => l.length === 5);
+    o.lv16_20 = many('group', 18).every(l => { const kp = l.filter(x => x === 'steel-knight').length === 2, base = (kp ? [9, 8, 6] : [9, 8, 7, 6]).every(c => cnt(l, c) >= 1);          // 28.11: пара стальных рыцарей встаёт вместо 7 класса
+      return base && (l.length === 4 || (l.length === 5 && cnt(l, 9) + cnt(l, 8) === 3)); }) && many('group', 18, 80).some(l => l.length === 5);
     o.noEarly7 = [1, 2, 3, 4, 5].every(L => ['fight', 'group', 'hard'].every(t => many(t, L, 20).every(l => l.every(x => cls(x) >= 8))));
     o.no6before11 = [6, 8, 10].every(L => ['fight', 'group', 'hard'].every(t => many(t, L, 20).every(l => l.every(x => cls(x) >= 7))));
     o.upTo50 = [25, 33, 44, 50].every(L => many('group', L, 10).every(l => l.length >= 5));
