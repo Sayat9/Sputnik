@@ -438,38 +438,6 @@
 
 У каждой расы по 3 портрета для мужчин и для женщин: первый уже есть (`races/<id>`, `races/<id>-f`), ниже — второй и третий. Размер как у прежних: 512 × 640.
 
-### Человек, мужчина 2 — `races/human-2`
-
-> `bust portrait of a young human man adventurer with short curly black hair, a light stubble, a cut on the lip, a worn travel cloak and a cheerful confident look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
-
-### Человек, мужчина 3 — `races/human-3`
-
-> `bust portrait of a grizzled middle-aged human man with grey-streaked beard, a broken nose, a leather gambeson and tired wise eyes, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
-
-### Человек, женщина 2 — `races/human-f2`
-
-> `bust portrait of a young human woman with short ash-blonde hair, freckles, a scarf around the neck, a quiver strap over the shoulder and a sharp focused look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
-
-### Человек, женщина 3 — `races/human-f3`
-
-> `bust portrait of a stern older human woman with long silver hair in a bun, a thin scar on the chin, a dark hooded mantle and a calm commanding gaze, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
-
-### Варвар, мужчина 2 — `races/barbarian-2`
-
-> `bust portrait of a huge young barbarian man with a shaved head, blue tribal tattoos on the scalp and neck, a bear-tooth necklace and a wild grin, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
-
-### Варвар, мужчина 3 — `races/barbarian-3`
-
-> `bust portrait of an old barbarian chieftain with a long braided white beard, a wolf pelt over the shoulders, many old scars and heavy brows, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
-
-### Варвар, женщина 2 — `races/barbarian-f2`
-
-> `bust portrait of a muscular barbarian woman with black hair in many thin braids, white war paint stripes across the eyes, fur collar and a fierce look, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
-
-### Варвар, женщина 3 — `races/barbarian-f3`
-
-> `bust portrait of a weathered barbarian huntress with short blonde hair, a scar across the cheek, bone earrings, leather straps and a calm deadly gaze, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`
-
 ### Дракон, мужчина 2 — `races/dragon-2`
 
 > `bust portrait of a dragonborn man with dark bronze scales, two long swept-back horns, a scarred snout, heavy leather armor and fiery orange eyes, fantasy, dark background with warm amber rim light from the upper right, realistic style, looking at viewer, 4:5, no text`

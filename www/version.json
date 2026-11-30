@@ -1,5 +1,5 @@
 {
- "version": 1796039804,
+ "version": 1796040770,
  "files": [
   "assets/buildings/academy.webp",
   "assets/buildings/arena.webp",
@@ -724,7 +724,11 @@
   "assets/npc/shopkeeper.webp",
   "assets/npc/smith.webp",
   "assets/npc/storage.webp",
+  "assets/races/barbarian-2.webp",
+  "assets/races/barbarian-3.webp",
   "assets/races/barbarian-f.webp",
+  "assets/races/barbarian-f2.webp",
+  "assets/races/barbarian-f3.webp",
   "assets/races/barbarian.svg",
   "assets/races/barbarian.webp",
   "assets/races/beastkin-2.webp",
@@ -766,7 +770,11 @@
   "assets/races/gnome-f2.webp",
   "assets/races/gnome-f3.webp",
   "assets/races/gnome.webp",
+  "assets/races/human-2.webp",
+  "assets/races/human-3.webp",
   "assets/races/human-f.webp",
+  "assets/races/human-f2.webp",
+  "assets/races/human-f3.webp",
   "assets/races/human.svg",
   "assets/races/human.webp",
   "assets/sfx/README.md",
@@ -1546,7 +1554,11 @@
   "assets/npc/shopkeeper.webp": "7421f76045624b9c81b94c2ded7d17bf",
   "assets/npc/smith.webp": "3c27756f1f2d80459b33c116fe1fc23f",
   "assets/npc/storage.webp": "f34e43b53f3baf8930dfce5cbf49f333",
+  "assets/races/barbarian-2.webp": "3e55aefcc532d319deb4392153480034",
+  "assets/races/barbarian-3.webp": "ba1be813c1f46965b876d7a1f6998f6c",
   "assets/races/barbarian-f.webp": "e10a7501b5a2c00927313ce917abf547",
+  "assets/races/barbarian-f2.webp": "81e3c197d749fdea4d127edb3a9f66ca",
+  "assets/races/barbarian-f3.webp": "c80573b149cbc2f61932cb5eb7f65f04",
   "assets/races/barbarian.svg": "f16354f5da5c04e9ca3c1bcec799a66e",
   "assets/races/barbarian.webp": "241f0a0bc1c3a74bcb4966514fca1ebe",
   "assets/races/beastkin-2.webp": "3fb5eb85445471713160b6d32c29a36a",
@@ -1588,7 +1600,11 @@
   "assets/races/gnome-f2.webp": "cb5d7d4ed5995f571bed46bdcff84f20",
   "assets/races/gnome-f3.webp": "87770712e4f68934994b05c04c1e10a3",
   "assets/races/gnome.webp": "955c08acc76f1470968efb2a01ad1e4e",
+  "assets/races/human-2.webp": "9c1bfb5c2f55ec2010e45731312d10ce",
+  "assets/races/human-3.webp": "f2411bc989b3842e567ae60d83dc13aa",
   "assets/races/human-f.webp": "ddcf47e0c8a556f372941f3cec70437a",
+  "assets/races/human-f2.webp": "f889f6a4142168d47afac57d08029a7d",
+  "assets/races/human-f3.webp": "180c1927db8510e780d1b36991063325",
   "assets/races/human.svg": "ba557d3349220f21fe0f978d9dfe09e3",
   "assets/races/human.webp": "5c6d3bc095940eb13856ad31f3452ede",
   "assets/sfx/README.md": "9eb6687fc78bb171a97ed10e460682b5",
@@ -1642,6 +1658,6 @@
   "fonts/f8.woff2": "6cc1ee17091d59eb93821c3594e8f38f",
   "fonts/f9.woff2": "070433480b7b645f69b543f284e386ce",
   "fonts/fonts.css": "1585a72a8d157b26cb424ab433fd4e19",
-  "index.html": "23782a27159cf1f2e87d2426c047f8d0"
+  "index.html": "9e5fa540d0134e2b7111351fd2a55340"
  }
 }
