@@ -1,0 +1,4 @@
+3734:const PAST_FILL = { thicket: "#2f4a2a", dense: "#17281a", stream: "#2c5870", hollow: "#5a4028", glade: "#6f8c3c", roots: "#3a2a1e", lab: "#4a4f5c", keeper: "#2a3a1e" };
+3747:const GC_FILL = { street: "#6b5a44", alley: "#3e3428", roof: "#7a3b2a", market: "#8a6a2a", tavern: "#6a4220", barracks: "#4a4e58", workshop: "#4e4436", den: "#3a2430", oil: "#5a4a1a", palace: "#2a2238", gate: "#5a4a7a" };
+3894:const GY_FILL = { village: "#5a4a32", tavern: "#7a5226", elder: "#6a5a3a", field: "#8a7a3a", grave: "#3c4038", crypt: "#2a2630", cathedral: "#32283c", cfloor: "#221e28", cdoor: "#34303e", coffin: "#3e2c3c", nave: "#2c2434", chdoor: "#3a3246", altar: "#4c3c2c" };
+4127:const CR_FILL = { camp: "#4a4434", tent: "#6a5636", shop: "#5e5a3a", street: "#3a4652", mine: "#262c36", point: "#4c3a62", heart: "#5a2a6a" };

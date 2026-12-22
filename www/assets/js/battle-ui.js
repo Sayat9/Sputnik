@@ -31,6 +31,60 @@
 
   /* ===== фон по зоне ===== */
   function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  /* ===== фон поля (22.12): земля сцены рисуется на холсте — светотень, трава, камни, трещины; один раз за бой ===== */
+  // k — материал, r — палитра от тени к свету, остальное — что и сколько положить сверху. Луж, огня и прочих «правильных» клеток в фоне нет, чтобы их не путать с местностью.
+  const GROUND = {
+    goblin: { r: "2a2012 3a2c19 4b3a22 5d492c 6e5838", patch: "262c15 353d1e 474f29", pebble: 26, straw: 34, tuft: 30, tc: ["#5d6a2c", "#97a04e"], step: 8 },
+    beast: { r: "16261a 1f3722 294829 365a33 476c3d", patch: "12211a 1a2e20 24402a", pebble: 7, tuft: 120, tc: ["#3f6e36", "#84ae58"], leaf: 34, flower: 14 },
+    undead: { r: "1c1a26 272433 332f42 403b50 4e485f", patch: "1f2a22 2a382b 384836", pebble: 24, tuft: 26, tc: ["#5a5a3c", "#8f8a5a"], crack: 9, bone: 9 },
+    stone: { r: "1a222a 26303a 333f4a 414e5a 50606c", stone: 82, moss: .68, pebble: 22, crack: 5, tuft: 10, tc: ["#41683a", "#79a052"] },
+    desert: { r: "57452a 6d5736 846b45 997e55 ad9268", dune: 1, pebble: 14, tuft: 14, tc: ["#7c6a34", "#c3aa62"], crack: 0 },
+    ice: { r: "1f384a 2b4c61 3a6279 4c7a91 6090a6", snow: .64, crack: 9, cc: "#d9eef7", pebble: 8, spark: 20 },
+    cave: { r: "15191f 1f252d 2a323b 37414b 46515c", stone: 66, pebble: 26, crack: 7, moss: .82 },
+    swamp: { r: "141b11 1f2918 2b3821 394a2c 495c38", patch: "101a17 172521 20332c", pebble: 5, tuft: 90, tc: ["#53702f", "#9aaa52"], leaf: 14, duck: 60 },
+    crypt: { r: "181620 23202c 302c3b 3e3a4b 4d485c", slab: 1, moss: .74, crack: 7, pebble: 12, bone: 6 },
+    ember: { r: "120c0c 1e1413 2b1d1b 392825 493530", stone: 58, glow: 1, pebble: 14, ash: 40 },
+    lake: { r: "18272e 22353e 2e4650 3c5761 4c6871", patch: "3b382c 4c4839 5f5a47", stone: 26, round: 1, pebble: 14, tuft: 16, tc: ["#3f6f52", "#7fae74"], spark: 8 },
+    forest: { r: "13241a 1b3320 264426 34562f 44683a", patch: "0f1d17 16291d 1f3825", pebble: 9, tuft: 105, tc: ["#3a6a34", "#7aa652"], leaf: 60, flower: 8, shade: 1 },
+  };
+  function drawGround(zone, seed, scene, cells) {
+    if (typeof PX === "undefined" || !PX.ok || !PX.fbm) return null;
+    const G = GROUND[scene] || GROUND[zone] || GROUND.goblin, N = 560, q = N / (cells || 7), r = mulberry(seed), P = (a, b) => a + r() * (b - a), cv = document.createElement("canvas"); cv.width = cv.height = N; const g = cv.getContext("2d");
+    const lut = s => { const c = s.split(" ").map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))), o = new Uint8Array(256 * 3); for (let i = 0; i < 256; i++) { const t = i / 255 * (c.length - 1), k = Math.min(c.length - 2, t | 0), f = t - k; for (let j = 0; j < 3; j++) o[i * 3 + j] = c[k][j] + (c[k + 1][j] - c[k][j]) * f; } return o; };
+    // земля считается в половинном размере и растягивается сглаженно — быстро и мягко; мелочь рисуется уже поверх в полном
+    const n = N / 2, im = g.createImageData(n, n), d = im.data, A = lut(G.r), PT = G.patch && lut(G.patch), MS = G.moss && lut("1c2c1a 2c4424 42602f 5c7c3e"), SN = G.snow && lut("7fa6ba a6c6d4 cde0e9 e8f3f7"), HOT = G.glow && lut("3a120a 8a2a0e d85a1c ffab4a");
+    const f = PX.fbm(n, n, 70, 5, r), m = PX.fbm(n, n, 58, 3, r), z = PX.fbm(n, n, 5, 2, r), S = G.stone ? PX.stones(n, n, G.stone / 2, r, G.round ? .6 : .82) : null, h = q / 2, off = Array.from({ length: 24 }, () => r());
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = y * n + x, mv = m[Math.max(0, Math.min(n - 1, y + ((z[i] - .5) * 5 + (f[(i + 97) % (n * n)] - .5) * 44) | 0)) * n + Math.max(0, Math.min(n - 1, x + ((f[i] - .5) * 52) | 0))]; let t = .2 + f[i] * .5 + (z[i] - .5) * .16, L = A;
+      if (G.dune) t = .5 + Math.sin((y + x * .3 + f[i] * 95) * .16) * .16 + (f[i] - .5) * .34 + (z[i] - .5) * .1;
+      if (S) { const e = S.e[i], l = S.dx[i] + S.dy[i], b = S.b[S.id[i]]; if (G.round) t = .38 + b * .16 - l * .3 + (f[i] - .5) * .3 + (z[i] - .5) * .16 - (e < 2.6 ? .24 : 0); else { t = .26 + b * .22 + (f[i] - .5) * .34 + (z[i] - .5) * .2 - l * .16; if (e < 1.3) t = .03; else if (e < 3) t += l < 0 ? .13 : -.12; } if (HOT && e < 5) { const w = mv * 1.5 - .5; if (w > 0) { if (e < 1.5) { L = HOT; t = .15 + w * .8; } else t += w * .16 * (1 - e / 5); } } }
+      if (G.slab) { const cy = Math.floor(y / h), two = off[(cy * 5) % 24] < .5, w = two ? h : h * 1.5, X = x + off[cy % 24] * h * (two ? 0 : 1.5), cx = Math.floor(X / w), u = X - cx * w, v = y - cy * h, b = off[(cx * 7 + cy * 11) % 24]; t = .28 + b * .2 + (f[i] - .5) * .3 + (z[i] - .5) * .22; if (u < 1 || v < 1) t = .02; else if (u < 2.4 || v < 2.4) t += .15; else if (u > w - 1.6 || v > h - 1.6) t -= .15; }
+      const c = Math.max(0, Math.min(255, t * 255 | 0)) * 3, j = i * 4; let R = L[c], Gg = L[c + 1], Bb = L[c + 2];
+      const mix = (T, k, a) => { const s = Math.max(0, Math.min(255, k * 255 | 0)) * 3; a = Math.max(0, Math.min(1, a)); R += (T[s] - R) * a; Gg += (T[s + 1] - Gg) * a; Bb += (T[s + 2] - Bb) * a; };
+      if (PT && mv > .52) mix(PT, .1 + f[i] * .8 + (z[i] - .5) * .3, (mv - .52 + (z[i] - .5) * .1) * 5);
+      if (MS) { const w = mv - G.moss + (S && S.e[i] < 6 ? .07 * (1 - S.e[i] / 6) : 0) + (z[i] - .5) * .05; if (w > 0) mix(MS, .1 + f[i] * .3 + z[i] * .45, Math.min(.5, w * 6)); }
+      if (SN && mv > G.snow) mix(SN, .1 + (mv - G.snow) * 1.9 + (z[i] - .5) * .25, Math.min(.7, (mv - G.snow + (z[i] - .5) * .03) * 4.5));
+      const dx = x / n - .5, dy = y / n - .46, k = 1.13 - (dx * dx + dy * dy) * 1.15; d[j] = R * k; d[j + 1] = Gg * k; d[j + 2] = Bb * k; d[j + 3] = 255;
+    }
+    const half = document.createElement("canvas"); half.width = half.height = n; half.getContext("2d").putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(half, 0, 0, N, N);
+    g.lineCap = "round"; g.lineJoin = "round"; const line = (pts, c, w, a) => { g.strokeStyle = c; g.lineWidth = w; g.globalAlpha = a; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); g.globalAlpha = 1; };
+    const many = (k, fn) => { for (let i = 0; i < (k || 0); i++) fn(P(8, N - 8), P(8, N - 8), i); };
+    if (G.shade) many(9, (x, y) => { const R = P(50, 110), s = g.createRadialGradient(x, y, 0, x, y, R); s.addColorStop(0, "rgba(6,14,8,.34)"); s.addColorStop(1, "rgba(6,14,8,0)"); g.fillStyle = s; g.fillRect(x - R, y - R, R * 2, R * 2); });
+    many(G.crack, (x, y) => { const p = [[x, y]]; let a = P(0, 6.28); for (let k = 0; k < P(5, 9); k++) { a += P(-.7, .7); x += Math.cos(a) * P(7, 14); y += Math.sin(a) * P(7, 14); p.push([x, y]); } line(p.map(v => [v[0] + 1.4, v[1] + 1.4]), G.cc ? "#12303f" : "#fff", 1.2, G.cc ? .35 : .1); line(p, G.cc || "#08070a", G.cc ? 1.5 : 1.9, G.cc ? .5 : .55); if (p[3]) line([p[2], [p[2][0] + P(-16, 16), p[2][1] + P(8, 18)]], G.cc || "#08070a", 1.2, .42); });
+    many(G.step, (x, y) => { g.fillStyle = "#130d06"; g.globalAlpha = .2; for (const s of [0, 1]) { g.beginPath(); g.ellipse(x + s * 11, y + s * 13, 3.4, 5.6, .5, 0, 7); g.fill(); } g.globalAlpha = 1; });
+    many(G.duck, (x, y) => { if (r() < .4) return; g.fillStyle = r() < .5 ? "#6f8f3e" : "#4f7434"; g.globalAlpha = .45; g.beginPath(); g.ellipse(x, y, P(1.4, 2.8), P(1, 1.9), P(0, 3), 0, 7); g.fill(); g.globalAlpha = 1; });
+    many(G.ash, (x, y) => { g.fillStyle = r() < .3 ? "#ff9a4a" : "#8a7a70"; g.globalAlpha = P(.25, .6); g.beginPath(); g.arc(x, y, P(.7, 1.7), 0, 7); g.fill(); g.globalAlpha = 1; });
+    many(G.pebble, (x, y) => { const R = P(2, 5.4), c = A, k = 3 * 214, e = 3 * 80; g.fillStyle = "rgba(0,0,0,.36)"; g.beginPath(); g.ellipse(x + 1.4, y + R * .55, R * 1.12, R * .7, 0, 0, 7); g.fill(); const s = g.createRadialGradient(x - R * .4, y - R * .4, 0, x, y, R * 1.2); s.addColorStop(0, `rgb(${Math.min(255, c[k] * 1.5)},${Math.min(255, c[k + 1] * 1.5)},${Math.min(255, c[k + 2] * 1.5)})`); s.addColorStop(1, `rgb(${c[e]},${c[e + 1]},${c[e + 2]})`); g.fillStyle = s; g.beginPath(); g.ellipse(x, y, R, R * .74, P(-.4, .4), 0, 7); g.fill(); });
+    many(G.straw, (x, y) => { const a = P(0, 3.14), l = P(5, 11), u = Math.cos(a) * l, v = Math.sin(a) * l * .7; line([[x - u, y - v + 1.5], [x + u, y + v + 1.5]], "#000", 1.6, .25); line([[x - u, y - v], [x + u, y + v]], r() < .5 ? "#c9ab5c" : "#a4884a", 1.5, .7); });
+    many(G.bone, (x, y) => { const a = P(0, 3.14), l = P(5, 9), u = Math.cos(a) * l, v = Math.sin(a) * l; line([[x - u, y - v + 1.6], [x + u, y + v + 1.6]], "#000", 3, .3); line([[x - u, y - v], [x + u, y + v]], "#b9ad94", 2.6, .55); g.fillStyle = "#cbbfa6"; g.globalAlpha = .6; for (const s of [-1, 1]) { g.beginPath(); g.arc(x + u * s, y + v * s, 2.3, 0, 7); g.fill(); } g.globalAlpha = 1; });
+    many(G.leaf, (x, y) => { const c = ["#7f9a3e", "#a5823a", "#5f8a3e", "#8a5a30"][Math.floor(r() * 4)], a = P(0, 6.28), s = P(3, 5.4); g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = .28; g.fillStyle = "#000"; g.beginPath(); g.ellipse(1, 1.6, s, s * .5, 0, 0, 7); g.fill(); g.globalAlpha = .72; g.fillStyle = c; g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * .8, s, 0); g.quadraticCurveTo(0, s * .8, -s, 0); g.fill(); g.globalAlpha = .35; g.strokeStyle = "#1a1608"; g.lineWidth = .8; g.beginPath(); g.moveTo(-s, 0); g.lineTo(s, 0); g.stroke(); g.restore(); });
+    many(G.tuft, (x, y) => { const k = 3 + Math.floor(r() * 4), hh = P(6, 13), al = P(.45, .85); g.fillStyle = "rgba(0,0,0,.16)"; g.beginPath(); g.ellipse(x, y, k * 1.6, 2.2, 0, 0, 7); g.fill(); g.globalAlpha = al; for (let i = 0; i < k; i++) { const u = x + (i - (k - 1) / 2) * 2.2, l = (i - (k - 1) / 2) * 1.7 + P(-1.5, 1.5), H = hh * P(.65, 1); const s = g.createLinearGradient(0, y, 0, y - H); s.addColorStop(0, G.tc[0]); s.addColorStop(1, G.tc[1]); g.strokeStyle = s; g.lineWidth = 1.5; g.beginPath(); g.moveTo(u, y); g.quadraticCurveTo(u + l * .2, y - H * .6, u + l, y - H); g.stroke(); } g.globalAlpha = 1; });
+    many(G.flower, (x, y) => { const c = ["#efe7cf", "#e9cf72", "#bda6e2"][Math.floor(r() * 3)]; g.globalAlpha = .8; g.fillStyle = c; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.257) * 1.9, y + Math.sin(k * 1.257) * 1.9, 1.35, 0, 7); g.fill(); } g.fillStyle = "#c98a2a"; g.beginPath(); g.arc(x, y, 1.1, 0, 7); g.fill(); g.globalAlpha = 1; });
+    many(G.spark, (x, y) => { line([[x - 3, y], [x + 3, y]], "#eefaff", 1, .6); line([[x, y - 3], [x, y + 3]], "#eefaff", 1, .6); });
+    for (let y = 0; y < cells; y++) for (let x = 0; x < cells; x++) if ((x + y) % 2) { g.fillStyle = "rgba(0,0,0,.075)"; g.fillRect(x * q, y * q, q, q); }          // еле заметная «шахматка» — клетки считаются на глаз
+    cv.setAttribute("aria-hidden", "true"); return cv;
+  }
+  // Прежний фон схемой — запасной, если холст недоступен
   function bgSvg(zone, seed, scene) {
     const z = D.zones[zone] || D.zones.goblin, sc = scene && D.scenes && D.scenes[scene], c = sc ? { base: sc.base, base2: sc.base2, dots: sc.dots, tufts: sc.tufts } : z.bg, r = mulberry(seed), N = 700, out = [];
     const P = (a, b) => a + r() * (b - a);
@@ -64,6 +118,7 @@
         <div class="bt-zone"></div><div class="bt-toast" hidden></div></div>
       <div class="bt-panel"></div><div class="bt-modal" hidden></div>`;
     closeAppMenus();
+    if (!document.getElementById("bt-defs")) document.body.insertAdjacentHTML("beforeend", `<svg id="bt-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${D.TER_DEFS}</defs></svg>`);          // общие градиенты рисунков местности
     document.body.appendChild(root); document.body.classList.add("forge-open", "bt-active"); if (window.Sfx) Sfx.setMusic("battle");
     board = root.querySelector(".bt-board");
     UI.active = true; UI.mode = "idle"; UI.hl = new Map(); UI.pick = null; UI.busy = false; UI.turnUnit = null; UI.built = false; UI.cat = null;
@@ -109,8 +164,8 @@
   function build(S) {
     fit();                                                                           // размер поля (7×7 или 10×10) мог измениться
     const bg = root.querySelector(".bt-bg"); S.bgSeed = S.bgSeed || Math.floor(Math.random() * 1e9);
-    bg.innerHTML = bgSvg(S.zone, S.bgSeed, S.scene);
-    const have = S.scene ? 0 : (D.bgImages || {})[S.zone] || 0; if (have) { const n = 1 + (S.bgSeed % have), im = new Image(), src = `assets/bg/${S.zone}-${n}.webp`; im.onload = () => { bg.style.backgroundImage = `url(${src})`; bg.style.backgroundSize = "cover"; bg.style.backgroundPosition = "center"; const sv = bg.querySelector("svg"); if (sv) sv.style.opacity = "0"; }; im.src = src; }          // нарисованный фон поля (assets/bg/<зона>-1..3.webp), если файл есть; иначе рисуется схемой
+    { const cv = drawGround(S.zone, S.bgSeed, S.scene, B.W); if (cv) bg.replaceChildren(cv); else bg.innerHTML = bgSvg(S.zone, S.bgSeed, S.scene); }
+    const have = S.scene ? 0 : (D.bgImages || {})[S.zone] || 0; if (have) { const n = 1 + (S.bgSeed % have), im = new Image(), src = `assets/bg/${S.zone}-${n}.webp`; im.onload = () => { bg.style.backgroundImage = `url(${src})`; bg.style.backgroundSize = "cover"; bg.style.backgroundPosition = "center"; const sv = bg.querySelector("svg, canvas"); if (sv) sv.style.opacity = "0"; }; im.src = src; }          // нарисованный фон поля (assets/bg/<зона>-1..3.webp), если файл есть; иначе рисуется схемой
     root.querySelector(".bt-zone").textContent = (S.scene && D.scenes[S.scene] ? D.scenes[S.scene].name : (D.zones[S.zone] || {}).name) || "";
     root.dataset.zone = S.zone; root.classList.toggle("dark", !!S.dark && !S.torch);
     const cells = root.querySelector(".bt-cells"); cells.innerHTML = ""; cellEls = [];
@@ -119,11 +174,13 @@
   }
 
   /* ===== отрисовка ===== */
+  const terArt = (t, x, y) => { const a = D.SVG_ALT[t]; return a ? a[((Math.imul(x * 31 + y * 17 + 5, 2654435761) >>> 0) >>> 13) % a.length] : D.SVG[t] || ""; };
   function renderCells(S) {
     const vis = S.phase === "fight" || S.phase === "result" ? B.visionCells() : null;
     for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) {
       const el = cellEls[y][x], t = S.cells[y][x] || "";
-      if (el.dataset.t !== t) { el.dataset.t = t; el.innerHTML = t ? `<svg class="bt-ter t-${t}" viewBox="0 0 100 100" aria-hidden="true">${D.SVG[t] || ""}</svg>` : ""; }
+      const nb = (dx, dy) => ((S.cells[y + dy] || [])[x + dx] || "") === t, pool = t && D.POOL[t], tk = pool ? t + [-1, 0, 1].map(v => [-1, 0, 1].map(u => +nb(u, v)).join("")).join("") : t;          // лужи и прочие пятна сливаются с соседними клетками
+      if (el.dataset.k !== tk) { el.dataset.k = tk; el.dataset.t = t; el.innerHTML = t ? `<svg class="bt-ter t-${t}" viewBox="0 0 100 100" aria-hidden="true">${pool ? D.pool(t, x, y, nb) : terArt(t, x, y)}</svg>` : ""; }
       const classes = (UI.hl.get(x + "," + y) || []).slice(); if (vis && !vis.has(x + "," + y)) classes.push("fogged"); const key = classes.join(" ");
       if (el.dataset.h !== key) { el.dataset.h = key; el.className = "bt-cell" + (key ? " " + key : ""); }
     }

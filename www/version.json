@@ -1,5 +1,5 @@
 {
- "version": 1796040770,
+ "version": 1797945162,
  "files": [
   "assets/buildings/academy.webp",
   "assets/buildings/arena.webp",
@@ -846,7 +846,7 @@
   "assets/buildings/storage.webp": "73feb5b8b9f83341de80a87645f171ba",
   "assets/buildings/tavern.webp": "812c88667997f640e80c34b331e547b2",
   "assets/buildings/tower.webp": "a8d571c86cb743cdbcdfe7d63aaed744",
-  "assets/css/battle.css": "5d8f4efcaacec6a86021e6a9ed21e7b2",
+  "assets/css/battle.css": "b3c3f8052675dca9d76db1a5d701c906",
   "assets/css/town.css": "4b56b12f8b8b42a16b913bf28715898b",
   "assets/events/ambush.svg": "cc4762918cfd926e70eaa40ce53b322c",
   "assets/events/ambush.webp": "5fcd1fb31bf6c99e7ec0ac72e84aee85",
@@ -1065,17 +1065,17 @@
   "assets/js/battle-act.js": "3ba69739c2a826fc48bfdcac60577e11",
   "assets/js/battle-ai.js": "baf36b17946b0d7e1a1a96ecb2b026eb",
   "assets/js/battle-core.js": "1beabd1f83f523dc028071d1f0e3c913",
-  "assets/js/battle-data.js": "0e3568ddd9f98cd350111efb838340a2",
+  "assets/js/battle-data.js": "e5ab85659cf57a2a41bbca536bf7170c",
   "assets/js/battle-dice.js": "ea3624feced3c040908826fd5bb1b878",
   "assets/js/battle-end.js": "17c223e0218203dcf0c97fea5a930ab5",
-  "assets/js/battle-env.js": "22a1adb658431bb6e9dfa99fa735f4da",
+  "assets/js/battle-env.js": "567a3f0997324b3bbd07793a8722c897",
   "assets/js/battle-ess.js": "cb315186ca700e31b2675cbb16f9a68d",
-  "assets/js/battle-ess2.js": "f28cdc318c114dbd62bbfc7535d42210",
+  "assets/js/battle-ess2.js": "977a45d90680817c212a34dcd5b89481",
   "assets/js/battle-ext.js": "d6b4857a352454fff38722ac9b7c63d3",
   "assets/js/battle-menu.js": "2b915a4770449435ce0503637cbd419d",
   "assets/js/battle-net.js": "f8172bd74527ba982fd73ea9ac71dbf3",
   "assets/js/battle-rules.js": "fa99872dcf877401c303c10a6adb33bf",
-  "assets/js/battle-ui.js": "a8a7120d923f9b92e5ee3b77d1bf60b3",
+  "assets/js/battle-ui.js": "26c4355504cca6764f2d80991c0cf0c5",
   "assets/js/battle-weap.js": "dca79d9e289486c1995936a8dcad7d62",
   "assets/js/battle-weap2.js": "619eeb93698101b3e13bb9455753439d",
   "assets/js/battle.js": "6d3f37f9856f1c89ab45095f9b1b1f77",
@@ -1658,6 +1658,6 @@
   "fonts/f8.woff2": "6cc1ee17091d59eb93821c3594e8f38f",
   "fonts/f9.woff2": "070433480b7b645f69b543f284e386ce",
   "fonts/fonts.css": "1585a72a8d157b26cb424ab433fd4e19",
-  "index.html": "9e5fa540d0134e2b7111351fd2a55340"
+  "index.html": "79b496296690f41ff7247a8ddc108122"
  }
 }
