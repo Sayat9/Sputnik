@@ -73,6 +73,20 @@ body.bt-active .dice-fab { display: none; }
 .bt-token.big .bt-face { inset: 6%; }
 .bt-token.wide .bt-face { inset: 7% 4%; border-radius: 999px; } .bt-token.wide .bt-face img { object-position: 50% 30%; }          /* 09.11: фишка 2×1 — вытянутый овал */
 .bt-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; pointer-events: none; }
+/* 22.12: фигурка бойца сверху (battle-top.js) — холст поверх круга; круг стал основанием под ногами (красное у врагов, синее у героев), портрет остаётся в очереди и карточке */
+.bt-token.fig .bt-face { overflow: visible; border-width: max(1.5px, calc(var(--cell) * .032)); background: rgb(214 196 160 / .3); background: radial-gradient(circle, rgb(222 204 168 / .4) 20%, color-mix(in srgb, var(--ring) 42%, transparent)); box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
+.bt-token.fig .bt-face img { display: none; }
+.bt-fig { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(var(--fa, 0deg)); transition: transform .2s ease-out; pointer-events: none; max-width: none; }
+.bt-root.noanim .bt-fig { transition: none; }
+.bt-token.fig.down .bt-fig, .bt-token.fig.sfx-prone .bt-fig { transform: translate(-50%, -50%) rotate(var(--fa, 0deg)) scale(1.1, .74); }
+.bt-token.fig.sfx-fear .bt-fig { animation: figTremble .16s linear infinite; filter: saturate(.7) brightness(1.08) hue-rotate(190deg); }
+.bt-root.noanim .bt-token.fig.sfx-fear .bt-fig { animation: none; filter: none; }
+@keyframes figTremble { 0%, 100% { margin: 0; } 25% { margin: .5px 0 0 -1.5px; } 75% { margin: -.5px 0 0 1.5px; } }
+.bt-token.fig .sf-blind { transform: rotate(var(--fa, 0deg)); } .bt-token.fig .bt-stfx .sf-blind u { inset: 24% 28% auto 28%; height: 14%; border-radius: 4px; }
+.bt-token.fig .bt-name:not(.num) { bottom: calc(var(--cell) * -.16); font-size: clamp(8px, calc(var(--cell) * .19), 10px); line-height: 1.35; padding: 0 5px; } .bt-token.fig.edge-b .bt-name:not(.num) { bottom: 5px; }
+.bt-token.fig.hero:not(.summon) .bt-sts { bottom: max(calc(var(--cell) * .1), calc(13px - var(--cell) * .16)); } .bt-token.fig.hero.edge-b:not(.summon) .bt-sts { bottom: 17px; }          /* значки состояний — над именем */
+.bt-token.fig .bt-bars { top: calc(var(--cell) * -.13); left: 16%; right: 16%; } .bt-token.fig.edge-t .bt-bars { top: 0; }          /* имя и полоски — по краям клетки, чтобы не закрывать фигурку */
+.bt-token.fig .bt-bars i { height: max(3px, calc(var(--cell) * .065)); } .bt-token.fig .bt-bars i.mp { height: max(2px, calc(var(--cell) * .045)); }
 .bt-bars { position: absolute; left: 12%; right: 12%; top: calc(var(--cell) * -.02); z-index: 2; display: grid; gap: 1px; padding: 1px; border-radius: 3px; background: rgb(8 6 3 / .75); }
 .bt-bars i { display: block; height: max(4px, calc(var(--cell) * .085)); background: #2a1f14; border-radius: 2px; overflow: hidden; }
 .bt-bars i.mp { height: max(3px, calc(var(--cell) * .06)); }
@@ -224,7 +238,7 @@ body.bt-active .dice-fab { display: none; }
 .bt-token.sfx-fear .bt-face img { animation: sfTremble .16s linear infinite; filter: saturate(.7) brightness(1.08) hue-rotate(190deg); }
 .bt-root.noanim .bt-token.sfx-fear .bt-face img { animation: none; filter: none; }
 @keyframes sfTremble { 0%, 100% { transform: translate(0); } 25% { transform: translate(-1.5px, .5px); } 75% { transform: translate(1.5px, -.5px); } }
-@media (prefers-reduced-motion: reduce) { .bt-stfx .sf u, .bt-stfx .sf b, .bt-token.sfx-fear .bt-face img { animation: none; } .bt-stfx .sf u { opacity: .6; } .bt-stfx .sf b { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .bt-stfx .sf u, .bt-stfx .sf b, .bt-token.sfx-fear .bt-face img, .bt-token.fig.sfx-fear .bt-fig { animation: none; } .bt-fig { transition: none; } .bt-stfx .sf u { opacity: .6; } .bt-stfx .sf b { opacity: .9; } }
 .bt-float.dmg { color: #ff8a73; } .bt-float.heal, .bt-float.good { color: #8fe3a2; } .bt-float.bad { color: #ff9c8a; } .bt-float.miss { color: #c9c2b0; font-size: 14px; }
 .bt-float.dt-fire { color: #ffb05a; } .bt-float.dt-cold { color: #9ad7ff; } .bt-float.dt-poison { color: #a6e66a; } .bt-float.dt-thunder { color: #ffe27a; } .bt-float.dt-lightning { color: #fff08a; }
 @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }

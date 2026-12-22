@@ -24,7 +24,7 @@ const URL = 'http://localhost:8765/index.html';
     window.hturns = []; const orig = Battle.UI.heroTurn.bind(Battle.UI); Battle.UI.heroTurn = async u => { hturns.push(u.name); if (u.name === 'Борис') await Battle.AI.takeTurn(u); else { const m = Battle.S.units.find(m => m.side === 'mon' && m.hp > 0), cells = [[0,-1],[1,0],[-1,0],[0,1]].map(([a,b]) => [u.x+a,u.y+b]).filter(([x,y]) => x>=0&&y>=0&&x<7&&y<7&&!Battle.S.units.some(o => o.hp>0 && o.x===x && o.y===y)); if (m && cells.length) { m.x = cells[0][0]; m.y = cells[0][1]; } await orig(u); } };
     const od = Battle.Dice.session.bind(Battle.Dice); Battle.Dice.session = (u, m) => (u && u.side === 'hero' && u.name === 'Борис') || (u && u.side === 'mon') ? Battle.autoSession(u, m) : od(u, m);
     const ev = { list: ['goblin', 'goblin', 'goblin'], zone: 'goblin', ambush: false, kind: 'hard', title: 'тест', floor: 1 };
-    Battle.running = true; Battle.UI.open(); setInterval(() => { if (Battle.UI.placeOnly) Battle.UI.placeDone(); }, 300); window.pr = Battle.start(ev);
+    Battle.running = true; Battle.UI.open(); setInterval(() => { if (Battle.UI.placeOnly) Battle.UI.placeDone(); const no = [...document.querySelectorAll('.bt-modal button, .bt-ask button')].find(e => e.offsetParent && e.textContent.trim() === 'Пропустить'); if (no) no.click(); }, 300);          /* реакции героя ведущего некому нажимать — пропускаем */ window.pr = Battle.start(ev);
   });
   await c.waitForFunction(() => window.Battle && Battle.UI && Battle.UI.placeOnly, null, { timeout: 30000 });
   await c.waitForTimeout(300); await c.screenshot({ path: '/tmp/battle-shots/net_place.png' });

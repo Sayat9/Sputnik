@@ -10,7 +10,7 @@ const L = require('./bui_lib.js'), F = require('./bui_flow.js');
   ok('у всех состояний есть описание', !missing.length, missing.join(','));
   await p.evaluate(() => { const u = Battle.UI.turnUnit; Battle.addStatus(u, 'prone', { k: 2 }); Battle.UI.refreshNow(); Battle.UI.renderPanel(); });
   await L.sleep(300);
-  const chip = await p.$('.bt-panel .bt-stchip'); ok('значок состояния в панели', !!chip);
+  const chip = await p.$('.bt-panel .bt-stchip[data-sid="prone"]'); ok('значок состояния в панели', !!chip);
   const box = await chip.boundingBox(); await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.down(); await L.sleep(700); await p.mouse.up(); await L.sleep(300);
   const t = await p.evaluate(() => { const m = document.querySelector('.bt-modal'); return m && !m.hidden ? m.innerText : ''; });
   ok('зажатие открывает сноску: название, описание, срок', /Сбит/i.test(t) && /ход/.test(t), t.slice(0, 200));

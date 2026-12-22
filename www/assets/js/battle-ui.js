@@ -148,7 +148,7 @@
     window.removeEventListener("resize", fit); window.removeEventListener("popstate", onPop);
     if (UI._pushed) { UI._pushed = false; try { history.back(); } catch (e) {} }
     document.body.classList.remove("bt-peek"); { const bb = document.getElementById("bt-back"); if (bb) bb.hidden = true; }
-    if (root) root.remove(); root = null; board = null; cellEls = []; tokenEls = new Map(); UI.active = false; UI.built = false;
+    if (root) root.remove(); root = null; board = null; cellEls = []; tokenEls = new Map(); UI.active = false; UI.built = false; if (B.Top) B.Top.clear();
     document.body.classList.remove("forge-open", "bt-active"); if (window.Sfx) Sfx.setMusic(null);
   };
   function fit() {
@@ -218,7 +218,7 @@
       const fw = (u.w || u.size) * cell, fh = (u.h || u.size) * cell;
       el.style.width = fw + "px"; el.style.height = fh + "px"; el.style.left = u.x * cell + "px"; el.style.top = u.y * cell + "px";
       const cur = S.order[S.turn] === u.id && S.phase === "fight";
-      el.className = `bt-token ${u.side}${u.size > 1 ? " big" : ""}${(u.w || u.size) !== (u.h || u.size) ? " wide" : ""}${cur ? " cur" : ""}${u.down ? " down" : ""}${u.dead ? " dead" : ""}${has(u, "hidden") ? " hidden-st" : ""}${has(u, "underground") ? " under" : ""}${u.summon ? " summon k-" + u.kind : ""}${u.spectral ? " ghost" : ""}${UI.targetIds && UI.targetIds.has(u.id) ? " target" : ""}${UI.selIds && UI.selIds.has(u.id) ? " sel" : ""}${stfxSync(el, u)}${el.classList.contains("shake") ? " shake" : ""}${el.classList.contains("lunge") ? " lunge" : ""}${el.classList.contains("dying") && !u.alive ? " dying" : ""}`;          // идущие анимации удара, выпада и гибели перерисовка не обрывает
+      el.className = `bt-token ${u.side}${u.size > 1 ? " big" : ""}${(u.w || u.size) !== (u.h || u.size) ? " wide" : ""}${cur ? " cur" : ""}${u.down ? " down" : ""}${u.dead ? " dead" : ""}${has(u, "hidden") ? " hidden-st" : ""}${has(u, "underground") ? " under" : ""}${u.summon ? " summon k-" + u.kind : ""}${u.spectral ? " ghost" : ""}${UI.targetIds && UI.targetIds.has(u.id) ? " target" : ""}${UI.selIds && UI.selIds.has(u.id) ? " sel" : ""}${stfxSync(el, u)}${el.classList.contains("shake") ? " shake" : ""}${el.classList.contains("lunge") ? " lunge" : ""}${el.classList.contains("dying") && !u.alive ? " dying" : ""}${B.Top ? B.Top.sync(el, u, cell) : ""}`;          // идущие анимации удара, выпада и гибели перерисовка не обрывает
       const showHp = u.side === "hero" || S.opts.showMonHp;
       const bars = el.querySelector(".bt-bars"); bars.hidden = !showHp;
       if (showHp) {
@@ -403,7 +403,7 @@
   UI.flushFx = () => { const l = UI.pendingFx.splice(0); let wait = 0; l.forEach(f => { const run = () => { try { return f(); } catch (e) {} }; if (wait) setTimeout(run, wait); else { const r = run(); if (typeof r === "number") wait += r; } }); };
   UI.fxHit = (u, n, dt, crit) => defer(() => {
     if (numsOn()) floatText(u, "−" + n, "num dmg dt-" + dt, crit);
-    const el = tokenEls.get(u.id); if (el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); setTimeout(() => el.classList.remove("shake"), 420); }
+    if (B.Top) B.Top.hit(u); const el = tokenEls.get(u.id); if (el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); setTimeout(() => el.classList.remove("shake"), 420); }
     UI.refresh();
   });
   UI.fxHeal = (u, n) => defer(() => { if (numsOn()) floatText(u, "+" + n, "num heal"); UI.refresh(); });
@@ -417,6 +417,7 @@
     const mk = (t, cls) => { const el = document.createElement("div"); el.className = cls; el.style.cssText = `left:${t.x * cell}px;top:${t.y * cell}px;width:${(t.w || t.size || 1) * cell}px;height:${(t.h || t.size || 1) * cell}px`; fx.appendChild(el); setTimeout(() => el.remove(), 1200); };
     const unseen = u.side === "mon" && B.S && B.S.phase === "fight" && !B.seenByParty(u);          // невидимый монстр: ни вспышки на его клетке, ни названия
     if (!unseen) mk(u, "bt-cast"); for (const t of targets || []) if (t && t.id !== u.id && (!unseen || B.seenByParty(t) || t.side === "hero")) mk(t, "bt-cast tgt");
+    if (!unseen && B.Top) B.Top.act(u, (targets || []).find(t => t && t.id !== u.id && (B.seenByParty(t) || t.side === "hero")), { cast: true });
     UI.banner(unseen ? "Враг во мраке применяет способность" : `${u.name}: ${name}`, 1500);
   });
   UI.fxCube = (ax, ay, size) => defer(() => {
@@ -533,7 +534,7 @@
     if (lead) setTimeout(show, lead - 30); else show();
     return lead + 260;
   }
-  UI.fxStrike = (att, tgt, atk) => strike(att, tgt, atk);
+  UI.fxStrike = (att, tgt, atk) => { if (B.Top && att) B.Top.act(att, tgt, { ranged: !!(atk && atk.kind === "ranged") }); return strike(att, tgt, atk); };
   // Взрыв: вспышка, огненный шар и кольцо на r клеток вокруг центра.
   UI.fxBoom = (cx, cy, r = 1) => defer(() => {
     if (!UI.active || !root || !animOn()) return 0;
@@ -557,7 +558,7 @@
   }
   UI.animAttack = async function (att, tgt, atk, kind) {
     if (!UI.active || B.cfg.fast) return;
-    const play = () => { if (!animOn()) return 0; const melee = !(atk && atk.kind === "ranged"); if (melee) lungeTok(att, tgt); return strike(att, tgt, atk); };
+    const play = () => { if (!animOn()) return 0; const melee = !(atk && atk.kind === "ranged"); if (B.Top) B.Top.act(att, tgt, { ranged: !melee }); if (melee) lungeTok(att, tgt); return strike(att, tgt, atk); };
     if (B.Dice && B.Dice.isOpen && B.Dice.isOpen()) { UI.pendingFx.push(play); return; }          // окно броска закрывает поле: вспышка сыграет сразу после него, перед числом урона
     const ms = play(); if (ms) await sleep(Math.min(ms, 520));
   };
