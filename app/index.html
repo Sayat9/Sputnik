@@ -1205,6 +1205,7 @@ dl.kv { margin: 0; }
 <script src="assets/packs/web3.js" onerror="void 0"></script>
 <script src="assets/packs/web4.js" onerror="void 0"></script>
 <script src="assets/packs/web5.js" onerror="void 0"></script>
+<script src="assets/js/art-top.js?v=167" onerror="void 0"></script>
 <script>
 /* ===================== ДАННЫЕ =====================
    Все числа живут здесь. Цены снаряжения — черновик,
@@ -3197,7 +3198,7 @@ const riftAt = (x, y) => { const r = state.run, R = r && (r.floor === 1 ? r.rift
 function riftMarks(px, py, up) {
   const r = state.run, R = r && (r.floor === 1 ? r.riftsF1 : r.floor === 2 ? r.riftsF2 : null), out = []; if (!R || R.closed) return out;
   for (const [k, t] of Object.entries(R.tiles)) { if (t.done) continue; const [x, y] = k.split(",").map(Number); if (Math.max(Math.abs(x - px), Math.abs(y - py)) > 5) continue;
-    out.push(up((x - px) * T, (y - py) * T, `<ellipse rx="13" ry="17" fill="#2a0a2e" stroke="#c45cff" stroke-width="2.5"/><ellipse rx="7" ry="11" fill="#c45cff" opacity=".55"/>`)); }
+    out.push(up((x - px) * T, (y - py) * T, (PX.ok && window.TopArt && PX.big("rift", 46)) || `<ellipse rx="13" ry="17" fill="#2a0a2e" stroke="#c45cff" stroke-width="2.5"/><ellipse rx="7" ry="11" fill="#c45cff" opacity=".55"/>`)); }
   return out;
 }
 const riftButtons = () => { const r = state.run, t = r && !r.rift && riftAt(r.pos.x, r.pos.y); return t ? [{ id: "rift-enter", label: "Войти в разлом", sub: "что внутри — неизвестно" }] : []; };
@@ -5569,7 +5570,7 @@ const essStash = () => { const inv = inventory(); return (inv.essStash ||= []); 
 
 /* ===================== ТАКТИЧЕСКИЙ БОЙ (тестовая функция, полностью отключаемая) ===================== */
 // Файлы боя грузятся только при включённом переключателе. Выключен — работает старый экран боя (encounterOverlay).
-const BATTLE_REV = 166;
+const BATTLE_REV = 167;
 const BATTLE_FILES = ["assets/css/battle.css", "assets/js/battle-data.js", "assets/js/battle-core.js", "assets/js/battle-rules.js", "assets/js/battle-dice.js", "assets/js/battle-ext.js",
   "assets/js/battle-act.js", "assets/js/battle-ess.js", "assets/js/battle-ess2.js", "assets/js/battle-weap.js", "assets/js/battle-weap2.js", "assets/js/battle-env.js", "assets/js/battle-ai.js", "assets/js/battle-top.js", "assets/js/battle-ui.js", "assets/js/battle-menu.js", "assets/js/battle-end.js", "assets/js/battle-net.js", "assets/js/battle.js"];
 function settings() { const st = state.settings ||= {}; if (st.tactical === undefined || !isMaster() || st.dev === false) st.tactical = true; return st; }
@@ -8972,6 +8973,8 @@ const PX = (() => {
   const keep = (id, make) => { if (!store) store = el("svg", { id: "px-defs", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;overflow:hidden" }); if (!store.isConnected) (document.body || document.documentElement).appendChild(store); if (!made.has(id)) { made.add(id); store.appendChild(make()); } return id; };
   const pic = (u, x, y, w, h, soft) => el("image", { href: u, x, y, width: w, height: h, preserveAspectRatio: "none", "pointer-events": "none", style: soft ? "" : "image-rendering:pixelated" });
   const pattern = (id, name, make, soft) => `url(#${keep(id + (soft ? "-s" : ""), () => el("pattern", { id: id + (soft ? "-s" : ""), width: 1, height: 1, patternContentUnits: "objectBoundingBox" }, [pic(urls[name] ||= make(), 0, 0, 1, 1, soft)]))})`;
+  // 23.12: предметы карты — вид сверху, рецепты в assets/js/art-top.js; прежние рисунки (S, B) остаются запасными, если файл не загрузился.
+  const topPic = (name, w, side, v = 0) => { if (!window.TopArt || !(TopArt.SP[name] || TopArt.BG[name])) return ""; const id = `px-t-${name}-${v}`; try { keep(id, () => { const g = el("g", { id }), q = w * 1.28; g.appendChild(pic(urls[id] ||= TopArt.url(name, side, v), -q / 2, -q / 2, q, q, true)); return g; }); } catch (e) { return ""; } return `<use href="#${id}" pointer-events="none"/>`; };
   const use = (name, w, fn, soft) => { const id = `px-i-${name}${soft ? "-s" : ""}`; keep(id, () => { const g = el("g", { id }); g.appendChild(pic(urls["i-" + name] ||= sprite(w, fn), -w / 2, -w / 2, w, w, soft)); return g; }); return `<use href="#${id}" pointer-events="none"/>`; };
   let ok = false; try { ok = Pix(4, 4).url().length > 30; } catch (e) {}
   return {
@@ -8979,9 +8982,9 @@ const PX = (() => {
     fill: (style, h, soft) => { const s = STY[style] ? style : "goblin", v = h % VARS; return pattern(`px-${s}-${v}`, s + v, () => tex(s, v), soft); },
     dark: (h = 0, soft) => pattern(`px-dark-${h % 3}`, "dark" + h % 3, () => texDark(h % 3), soft),
     bed: () => `<rect x="-900" y="-900" width="1800" height="1800" fill="url(#${keep("px-bed", () => el("pattern", { id: "px-bed", width: 128, height: 128, patternUnits: "userSpaceOnUse" }, [pic(texBed(), 0, 0, 128, 128)]))})" pointer-events="none"/>`,          // порода вокруг пройденного
-    sprite: (style, i, soft) => { const set = sets[style] || sets.goblin, name = set[i % set.length]; return `<g transform="scale(.93)">${use(name, 28, S[name], soft)}</g>`; },          // значок 26×26 вокруг 0,0
+    sprite: (style, i, soft) => { const set = sets[style] || sets.goblin, name = set[i % set.length], top = topPic(name, 31, 112, Math.floor(i / set.length) % 3); if (top) return top; return `<g transform="scale(.93)">${use(name, 28, S[name], soft)}</g>`; },          // значок 26×26 вокруг 0,0
     hasSet: style => !!sets[style],
-    big: (name, w = 48, soft) => (B[name] ? `<g transform="scale(${w / 48})">${use(name, 48, B[name], soft)}</g>` : ""),
+    big: (name, w = 48, soft) => { const top = topPic(name, 100, 208); return top ? `<g transform="scale(${w / 100})">${top}</g>` : B[name] ? `<g transform="scale(${w / 48})">${use(name, 48, B[name], soft)}</g>` : ""; },
     has: name => !!B[name],
   };
 })();
@@ -9027,10 +9030,10 @@ function tileDeco(x, y, soft) {          // soft — сглаживать (ка�
 }
 /* ----- иконки (рисуются вокруг 0,0) ----- */
 const ICON = {
-  statue: PX.ok ? PX.big("statue", 46) : `<rect x="-13" y="9" width="26" height="8" rx="1" fill="#6b6f6a"/><rect x="-9" y="4" width="18" height="6" fill="#8f938c"/>
+  get statue() { return PX.ok ? PX.big("statue", 52) : `<rect x="-13" y="9" width="26" height="8" rx="1" fill="#6b6f6a"/><rect x="-9" y="4" width="18" height="6" fill="#8f938c"/>
     <path d="M-7 4 L-6 -7 Q0 -10 6 -7 L7 4Z" fill="#b5b9b2"/><circle cx="0" cy="-13" r="5" fill="#c9cdc6"/>
-    <path d="M-6 -6 L-13 -14 M6 -6 L13 -14" stroke="#b5b9b2" stroke-width="2.5" stroke-linecap="round"/>`,
-  portalRing: PX.ok ? PX.big("portal", 44) : `<circle r="18" fill="#1a0f22" stroke="#9a6ad8" stroke-width="2.5"/><circle r="14" fill="none" stroke="#c9a2ff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`,
+    <path d="M-6 -6 L-13 -14 M6 -6 L13 -14" stroke="#b5b9b2" stroke-width="2.5" stroke-linecap="round"/>`; },
+  get portalRing() { return PX.ok ? PX.big("portal", 50) : `<circle r="18" fill="#1a0f22" stroke="#9a6ad8" stroke-width="2.5"/><circle r="14" fill="none" stroke="#c9a2ff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`; },
   goblin: `<circle r="11" fill="#2a3a14"/><image href="${ART.monsterFace("goblin")}" x="-11" y="-11" width="22" height="22" clip-path="url(#pclip)"/>`,
   zombie: `<circle r="10" fill="#7d8f6a" stroke="#3a4430"/><path d="M-6 -4 l3 3 m0 -3 l-3 3 M3 -4 l3 3 m0 -3 l-3 3" stroke="#1d2216" stroke-width="1.5"/><path d="M-5 5 h10 M-3 3.5 v3 M0 3.5 v3 M3 3.5 v3" stroke="#1d2216" stroke-width="1.1"/>`,
   wolf: `<path d="M-10 -10 L-5 -1 L-8 4 L0 11 L8 4 L5 -1 L10 -10 L3 -4 L-3 -4Z" fill="#8a8f96" stroke="#3a3f44" stroke-width="1"/><circle cx="-3" cy="1" r="1.4" fill="#f0d060"/><circle cx="3" cy="1" r="1.4" fill="#f0d060"/><path d="M-1.5 7 h3" stroke="#222" stroke-width="1.4"/>`,
@@ -9038,13 +9041,19 @@ const ICON = {
   moon: `<g transform="translate(18 -18) scale(.55)" opacity=".75"><path d="M6 -10 A12 12 0 1 0 6 10 A9 9 0 1 1 6 -10Z" fill="#8a7a5a"/></g>`,
   party: `<ellipse cy="13" rx="12" ry="4" fill="#000" opacity=".4"/><circle r="14" fill="#d6a64c" stroke="#1d140a" stroke-width="2"/><path d="M-10.6 -5.6 A12 12 0 0 1 10.6 -5.6" fill="none" stroke="#fff0b8" stroke-width="1.8" stroke-linecap="round" opacity=".85"/><path d="M-10.6 5.6 A12 12 0 0 0 10.6 5.6" fill="none" stroke="#8a5c1a" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><path d="M0 -8 L7 -5 V1 C7 5 4 8 0 9 C-4 8 -7 5 -7 1 V-5Z" fill="#1d140a"/><path d="M0 -5.6 L4.8 -3.6 V.8 C4.8 3.6 2.8 5.7 0 6.6Z" fill="#6a4a1c"/>`,
 };
+// 23.12: метки карты и разломов — вид сверху (assets/js/art-top.js). Рисуются, когда впервые нужны; прежние значки остаются запасными.
+function topIcons(set, map) { for (const [k, [name, w]] of Object.entries(map)) { const old = set[k]; let art; Object.defineProperty(set, k, { configurable: true, enumerable: true, get: () => (art ??= (PX.ok && window.TopArt && TopArt.BG[name] && PX.big(name, w)) || old) }); } }
+topIcons(RIFT_ICO, { descent: ["descent", 50], mini: ["mini", 34], boss: ["boss", 38], chest: ["chest", 46], open: ["open", 42], beacon: ["beacon", 54], beaconDone: ["beaconDone", 54], sandStir: ["sandstir", 40], brazier: ["brazier", 50], brazierLit: ["brazierLit", 50], exit: ["exit", 46],
+  keeperGlow: ["keeperGlow", 50], lab: ["lab", 56], sign: ["sign", 40], roots: ["rootwall", 58], gcGate: ["gate", 58], gcOil: ["oil", 46], gcOilLit: ["oilLit", 46], gc_tavern: ["tavern", 54], gc_den: ["denhouse", 48], gc_market: ["market", 58],
+  gy_tavern: ["tavern", 54], gy_elder: ["elder", 54], gy_coffin: ["coffin", 48], gy_crypt: ["crypt", 58], gy_cathedral: ["church", 60], gy_grave: ["glowgrave", 48] });
+topIcons(F3_ICON, { altar: ["heartaltar", 50], chest: ["chest", 44], bear: ["beartrap", 40], wire: ["wire", 46], boulder: ["bigboulder", 46] });
 const portalIcon = kind => ICON.portalRing + ICON[kind];
 // Портал клетки: на 1 этаже — по зоне, на 2 этаже вход (значок своей зоны) и выход (стрелка вверх).
 function portalIconAt(x, y) {
   const k = FL().portals[tkey(x, y)];
-  if (k === "f3in") return ICON.portalRing + `<path d="M0 -8 V8 M-6 2 L0 9 L6 2" fill="none" stroke="#c9a2ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if (k === "f3next") return `<g opacity=".55">${ICON.portalRing}<path d="M0 8 V-8 M-6 -2 L0 -9 L6 -2" fill="none" stroke="#8a7a9a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-  if (k === "exit") return ICON.portalRing + `<path d="M0 8 V-8 M-6 -2 L0 -9 L6 -2" fill="none" stroke="#c9a2ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (k === "f3in") return ICON.portalRing + `<path d="M0 -8 V8 M-6 2 L0 9 L6 2" fill="none" stroke="#14081e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -8 V8 M-6 2 L0 9 L6 2" fill="none" stroke="#f4e8ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (k === "f3next") return `<g opacity=".55">${ICON.portalRing}<path d="M0 8 V-8 M-6 -2 L0 -9 L6 -2" fill="none" stroke="#14081e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 8 V-8 M-6 -2 L0 -9 L6 -2" fill="none" stroke="#8a7a9a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  if (k === "exit") return ICON.portalRing + `<path d="M0 8 V-8 M-6 -2 L0 -9 L6 -2" fill="none" stroke="#14081e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 8 V-8 M-6 -2 L0 -9 L6 -2" fill="none" stroke="#f4e8ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
   return portalIcon(k === "entry" ? FL().variant.portalKind : k);
 }
 function portalName(x, y) {
@@ -9425,7 +9434,7 @@ function floorMapOverlay() {
     if (tileType(x, y) === "floor") cells.push(`<g transform="translate(${x * S + S / 2} ${y * S + S / 2}) scale(${S / T})" opacity="${isDark(x, y) ? .35 : 1}">${tileDeco(x, y, soft)}</g>`);
     if (isDark(x, y)) cells.push(`<rect x="${x * S + .8}" y="${y * S + .8}" width="${S - 1.6}" height="${S - 1.6}" rx="2.5" fill="#000" opacity=".55" pointer-events="none"/>`);
     const ic = tileIcon(x, y);
-    if (ic) cells.push(`<g transform="translate(${x * S + S / 2} ${y * S + S / 2}) scale(.95)">${ic}</g>`);
+    if (ic) cells.push(`<g transform="translate(${x * S + S / 2} ${y * S + S / 2}) scale(${PX.ok && window.TopArt ? .8 : .95})">${ic}</g>`);
   }
   if (curFloor() === 3 && state.run.f3) for (const [k, tr] of Object.entries(state.run.f3.traps)) if (tr.seen) { const [x, y] = k.split(",").map(Number); cells.push(`<g transform="translate(${x * S + S / 2} ${y * S + S / 2}) scale(${S / T * .9})">${F3_ICON[tr.t]}</g>`); }
   const magic = dgUi.map === "magic", pos = state.run.pos;
@@ -11245,13 +11254,14 @@ function openSettings() {
         else { settings().master = !settings().master; saveChar(); toast(settings().master ? "Режим мастера: виден весь бестиарий" : "Режим мастера выключен"); rerender(); }
         setTimeout(() => { if (!document.body.classList.contains("bt-active") || document.body.classList.contains("bt-peek")) openSettings(); }, 50); return; }
       const t = e.target.closest("[data-setk]"); if (!t) return;
-      const st = state.settings ||= {}, k = t.dataset.setk, defOn = SET_DEF_ON.includes(k); st[k] = !(defOn ? st[k] !== false : st[k]); saveChar(); openSettings(); if (k === "sound" && st.sound) { try { Sfx.tick(); } catch (e) {} }
+      const st = state.settings ||= {}, k = t.dataset.setk, defOn = SET_DEF_ON.includes(k); st[k] = !(defOn ? st[k] !== false : st[k]); saveChar(); openSettings(); if (k === "figs" && window.Battle && Battle.UI && Battle.UI.figsSync) Battle.UI.figsSync(); if (k === "sound" && st.sound) { try { Sfx.tick(); } catch (e) {} }
     }); }
   const st = settings(), W = "width:100%;box-sizing:border-box;text-align:left;white-space:normal;overflow-wrap:anywhere;height:auto;line-height:1.25;padding:10px 12px";
   const row = (k, name, hint) => { const on = SET_DEF_ON.includes(k) ? st[k] !== false : !!st[k]; return `<button class="fx-btn" data-setk="${k}" aria-pressed="${on}" style="${W}"><b>${name}: ${on ? "вкл" : "выкл"}</b><br><small style="opacity:.75">${hint}</small></button>`; };
   ov.innerHTML = `<div class="panel fx-frame" style="width:min(420px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100vh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:16px"><h3 style="margin:0">Настройки</h3>
     ${row("sound", "Звук", "фон пещеры, музыка боя, звуки единицы и двадцатки")}
     <div class="set-sec">Бой</div>
+    <button class="fx-btn" data-setk="figs" aria-pressed="${st.figs !== false}" style="${W}"><b>Вид боя: ${st.figs !== false ? "сверху" : "портреты"}</b><br><small style="opacity:.75">${st.figs !== false ? "бойцы — фигурки, предметы поля видны сверху" : "бойцы — портреты в кругах, предметы поля видны сбоку"}</small></button>
     ${row("anim", "Анимации", "удары (взмах, выпад, когти, клыки), взрывы и состояния на фишках: яд, кровь, огонь, оглушение…")}
     ${row("dmgNums", "Числа над бойцами", "урон — красным, лечение — зелёным, мана — синим")}
     ${row("skipDice", "Пропускать броски кубиков", "без анимации: сразу итог, переброс остаётся")}
@@ -11262,7 +11272,7 @@ function openSettings() {
     <button class="fx-btn primary" data-setx="close">Закрыть</button></div>`;
   ov.hidden = false;
 }
-const SET_DEF_ON = ["sound", "anim", "dmgNums"];          // включены, пока не выключили
+const SET_DEF_ON = ["sound", "anim", "dmgNums", "figs"];          // включены, пока не выключили
 // Окно «Меню» нижней панели (12.11): как у игроков — всё редкое собрано здесь, настройки — шестерёнкой.
 function openMenu() {
   let ov = document.getElementById("menuov");

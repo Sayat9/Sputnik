@@ -224,7 +224,8 @@
   UI.onCellHold = function (x, y) {
     if (!UI.active || !B.S || UI.mode === "result") return;          // на расстановке тоже можно узнать особенности клетки
     const m = q(".bt-modal"); if (m && !m.hidden) return;
-    if (UI.holdHandle && UI.mode !== "place") { UI.holdHandle(x, y); return; }
+    const u = B.occupant(x, y), foe = u && u.side === "mon" && !hiddenFoe(u);          // 23.12: видимого монстра зажатие показывает всегда, даже пока выбирают путь
+    if (UI.holdHandle && UI.mode !== "place" && !foe) { UI.holdHandle(x, y); return; }
     UI.cellInfo(x, y);
   };
   // Сводка спасбросков по нескольким целям: закрывается кнопкой, бой ждёт.
@@ -248,6 +249,7 @@
       <div class="bt-switches">
         ${PLAYER ? "" : `<button class="fx-btn" data-m="monhp">ОЗ монстров: ${S.opts.showMonHp ? "показаны" : "скрыты"}</button>`}
         <button class="fx-btn" data-m="autosave">Спасброски героев: ${S.opts.autoSaves ? "авто" : "вручную"}</button>
+        <button class="fx-btn" data-m="figs">Вид боя: ${UI.figsOn() ? "сверху (фигурки)" : "портреты"}</button>
         <button class="fx-btn" data-m="peekref">Справочник (бой не прерывается)</button>
         <button class="fx-btn" data-m="autoend">Конец хода сам, когда кончились действия: ${S.opts.autoEnd ? "вкл" : "выкл"}</button>
         ${PLAYER ? "" : `<button class="fx-btn" data-m="auto">Авто-бой героев: ${S.opts.autoHeroes ? "вкл" : "выкл"}</button>
@@ -256,6 +258,7 @@
     m.onclick = async e => {
       const b = e.target.closest("[data-m]"); if (!b && e.target !== m) return; const k = b && b.dataset.m;
       if (!k || k === "close") { hideModal(); return; }
+      if (k === "figs") { try { const st = state.settings ||= {}; st.figs = st.figs === false; saveChar(); } catch (e) {} UI.figsSync(); UI.menu(); return; }
       if (k === "peekref") { hideModal(); UI.peek("ref"); return; }
       if (k === "monhp") S.opts.showMonHp = !S.opts.showMonHp; if (k === "autosave") S.opts.autoSaves = !S.opts.autoSaves; if (k === "autoend") S.opts.autoEnd = !S.opts.autoEnd;
       if (k === "monhp" || k === "autosave" || k === "autoend") { try { (state.settings ||= {}).battleOpts = { showMonHp: !!S.opts.showMonHp, autoSaves: !!S.opts.autoSaves, autoEnd: S.opts.autoEnd !== false }; saveChar(); } catch (e) {} }          // эти переключатели помнятся между боями

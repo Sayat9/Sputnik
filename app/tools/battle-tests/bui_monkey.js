@@ -1,6 +1,7 @@
 // «Обезьяна»: случайные действия героев через настоящий интерфейс; ищем зависания, ошибки и нарушения инвариантов.
 const L = require('./bui_lib.js'), F = require('./bui_flow.js');
 const seed0 = +process.argv[2] || 1;
+const tapEl = e => e.click({ timeout: 4000 }).catch(x => { if (!/not attached|Timeout/.test(x.message)) throw x; });          // панель могла перерисоваться между поиском и нажатием — следующий круг повторит
 const SC = JSON.parse(process.argv[3] || '{}');
 function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const rnd = rng32(seed0);
@@ -36,13 +37,13 @@ async function driveOption(p, log) {
       if (rnd() < .12) { await p.click('[data-ba="pick-cancel"]'); await L.sleep(200); continue; }
       const t = st.pick;
       if (t === 'unit') { let x = st.ids.length ? pickR(st.ids) : null; if (!x) { const hs = await p.evaluate(() => [...Battle.UI.hl.entries()].filter(([k, c]) => c.includes('hl-target')).map(([k]) => { const [x, y] = k.split(',').map(Number); return { x, y }; })); x = hs.length ? pickR(hs) : null; } if (x) await L.tapCell(p, x.x, x.y); else { await p.click('[data-ba="pick-cancel"]'); await L.sleep(200); } }
-      else if (t === 'units') { for (const x of st.ids.slice(0, 1 + Math.floor(rnd() * 3))) { await L.tapCell(p, x.x, x.y); await L.sleep(60); } const ok = await p.$('[data-ba="pick-ok"]:not([disabled])'); if (ok) await ok.click(); else await p.click('[data-ba="pick-cancel"]'); }
+      else if (t === 'units') { for (const x of st.ids.slice(0, 1 + Math.floor(rnd() * 3))) { await L.tapCell(p, x.x, x.y); await L.sleep(60); } const ok = await p.$('[data-ba="pick-ok"]:not([disabled])'); if (ok) await tapEl(ok); else await p.click('[data-ba="pick-cancel"]'); }
       else if (t === 'cell' || t === 'move') {
         const cells = st.hl.filter(([k, c]) => /hl-(move|flee|ally|danger)/.test(c)); if (!cells.length) { await p.click('[data-ba="pick-cancel"]'); }
-        else { const [x, y] = pickR(cells)[0].split(',').map(Number); await L.tapCell(p, x, y); await L.sleep(100); const ok = await p.$('[data-ba="pick-ok"]:not([disabled])'); if (ok) await ok.click(); }
+        else { const [x, y] = pickR(cells)[0].split(',').map(Number); await L.tapCell(p, x, y); await L.sleep(100); const ok = await p.$('[data-ba="pick-ok"]:not([disabled])'); if (ok) await tapEl(ok); }
       }
-      else if (t === 'area') { const ok = await p.$('[data-ba="pick-ok"]'); if (ok) await ok.click(); }
-      else if (t === 'cube') { const cells = st.hl.filter(([k, c]) => /hl-reach/.test(c)); if (cells.length) { const [x, y] = pickR(cells)[0].split(',').map(Number); await L.tapCell(p, x, y); await L.sleep(100); const ok = await p.$('[data-ba="pick-ok"]:not([disabled])'); if (ok) await ok.click(); else await p.click('[data-ba="pick-cancel"]'); } else await p.click('[data-ba="pick-cancel"]'); }
+      else if (t === 'area') { const ok = await p.$('[data-ba="pick-ok"]'); if (ok) await tapEl(ok); }
+      else if (t === 'cube') { const cells = st.hl.filter(([k, c]) => /hl-reach/.test(c)); if (cells.length) { const [x, y] = pickR(cells)[0].split(',').map(Number); await L.tapCell(p, x, y); await L.sleep(100); const ok = await p.$('[data-ba="pick-ok"]:not([disabled])'); if (ok) await tapEl(ok); else await p.click('[data-ba="pick-cancel"]'); } else await p.click('[data-ba="pick-cancel"]'); }
       else { await p.click('[data-ba="pick-cancel"]'); }
       await L.sleep(300); continue;
     }

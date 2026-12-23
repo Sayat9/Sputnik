@@ -179,8 +179,8 @@
     const vis = S.phase === "fight" || S.phase === "result" ? B.visionCells() : null;
     for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) {
       const el = cellEls[y][x], t = S.cells[y][x] || "";
-      const nb = (dx, dy) => ((S.cells[y + dy] || [])[x + dx] || "") === t, pool = t && D.POOL[t], tk = pool ? t + [-1, 0, 1].map(v => [-1, 0, 1].map(u => +nb(u, v)).join("")).join("") : t;          // лужи и прочие пятна сливаются с соседними клетками
-      if (el.dataset.k !== tk) { el.dataset.k = tk; el.dataset.t = t; el.innerHTML = t ? `<svg class="bt-ter t-${t}" viewBox="0 0 100 100" aria-hidden="true">${pool ? D.pool(t, x, y, nb) : terArt(t, x, y)}</svg>` : ""; }
+      const nb = (dx, dy) => ((S.cells[y + dy] || [])[x + dx] || "") === t, pool = t && D.POOL[t], top = figsOn(), join = pool || (top && B.Top.JOIN.has(t)), tk = (top ? "^" + cell : "") + (join ? t + [-1, 0, 1].map(v => [-1, 0, 1].map(u => +nb(u, v)).join("")).join("") : t);          // лужи, пятна и стены сливаются с соседними клетками
+      if (el.dataset.k !== tk) { el.dataset.k = tk; el.dataset.t = t; if (!t || !top || !B.Top.cell(el, t, x, y, nb, cell)) el.innerHTML = t ? `<svg class="bt-ter t-${t}" viewBox="0 0 100 100" aria-hidden="true">${pool ? D.pool(t, x, y, nb) : terArt(t, x, y)}</svg>` : ""; }
       const classes = (UI.hl.get(x + "," + y) || []).slice(); if (vis && !vis.has(x + "," + y)) classes.push("fogged"); const key = classes.join(" ");
       if (el.dataset.h !== key) { el.dataset.h = key; el.className = "bt-cell" + (key ? " " + key : ""); }
     }
@@ -218,7 +218,7 @@
       const fw = (u.w || u.size) * cell, fh = (u.h || u.size) * cell;
       el.style.width = fw + "px"; el.style.height = fh + "px"; el.style.left = u.x * cell + "px"; el.style.top = u.y * cell + "px";
       const cur = S.order[S.turn] === u.id && S.phase === "fight";
-      el.className = `bt-token ${u.side}${u.size > 1 ? " big" : ""}${(u.w || u.size) !== (u.h || u.size) ? " wide" : ""}${cur ? " cur" : ""}${u.down ? " down" : ""}${u.dead ? " dead" : ""}${has(u, "hidden") ? " hidden-st" : ""}${has(u, "underground") ? " under" : ""}${u.summon ? " summon k-" + u.kind : ""}${u.spectral ? " ghost" : ""}${UI.targetIds && UI.targetIds.has(u.id) ? " target" : ""}${UI.selIds && UI.selIds.has(u.id) ? " sel" : ""}${stfxSync(el, u)}${el.classList.contains("shake") ? " shake" : ""}${el.classList.contains("lunge") ? " lunge" : ""}${el.classList.contains("dying") && !u.alive ? " dying" : ""}${B.Top ? B.Top.sync(el, u, cell) : ""}`;          // идущие анимации удара, выпада и гибели перерисовка не обрывает
+      el.className = `bt-token ${u.side}${u.size > 1 ? " big" : ""}${(u.w || u.size) !== (u.h || u.size) ? " wide" : ""}${cur ? " cur" : ""}${u.down ? " down" : ""}${u.dead ? " dead" : ""}${has(u, "hidden") ? " hidden-st" : ""}${has(u, "underground") ? " under" : ""}${u.summon ? " summon k-" + u.kind : ""}${u.spectral ? " ghost" : ""}${UI.targetIds && UI.targetIds.has(u.id) ? " target" : ""}${UI.selIds && UI.selIds.has(u.id) ? " sel" : ""}${stfxSync(el, u)}${el.classList.contains("shake") ? " shake" : ""}${el.classList.contains("lunge") ? " lunge" : ""}${el.classList.contains("dying") && !u.alive ? " dying" : ""}${figsOn() ? B.Top.sync(el, u, cell) : ""}`;          // идущие анимации удара, выпада и гибели перерисовка не обрывает
       const showHp = u.side === "hero" || S.opts.showMonHp;
       const bars = el.querySelector(".bt-bars"); bars.hidden = !showHp;
       if (showHp) {
@@ -270,10 +270,10 @@
   function renderObjs(S) {
     const l = root.querySelector(".bt-objs"); let h = "";
     const visAll = S.phase === "fight" || S.phase === "result" ? B.visionCells() : null, seenAt = o => !visAll || visAll.has(o.x + "," + o.y);          // за полным укрытием и в тумане ничего не видно
-    for (const o of S.objs) if (seenAt(o) && o.kind === "trap" && (!o.hidden || o.owner === "hero")) h += `<div class="bt-obj trap" style="left:${o.x * cell}px;top:${o.y * cell}px;width:${cell}px;height:${cell}px"><svg viewBox="0 0 100 100">${D.SVG.trap}</svg></div>`;
-    for (const o of S.objs) if (seenAt(o) && o.kind === "find" && typeof FINDS !== "undefined" && FINDS[o.fid]) { const f = FINDS[o.fid]; h += `<div class="bt-obj find" style="left:${o.x * cell}px;top:${o.y * cell}px;width:${cell}px;height:${cell}px"><i>${FIND_KIND[f.kind].icon(findKnownNow(o.fid) ? f.color : ({ herb: "#8fbf6a", mush: "#cfc6b0", stone: "#9aa7b5" }[f.kind] || "#aab"))}</i></div>`; }          // неизвестная находка одного цвета на весь вид: по цвету не угадать
+    for (const o of S.objs) if (seenAt(o) && o.kind === "trap" && (!o.hidden || o.owner === "hero")) h += `<div class="bt-obj trap" style="left:${o.x * cell}px;top:${o.y * cell}px;width:${cell}px;height:${cell}px">${figsOn() ? B.Top.pic("trap", o.x, o.y, cell, .86) : `<svg viewBox="0 0 100 100">${D.SVG.trap}</svg>`}</div>`;
+    for (const o of S.objs) if (seenAt(o) && o.kind === "find" && typeof FINDS !== "undefined" && FINDS[o.fid]) { const f = FINDS[o.fid]; const col = findKnownNow(o.fid) ? f.color : ({ herb: "#8fbf6a", mush: "#cfc6b0", stone: "#9aa7b5" }[f.kind] || "#aab"); h += `<div class="bt-obj find" style="left:${o.x * cell}px;top:${o.y * cell}px;width:${cell}px;height:${cell}px"><i>${figsOn() && B.Top.OB[f.kind] ? B.Top.pic(f.kind, o.x, o.y, cell, .9, col) : FIND_KIND[f.kind].icon(col)}</i></div>`; }          // неизвестная находка одного цвета на весь вид: по цвету не угадать
     for (const o of S.objs) if (seenAt(o) && o.kind === "illusion") h += `<div class="bt-obj illusion" title="Иллюзия «Морока»" style="left:${o.x * cell}px;top:${o.y * cell}px;width:${cell}px;height:${cell}px">${ico("eye")}</div>`;
-    for (const b of S.bodies || []) if (!b.eaten && seenAt(b)) h += `<div class="bt-obj body" title="Павший: ${esc(b.name)}" style="left:${b.x * cell}px;top:${b.y * cell}px;width:${cell}px;height:${cell}px">${ico("skull")}</div>`;
+    for (const b of S.bodies || []) if (!b.eaten && seenAt(b)) h += `<div class="bt-obj body" title="Павший: ${esc(b.name)}" style="left:${b.x * cell}px;top:${b.y * cell}px;width:${cell}px;height:${cell}px">${figsOn() ? B.Top.pic("body", b.x, b.y, cell, .62) : ico("skull")}</div>`;
     l.innerHTML = h;
     // Брошенное оружие и стрелы на земле: значки в углу клетки поверх фишек.
     const m = root.querySelector(".bt-marks"), byCell = new Map();
@@ -386,8 +386,9 @@
   const centerOf = u => ({ x: (u.x + (u.w || u.size) / 2) * cell, y: (u.y + (u.h || u.size) / 2) * cell });
   // 12.11 (автор): настройки «Анимации атак» и «Числа над бойцами» (включены, пока не выключили).
   const setOf = () => ((typeof state !== "undefined" && state && state.settings) || {});
-  const animOn = () => setOf().anim !== false, numsOn = () => setOf().dmgNums !== false;
-  UI.animOn = animOn; UI.numsOn = numsOn;
+  const animOn = () => setOf().anim !== false, numsOn = () => setOf().dmgNums !== false, figsOn = () => !!B.Top && setOf().figs !== false;          // figs — вид боя: фигурки и предметы сверху или прежние портреты
+  UI.animOn = animOn; UI.numsOn = numsOn; UI.figsOn = figsOn;
+  UI.figsSync = () => { if (!UI.active || !root) return; if (!figsOn() && B.Top) B.Top.off(); if (UI.built) (UI.refreshNow || UI.refresh)(); };          // вид боя переключили посреди боя
   const floatSlots = new Map();          // несколько надписей над одним бойцом подряд не накладываются: каждая следующая — выше
   function floatText(u, text, cls, big) {
     if (!UI.active || !root) return;

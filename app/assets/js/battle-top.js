@@ -17,7 +17,7 @@
   const GR = new Map(), grad = (col, a, b) => { const k = col + (a * 2 | 0) + "|" + (b * 2 | 0); let g = GR.get(k); if (!g) { if (GR.size > 4000) GR.clear(); GR.set(k, g = mkGrad(col, 0, 0, a, b)); } return g; };
   // Заливка: "#abc" — объёмная (свет сверху-слева), "!#abc" — ровная, "*#abc" — свечение. s — контур (0 — без), w — толщина.
   const E = (x, y, a, b, col, s = O, w = 1.5, r = 0) => { c.translate(x, y); c.beginPath(); c.ellipse(0, 0, max(.1, a), max(.1, b), r * RAD, 0, TAU); c.fillStyle = col[0] === "!" ? col.slice(1) : grad(col, a, b); c.fill(); if (s && col[0] !== "*") { c.strokeStyle = s; c.lineWidth = w; c.stroke(); } c.translate(-x, -y); };
-  const PC = new Map(), path = d => { let p = PC.get(d); if (!p) { if (PC.size > 6000) PC.clear(); const n = d.match(/-?\d*\.?\d+/g).map(Number); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i + 1 < n.length; i += 2) { x0 = min(x0, n[i]); x1 = max(x1, n[i]); y0 = min(y0, n[i + 1]); y1 = max(y1, n[i + 1]); } PC.set(d, p = { p: new Path2D(d), x: (x0 + x1) / 2, y: (y0 + y1) / 2, a: (x1 - x0) / 2, b: (y1 - y0) / 2, g: {} }); } return p; };
+  let once = false; const PC = new Map(), path = d => { let p = PC.get(d); if (!p) { if (PC.size > 6000) PC.clear(); const n = d.match(/-?\d*\.?\d+/g).map(Number); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i + 1 < n.length; i += 2) { x0 = min(x0, n[i]); x1 = max(x1, n[i]); y0 = min(y0, n[i + 1]); y1 = max(y1, n[i + 1]); } p = { p: new Path2D(d), x: (x0 + x1) / 2, y: (y0 + y1) / 2, a: (x1 - x0) / 2, b: (y1 - y0) / 2, g: {} }; if (!once) PC.set(d, p); } return p; };
   const P = (d, col, s = O, w = 1.5) => { const q = path(d); c.fillStyle = col[0] === "!" ? col.slice(1) : (q.g[col] ||= mkGrad(col, q.x, q.y, q.a, q.b)); c.fill(q.p); if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke(q.p); } };
   const L = (d, col, w = 1.4, op = 1) => { const g = c.globalAlpha; c.globalAlpha = g * op; c.strokeStyle = col; c.lineWidth = w; c.stroke(path(d).p); c.globalAlpha = g; };
   const LO = (d, col, w = 3, hi = 1) => { L(d, O, w + 2.8); L(d, col, w); if (hi) L(d, tone(col, .4), w * .3, .6); };
@@ -838,7 +838,25 @@
     if (!live() || (r.at && now < r.at + r.ad * .5)) return; r.a0 = o.ranged ? .3 : o.cast ? 0 : .16; r.ad = o.cast ? 720 : 560; r.at = now; r.hold = now + r.ad + 80; r.next = 0; kick();
   };
   T.hit = u => { const r = u && recs.get(u.id); if (r && live()) { r.ht = performance.now(); r.next = 0; kick(); } };
-  T.clear = () => { recs.clear(); if (raf) cancelAnimationFrame(raf); if (tmr) clearTimeout(tmr); raf = tmr = 0; };
-  Object.assign(T, { M, LOOK, draw, model, heroFig, recs, dims });
+  T.clear = () => { recs.clear(); if (raf) cancelAnimationFrame(raf); if (tmr) clearTimeout(tmr); raf = tmr = 0; terL.clear(); clearTimeout(terTm); terTm = 0; };
+  /* ===== клетка поля: неподвижный рисунок один раз на холст, огонь поверх — отдельным неспешным счётчиком ===== */
+  const ART = window.TopArt || { OB: {}, LIVE: {}, JOIN: new Set(), OX: 64 }, { OB, LIVE, JOIN, OX } = ART, terL = new Map(); let terTm = 0;          // рецепты предметов — art-top.js
+  const seedOf = (x, y) => { let h = (x * 7919 + y * 104729 + 17) | 0; h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return (h ^ (h >>> 16)) >>> 1; };
+  const nbOf = f => ({ l: +f(-1, 0), r: +f(1, 0), u: +f(0, -1), d: +f(0, 1), at: f });
+  // el — клетка поля; true — нарисовано сверху, false — такого рисунка нет (туман): остаётся прежний.
+  T.cell = function (el, t, x, y, nb, cell) {
+    if (!OB[t]) return false; const dpr = min(2, window.devicePixelRatio || 1), css = cell * OX / 50, px = max(16, Math.round(css * dpr)), cv = document.createElement("canvas"); cv.width = cv.height = px; cv.className = "bt-ter top t-" + t; cv.setAttribute("aria-hidden", "true");
+    const k = px / (OX * 2), x2 = cv.getContext("2d"), set = z => z.setTransform(k, 0, 0, k, px / 2, px / 2); set(x2); try { ART.obj(x2, t, seedOf(x, y), nbOf(nb), k); } catch (e) { return false; }
+    if (LIVE[t]) { const base = document.createElement("canvas"); base.width = base.height = px; base.getContext("2d").drawImage(cv, 0, 0); const r = { el, cv, x: x2, base, t, set, t0: (seedOf(x, y) % 97) / 7 }; terL.set(el, r); liveCell(r, r.t0); flick(); } else terL.delete(el);
+    el.replaceChildren(cv); return true;
+  };
+  const liveCell = (r, t) => { const z = r.x; z.setTransform(1, 0, 0, 1, 0, 0); z.clearRect(0, 0, r.cv.width, r.cv.height); z.drawImage(r.base, 0, 0); r.set(z); ART.live(z, r.t, { t }); };
+  function flick() { if (terTm || !terL.size) return; terTm = setTimeout(() => { terTm = 0; let n = 0; const on = live() && !document.hidden, now = performance.now() / 1000; for (const [el, r] of terL) { if (!el.isConnected || r.cv.parentNode !== el) { terL.delete(el); continue; } if (on && !el.classList.contains("fogged")) { liveCell(r, now + r.t0); n++; } } flick(); void n; }, live() && !document.hidden ? min(400, max(95, terL.size * 14) * slow) : 900); }
+  // Картинка предмета (капкан, останки) для разметки строкой: рисуется один раз на вид, размер и случай.
+  const pics = new Map();
+  T.pic = (t, x, y, cell, z = 1, col = "") => { const px = max(16, Math.round(cell * OX / 50 * z * min(2, window.devicePixelRatio || 1))), v = seedOf(x, y) % 4, key = [t, px, v, col].join(); if (!pics.has(key)) { const cv = document.createElement("canvas"); cv.width = cv.height = px; const k = px / (OX * 2), q = cv.getContext("2d"); q.setTransform(k, 0, 0, k, px / 2, px / 2); ART.obj(q, t, v * 977 + 31, col ? { ...ART.NB0, col } : ART.NB0, k); if (pics.size > 40) pics.clear(); pics.set(key, cv.toDataURL()); } return `<img class="bt-otop" alt="" draggable="false" style="--z:${z}" src="${pics.get(key)}">`; };
+  // Прежний вид с портретами: снять все фигурки.
+  T.off = () => { for (const r of recs.values()) { r.cv.remove(); r.el.classList.remove("fig", "edge-t", "edge-b"); } T.clear(); };
+  Object.assign(T, { M, LOOK, OB, LIVE, JOIN, draw, model, heroFig, recs, dims });
   if (rm.addEventListener) rm.addEventListener("change", () => { for (const r of recs.values()) r.st = 0; kick(); });
 })();

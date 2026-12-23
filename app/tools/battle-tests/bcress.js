@@ -55,7 +55,7 @@ const { chromium } = require('playwright');
     // алхимик: раствор 3×3 — кислота и −1 клетка
     S = mkS(['hobgoblin']); [h] = heroes(S); m = mon(S); near(S, h, m, 0, -3); const sp1 = B.speedOf(m), ah = m.hp; un = fail(); await B.A['crystal-alchemist'].run(h, { cell: [m.x, m.y] }, ctl); un(); o.solution = m.hp < ah && B.speedOf(m) === Math.max(0, sp1 - 1);
     // Камертон резонанса: звук от носителя — стаки; действие n + n×1к4, раз за бой
-    S = mkS(['hobgoblin']); [h] = heroes(S); m = mon(S); h.hero.equip.charm = { t: 'g', id: 'resonance-fork' }; m.hp = m.maxHp = 200;
+    S = mkS(['hobgoblin']); S.cells.forEach(r => r.fill('')); [h] = heroes(S); m = mon(S); h.hero.equip.charm = { t: 'g', id: 'resonance-fork' }; m.hp = m.maxHp = 200;
     await B.applyDamage(h, m, [{ v: 1, dt: 'thunder', label: 'з' }], { src: h }); await B.applyDamage(h, m, [{ v: 1, dt: 'thunder', label: 'з' }], { src: h }); await B.applyDamage(h, m, [{ v: 1, dt: 'slash', label: 'р' }], { src: h }); o.stacks = m.forkStacks === 2;
     h.t.action = 1; let acts = B.weapActions(h), fa = acts.find(a => a.id === 'fork'); const fh = m.hp; o.forkBtn = !!fa && fa.enabled; await fa.run(); const dealt = fh - m.hp; o.forkDmg = dealt >= 4 && dealt <= 10 && m.forkStacks === 0;
     h.t.action = 1; acts = B.weapActions(h); fa = acts.find(a => a.id === 'fork'); o.forkOnce = !fa;

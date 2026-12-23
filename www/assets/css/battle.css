@@ -37,6 +37,8 @@ body.bt-active .dice-fab { display: none; }
 .bt-ter.t-fire .fl { animation: fireFlick .5s ease-in-out infinite alternate; transform-origin: 50% 90%; }
 .bt-ter.t-fire .fl2 { animation: fireFlick .38s ease-in-out infinite alternate-reverse; transform-origin: 50% 90%; }
 @keyframes fireFlick { from { transform: scale(1, .94) rotate(-1.2deg); } to { transform: scale(.96, 1.05) rotate(1.4deg); } }
+.bt-ter.top { inset: auto; left: calc((100% - var(--cell) * 1.28) / 2); top: calc((100% - var(--cell) * 1.28) / 2); width: calc(var(--cell) * 1.28); height: calc(var(--cell) * 1.28); }          /* 23.12: предмет сверху — холст чуть больше клетки, под тень и листву */
+.bt-otop { width: calc(var(--cell) * 1.28 * var(--z, 1)); height: calc(var(--cell) * 1.28 * var(--z, 1)); display: block; max-width: none; pointer-events: none; }
 .bt-cell.fogged { background: transparent; box-shadow: none; border-color: transparent; }
 .bt-cell.fogged .bt-ter { opacity: 0; }
 .bt-shadow { position: absolute; left: calc(var(--cell) * -1); top: calc(var(--cell) * -1); width: calc(var(--cell) * 9); height: calc(var(--cell) * 9); z-index: 2; pointer-events: none; filter: blur(calc(var(--cell) * .16)); }
@@ -453,7 +455,7 @@ body.bt-active .dice-fab { display: none; }
 @media (max-width: 420px) { .bt-fieldnote { flex-basis: 40%; padding: 8px; } .bt-fieldnote p { font-size: 12px; } }
 .bt-obj.find { display: grid; place-items: center; pointer-events: none; }
 .bt-obj.find i { width: 44%; height: 44%; display: block; color: #f4ecd2; filter: drop-shadow(0 1px 3px #000); animation: findBob 1.6s ease-in-out infinite alternate; }
-.bt-obj.find i svg { width: 100%; height: 100%; }
+.bt-obj.find i svg { width: 100%; height: 100%; } .bt-obj.find i:has(.bt-otop) { width: auto; height: auto; filter: none; }
 @keyframes findBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 .bt-esschoice { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .bt-esschoice .fx-btn { padding: 4px 10px; font-size: 13px; } .bt-esschoice .fx-btn[disabled] { opacity: .45; filter: grayscale(1); }
 .bt-esspick { margin-top: 6px; }

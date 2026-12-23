@@ -80,8 +80,8 @@
     mud: { bank: "#3b2a18", edge: "#2c1e10", fill: "#5e4529", in: "#745838", wave: "#a88a60" }, moss: { bank: "#2c4322", edge: "#35542a", fill: "#547c3b", in: "#6d9a4a", wave: "#a6c96e" }, quicksand: { bank: "#7a6238", edge: "#6a5430", fill: "#b3955a", in: "#c9ad70", wave: "#7a6038" },
   };
   D.POOL = POOL;
-  function poolPath(nb, m, q) {          // контур: у открытых сторон — отступ (сверху больше: вид чуть сбоку) и скругление, к соседям — вплотную
-    const n = nb(0, -1), s = nb(0, 1), w = nb(-1, 0), e = nb(1, 0), o = -10, O = 110, L = m, M = 100 - m, U = m + 13, V = 95 - m, rx = 45 - m * .5, ry = 38 - m * .5, j = k => ((q >> (k * 3)) & 7) - 3;
+  function poolPath(nb, m, q, top) {          // контур: у открытых сторон — отступ (сверху больше: вид чуть сбоку; top — вид строго сверху) и скругление, к соседям — вплотную
+    const n = nb(0, -1), s = nb(0, 1), w = nb(-1, 0), e = nb(1, 0), o = -10, O = 110, L = m, M = 100 - m, U = m + (top ? 1 : 13), V = (top ? 99 : 95) - m, rx = 45 - m * .5, ry = (top ? 44 : 38) - m * .5, j = k => ((q >> (k * 3)) & 7) - 3;
     const c = (h, v, diag, X, Y, x0, y0, sx, sy, first) => {          // угол: h — есть сосед по горизонтали, v — по вертикали
       const A = !h && !v ? [[X, Y + sy * ry], [X, Y], [X + sx * rx, Y]] : !h ? [[X, y0]] : !v ? [[x0, Y]] : diag ? [[x0, y0]] : [[x0, Y], [X - sx * 2, Y], [X, Y], [X, Y - sy * 2], [X, y0]];
       return first ? A : A.reverse();
@@ -93,6 +93,7 @@
       if (A.length === 3) qd(A[1][0], A[1][1], A[2][0], A[2][1]); else if (A.length === 5) { go(A[1][0], A[1][1]); qd(A[2][0], A[2][1], A[3][0], A[3][1]); go(A[4][0], A[4][1]); } });
     return d + "Z";
   }
+  D.poolPath = poolPath;
   D.pool = (t, x, y, nb) => {
     const c = POOL[t]; if (!c) return ""; const q = (h => { h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return (h ^ (h >>> 16)) >>> 0; })(x * 7919 + y * 104729 + 17), d = poolPath(nb, 6, q), R = (i, a, b) => a + (((q >> i) & 15) / 15) * (b - a), out = [];
     out.push(P(d, c.edge, c.bank, 10, 'opacity=".75"'), P(d, c.fill, c.edge, 4), `<path d="${poolPath(nb, 15, q)}" fill="${c.in}" opacity="${t === "deep" ? .5 : .55}"/>`);
