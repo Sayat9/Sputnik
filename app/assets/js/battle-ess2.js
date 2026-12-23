@@ -2877,7 +2877,7 @@
     for (const o of who) {
       if (k === 0) await saveDmg(u, o, "dex", dcOf(u, "int"), big ? [3, 6] : [2, 6], "fire", "Огненная склянка");
       else if (k === 1) { const sv = await saveDmg(u, o, "dex", dcOf(u, "int"), big ? [2, 6] : [2, 4], "acid", "Кислотная склянка"); if (!sv.ok && alive(o)) { addStatus(o, "corroded", { k: 2, when: "end", data: { prot: big ? -2 : -1 } }); fx(o, "броня разъедена", "bad"); } }
-      else { const sv = await save(o, "con", dcOf(u, "int"), "Сонный газ", ["poison"], u); if (!sv.ok && alive(o)) { addStatus(o, "stunned", { k: 1, when: "end" }); fx(o, "уснул", "bad"); } }
+      else { const sv = await save(o, "con", dcOf(u, "int"), "Сонный газ", ["poison"], u); if (!sv.ok && alive(o)) { addStatus(o, "stunned", { k: 1, when: "end", data: { sleep: 1 } }); fx(o, "уснул", "bad"); } }
     } return true; };
   const rnd3 = () => Math.floor(Math.random() * 3);
   const vialAI = (u, r) => { const ts = foesIn(u, r); if (!ts.length) return null; let best = null, bn = 0; for (const t of ts) { const n = enemiesOf(u).filter(o => alive(o) && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1).length - alliesOf(u).filter(o => alive(o) && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1).length * 2; if (n > bn) { bn = n; best = t; } } return best ? { cell: [best.x, best.y], score: 7 + bn * 3 } : null; };

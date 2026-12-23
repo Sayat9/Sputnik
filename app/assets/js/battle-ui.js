@@ -457,7 +457,7 @@
     stun: `<i class="sf sf-stun"><b class="d1">✦</b><b class="d2">✦</b><b class="d3">✦</b></i>`,
     sleep: `<i class="sf sf-sleep"><b class="d1">z</b><b class="d2">z</b></i>`,
   };
-  UI.statusFxKinds = u => { const ks = new Set(); for (const c of u.conds || []) { const k = STFX[c.id]; if (k) ks.add(k); } return ks; };
+  UI.statusFxKinds = u => { const ks = new Set(); for (const c of u.conds || []) { const k = c.id === "stunned" && c.data && c.data.sleep ? "sleep" : STFX[c.id]; if (k) ks.add(k); } return ks; };
   // Обновляет слой эффектов фишки (только когда набор состояний изменился — чтобы анимации не начинались заново при каждой перерисовке) и возвращает классы для самой фишки.
   function stfxSync(el, u) {
     const lay = el.querySelector(".bt-stfx"); if (!lay) return "";

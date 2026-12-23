@@ -34,7 +34,8 @@
   const poly = memo((cx, cy, rx, ry, n = 7, j = .12, seed = 1) => { const r = rnd(seed), a = [], o = r() * 6; for (let i = 0; i < n; i++) { const t = (i + (r() - .5) * .5) / n * TAU + o, k = 1 - j + r() * j * 2; a.push(`${r1(cx + cos(t) * rx * k)} ${r1(cy + sin(t) * ry * k)}`); } return "M" + a.join("L") + "Z"; });
   const limb = (pts, w, col) => { line(pts, O, w + 2.8); line(pts, col, w); line(pts.map(p => [p[0] - w * .17, p[1] - w * .12]), tone(col, .38), w * .3, .5); };
   const claws = (x, y, a, n, l, col, w = 1.6) => { for (let q = 0; q < 2; q++) { c.strokeStyle = q ? col : O; c.lineWidth = q ? w : w + 1.6; c.beginPath(); for (let i = 0; i < n; i++) { const t = a + (i - (n - 1) / 2) * .42; c.moveTo(x + cos(t) * 2, y + sin(t) * 2); c.lineTo(x + cos(t) * l, y + sin(t) * l); } c.stroke(); } };
-  const eyes = (x, y, col, r = 1.6) => two(m => { E(m * x, y, r * 1.1, r, "!" + col, O, .8); }), eyesG = (x, y, col, r = 1.6) => two(m => { glow(m * x, y, r * 3.4, col, .7); E(m * x, y, r, r * .85, "!" + tone(col, .45), 0); });
+  let zz = 0;                                                                         // рисуем спящего: вместо глаз — опущенные веки
+  const eyes = (x, y, col, r = 1.6) => zz ? lid(x, y, r * 1.5, 1.7) : two(m => { E(m * x, y, r * 1.1, r, "!" + col, O, .8); }), eyesG = (x, y, col, r = 1.6) => zz ? lid(x, y, r * 1.5, 1.7) : two(m => { glow(m * x, y, r * 3.4, col, .7); E(m * x, y, r, r * .85, "!" + tone(col, .45), 0); });
   const hitK = a => !a ? 0 : a < .35 ? -.35 * ease(a / .35) : a < .5 ? mix(-.35, 1, ease((a - .35) / .15)) : a < .62 ? 1 : 1 - ease((a - .62) / .38);
   const fire = (x, y, r, t, hot = "#ffe07a", mid = "#ff8420") => { const j = i => sin(t * 9 + i * 2.1) * .09 + sin(t * 5.3 + i) * .06; glow(x, y, r * 2.2, mid, .55); c.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU, k = i % 2 ? 1.12 + j(i % 14) * 1.6 : .76 + j(i % 14), X = x + cos(a) * r * k, Y = y + sin(a) * r * k; i ? c.lineTo(X, Y) : c.moveTo(X, Y); } c.fillStyle = rgba(mid, .9); c.fill(); E(x + sin(t * 7) * r * .08, y, r * .62, r * .62, "!" + hot, 0); E(x, y, r * .3, r * .3, "!#fffbe0", 0); };
   const shard = (x, y, a, l, w = 3, col = "#9a6bf0", s = O) => G(x, y, a, () => { P(`M${-w} 0L${r1(-w * .8)} ${r1(-l * .62)}L0 ${-l}L${r1(w * .8)} ${r1(-l * .62)}L${w} 0Z`, col, s, 1.1); L(`M0 ${-l}L${r1(-w * .15)} 0`, tone(col, .6), .9, .7); });
@@ -198,6 +199,7 @@
 
   /* ===== гуманоид ===== */
   function hum(s, o) {
+    if (s.z) return lying("hum", s, o);
     const st = sin(s.p * TAU) * s.w, k = s.k, kk = s.kk, b = s.b, wd = o.wd || 18, dp = o.dp || 11, aw = o.aw || 5.2, sk = o.sk || "#c99a76", ac = o.ac || sk, bd = o.bd || "#5d3a22", sd = o.sd || 3, bt = o.bt || "rag", al = o.al || 0;
     const R = o.R && it(o.R)[0] !== "bow" ? it(o.R) : null, bow = o.bow, typ = bow ? "bow" : R ? W[R[0]].t : "claw", ft = o.ft || (bt === "bare" ? sk : "#3a2618");
     G(0, o.fly ? -2 + sin(s.t * 2.4) * 1.6 : 0, 0, () => {
@@ -275,6 +277,7 @@
     liz: (s, y, col, l = 34) => { const x = sin(s.t * 1.6 + s.p * 6) * 7; c.beginPath(); c.moveTo(-6, y - 2); c.quadraticCurveTo(-6 + x * .4, y + l * .5, x, y + l); c.quadraticCurveTo(7 + x * .4, y + l * .5, 6, y - 2); c.closePath(); c.fillStyle = grad(col, 9, 50); c.fill(); c.strokeStyle = O; c.lineWidth = 1.5; c.stroke(); },
   };
   function quad(s, o) {
+    if (s.z) return lying("quad", s, o);
     const st = sin(s.p * TAU) * s.w, k = s.k, kk = s.kk, b = s.b, L0 = o.len || 18, wd = o.wd || 14, f = o.fur || "#6f655b", d = o.dk || tone(f, -.35), j = o.j == null ? .15 : o.j, lg = o.leg || f, y = -k * 11, pw = o.pw || 4.4;
     G(0, (o.oy || 0) + (o.fly ? sin(s.t * 2.2) * 1.5 : 0), 0, () => {
       sh(wd + 9, L0 + 14, 4); if (o.under) o.under(s);
@@ -298,6 +301,7 @@
 
   /* ===== птица и прочие крылатые: тело, хвост, крылья в размахе ===== */
   function bird(s, o) {
+    if (s.z) return lying("bird", s, o);
     const col = o.col, d = o.dk || tone(col, -.3), y = -s.k * 12, bw = o.bw || 8, bl = o.bl || 14;
     G(0, y + sin(s.t * 2.6) * 1.2, 0, () => {
       sh((o.wl || 40) * .8, 20, 12);
@@ -313,12 +317,13 @@
 
   /* ===== многоногие: лапы по n пар; тело — функция body(s) ===== */
   const legs = (s, o) => { const n = o.n || 4, l1 = o.l1 || 17, l2 = o.l2 || 19, w = o.w || 3.4, col = o.col, a0 = o.a0 == null ? -52 : o.a0, a1 = o.a1 == null ? 48 : o.a1, bx = o.bx || 8, by = o.by || 12, kn = o.kn == null ? 26 : o.kn; two(m => { for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : .5, ph = sin(s.p * TAU + (i + (m > 0 ? 1 : 0)) * Math.PI) * s.w * 13 + sin(s.t * 1.4 + i) * 1.2 - (i === 0 ? s.kk * 18 : 0), a = (mix(a0, a1, u) + ph) * RAD, x = bx, y = (u - .5) * by * 2 + (o.y || 0), kx = x + cos(a) * l1, ky = y + sin(a) * l1, a2 = a + (u < .5 ? -1 : 1) * kn * RAD; const p = [[m * x * .4, y], [m * kx, ky], [m * (kx + cos(a2) * l2), ky + sin(a2) * l2]]; line(p, O, w + 2.6); line(p, col, w); line([p[1], p[2]], tone(col, o.tip == null ? -.3 : o.tip), w * .72); E(p[1][0], p[1][1], w * .62, w * .62, tone(col, .12), 0); } }); };
-  function bug(s, o) { G(0, -s.k * 11, sin(s.p * TAU) * s.w * 3, () => { sh(o.sx || 30, o.sy || 28, 3); if (o.under) o.under(s); legs(s, o.legs); o.body(s); if (o.top) o.top(s); }, o.z || 1); }
+  function bug(s, o) { if (s.z) o = { ...o, ...s.zo, legs: { ...o.legs, l1: (o.legs.l1 || 16) * .66, l2: (o.legs.l2 || 16) * .7 } }; G(0, -s.k * 11, sin(s.p * TAU) * s.w * 3, () => { sh(o.sx || 30, o.sy || 28, 3); if (o.under) o.under(s); legs(s, o.legs); o.body(s); if (o.top) o.top(s); }, o.z || 1); }
   const pincer = (x, y, m, l, col, open = 0, w = 1) => G(x, y, 0, () => { P(`M0 6Q${10 * w} 4 ${9 * w} ${-l * .4}Q${8 * w} ${-l * .8} ${1.6 + open} ${-l}Q${4 * w} ${-l * .5} ${2 * w} ${-l * .34}Q${-1 * w} ${-l * .3} ${-5 * w - open} ${-l * .82}Q${-9 * w} ${-l * .3} ${-6 * w} 2Z`, col, O, 1.6); L(`M${5 * w} 2Q${7 * w} ${-l * .3} ${5 * w} ${-l * .66}`, tone(col, .4), 1.3, .6); }, m, 1);
   const mand = (y, col, l = 11, s) => two(m => G(m * 3.6, y, m * (8 - (s ? s.kk * 22 : 0)), () => P(`M${-m * 2} 0Q${m * 7} ${-l * .5} ${m * .4} ${-l}Q${m * 2} ${-l * .4} ${m * 1.4} 0Z`, col, O, 1.2)));
 
   /* ===== червь, змея: цепочка колец от хвоста к голове ===== */
   function worm(s, o) {
+    if (s.z) return lieWorm(s, o);
     const n = o.n || 13, w = o.w || 9, A0 = o.am == null ? 11 : o.am, y1 = o.y1 || 40, y2 = o.y2 || -18, fr = o.fr || 4.2, ph = s.t * (o.sp || 1.1) + s.p * TAU, pts = []; for (let i = 0; i < n; i++) { const u = i / (n - 1); pts.push([sin(u * fr + ph) * A0 * (1 - u * .72) * (.75 + .25 * sin(u * 3)), mix(y1, y2 - s.k * 14, u), w * (o.head ? .34 + .7 * Math.pow(u, .55) : .55 + .5 * sin(u * 2.6)), u]); }
     sh(w * 2.2, (y1 - y2) * .62, 8); if (o.under) o.under(s);
     if (o.smooth) { curveW(pts, O, 1.8); curveW(pts, o.col, 0); pts.forEach((p, i) => { if (i % 2) line([[p[0] - p[2] * .7, p[1] + 1], [p[0], p[1] - 2.4], [p[0] + p[2] * .7, p[1] + 1]], tone(o.col, -.45), 1.6, .6); E(p[0] - p[2] * .3, p[1], p[2] * .2, p[2] * .3, "!" + tone(o.col, .45), 0); }); }
@@ -326,12 +331,13 @@
     if (o.on) o.on(s, pts); const h = pts[n - 1]; G(h[0], h[1] - 2, (h[0] - pts[n - 3][0]) * 2, () => o.hd(s, w), o.hz || 1);
   }
   const curveW = (p, col, g) => { for (let i = 1; i < p.length; i++) line([p[i - 1], p[i]], col, (p[i - 1][2] + p[i][2]) + g * 2); };
-  const maw = (s, r, col, inn = "#5a1512", t = "#f6ead0", n = 12) => { const q = 1 + s.kk * .22; E(0, 0, r * q, r * q, col, O, 1.7); E(0, -r * .1, r * .74 * q, r * .72 * q, "!" + inn, O, 1.2); E(0, -r * .1, r * .3, r * .3, "!#140404", 0); for (let i = 0; i < n; i++) G(0, -r * .1, i / n * 360, () => P(`M${-r * .13} ${r1(-r * .72 * q)}L0 ${r1(-r * .34)}L${r * .13} ${r1(-r * .72 * q)}Z`, "!" + t, 0)); };
+  const maw = (s, r, col, inn = "#5a1512", t = "#f6ead0", n = 12) => { if (s.z) { const q = r * .94; E(0, 0, q, q, col, O, 1.7); for (let i = 0; i < n; i++) G(0, 0, i / n * 360, () => L(`M0 ${r1(-q * .2)}L0 ${r1(-q * .74)}`, tone(col, -.55), 1.6, .8)); E(0, 0, q * .22, q * .22, "!" + inn, O, 1); return; } const q = 1 + s.kk * .22; E(0, 0, r * q, r * q, col, O, 1.7); E(0, -r * .1, r * .74 * q, r * .72 * q, "!" + inn, O, 1.2); E(0, -r * .1, r * .3, r * .3, "!#140404", 0); for (let i = 0; i < n; i++) G(0, -r * .1, i / n * 360, () => P(`M${-r * .13} ${r1(-r * .72 * q)}L0 ${r1(-r * .34)}L${r * .13} ${r1(-r * .72 * q)}Z`, "!" + t, 0)); };
 
   /* ===== слизь ===== */
   const RR = [1, .9, 1.06, .94, 1.12, .92, 1, 1.08, .9, 1.1, .95, 1.02, .9, 1.07];
   const blobD = (s, R, amp = 1, up = 26, sq = 0, oy = 2) => { const n = 14, pt = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, u = max(0, -sin(a)), r = R * (1 + (RR[i] - 1) * amp) * (1 + .045 * sin(s.t * 1.57 + i * 1.9) + .05 * sin(s.p * TAU + i) * s.w); let x = cos(a) * r * (1 - sq * .08), y = sin(a) * r * .94 * (1 + sq * .13) + oy; if (s.k) y -= Math.pow(u, 5) * up * s.k; pt.push([x, y]); } c.beginPath(); for (let i = 0; i < n; i++) { const p0 = pt[(i + n - 1) % n], p1 = pt[i], p2 = pt[(i + 1) % n], p3 = pt[(i + 2) % n]; if (!i) c.moveTo(p1[0], p1[1]); c.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]); } c.closePath(); };
   function blob(s, o) {
+    if (s.z && !s.zin) return lieBlob(s, o);
     const R = o.R || 25, sq = sin(s.p * TAU * 2) * s.w, col = o.col, ed = o.ed || tone(col, -.62), t = s.b, hi = tone(col, .75);
     sh(R + 5, R + 1); const drop = (x, y, r) => { E(x, y, r, r * .9, col, ed, 1.2); E(x - r * .3, y - r * .35, r * .3, r * .22, "!" + hi, 0); };
     if (o.dr !== 0) { drop(-R - 4, 14 + t, 3.4); drop(R + 2, 21 - t, 2.6); drop(R - 1, -21 + t, 2.2); }
@@ -344,6 +350,7 @@
 
   /* ===== голем: гранёные или кованые глыбы. m: rock, cry, met, flesh, glass ===== */
   function gol(s, o) {
+    if (s.z) return lying("gol", s, o);
     const st = sin(s.p * TAU) * s.w, k = s.k, kk = s.kk, b = s.b, m0 = o.m || "rock", col = o.col, d = o.dk || tone(col, -.18), cr = o.cr, wd = o.wd || 23, fz = o.fz || 9.6, big = o.sh || 12.6, an = o.an == null ? 1 : o.an;
     const blk = (x, y, a, bb, q, cc = col) => { if (m0 === "rock") P(poly(x, y, a * 1.06, bb * 1.06, 8, .1, q), cc, O, 1.8); else if (m0 === "cry" || m0 === "glass") { const go = () => P(rag(x, y, a * .96, bb * .96, 6, .3, q), cc, O, 1.6); m0 === "glass" ? A(.78, go) : go(); L(`M${r1(x - a * .5)} ${r1(y - bb * .3)}L${r1(x)} ${r1(y + bb * .1)}L${r1(x + a * .4)} ${r1(y - bb * .5)}M${r1(x)} ${r1(y + bb * .1)}L${r1(x - a * .1)} ${r1(y + bb * .7)}`, tone(cc, .62), 1.1, .75); } else { E(x, y, a, bb, cc, O, 1.8); if (m0 === "met") { L(`M${r1(x - a * .6)} ${r1(y + bb * .3)}Q${r1(x)} ${r1(y + bb * .8)} ${r1(x + a * .6)} ${r1(y + bb * .3)}`, tone(cc, -.45), 1.4, .7); } } };
     const crk = (x, y, r, q) => { if (!cr) return; const n = rnd(q), p = [[x - r * .7, y + (n() - .5) * r]]; for (let i = 1; i < 4; i++) p.push([x - r * .7 + r * .47 * i, y + (n() - .5) * r * 1.1]); if (o.cg !== 0) line(p, cr, 4.4, .3 + .12 * sin(s.t * 2 + q)); line(p, cr, 1.8, .95); };
@@ -365,10 +372,10 @@
   }
   // скорпион: клешни, ноги, хвост дугой над телом; при ударе жало летит вперёд
   function scorp(s, o) { const col = o.col, d = o.dk; bug(s, { z: o.z || 1, sx: 36, sy: 34, legs: { col: d, l1: 17, l2: 17, w: 3.2, a0: -26, a1: 56 }, body: s => {
-    two(m => { limb([[m * 9, -9], [m * 22, -13], [m * (20 - s.kk * 4), -23]], 5.4, d); pincer(m * (20 - s.kk * 4), -24, m, 21, col, 2 - s.kk * 1.6, 1.05); });
+    two(m => { if (s.z) { limb([[m * 9, -9], [m * 20, -10], [m * 15, -20]], 5.4, d); G(m * 15, -20, m * -46, () => pincer(0, 0, m, 19, col, 0, 1)); return; } limb([[m * 9, -9], [m * 22, -13], [m * (20 - s.kk * 4), -23]], 5.4, d); pincer(m * (20 - s.kk * 4), -24, m, 21, col, 2 - s.kk * 1.6, 1.05); });
     for (let i = 5; i >= 0; i--) { const w = 14 - abs(i - 1.4) * 1.9, y = -8 + i * 6; P(`M${-w} ${r1(y)}Q0 ${r1(y - 8)} ${w} ${r1(y)}L${r1(w - 1)} ${r1(y + 7)}Q0 ${r1(y + 2)} ${r1(1 - w)} ${r1(y + 7)}Z`, i % 2 ? d : col, O, 1.5); if (o.hot) L(`M${r1(-w * .7)} ${r1(y + 3)}Q0 ${r1(y - 3)} ${r1(w * .7)} ${r1(y + 3)}`, o.hot, 1.6, .9); }
     E(0, -14, 9.4, 7.6, col, O, 1.5); eyes(3, -17.6, "#ffb02a", 1.4); mand(-20, d, 6, s);
-    const k = s.kk, sw = sin(s.t * 1.7) * 3, n = 9, B0 = [0, 24], A1 = [sw, 46 - k * 40], A2 = [22 + sw - k * 24, 42 - k * 44], A3 = [17 + sw - k * 17, 11 - k * 50]; for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u, x = v * v * v * B0[0] + 3 * v * v * u * A1[0] + 3 * v * u * u * A2[0] + u * u * u * A3[0], y = v * v * v * B0[1] + 3 * v * v * u * A1[1] + 3 * v * u * u * A2[1] + u * u * u * A3[1], r = mix(6.6, 4.4, u); if (i < n) { E(x, y, r, r, i % 2 ? d : col, O, 1.4); if (o.hot) E(x, y, r * .3, r * .3, "!" + o.hot, 0); } else { const a = Math.atan2(y - (B0[1] + A2[1]) * .5, x - A2[0] * .9) / RAD; G(x, y, k > .3 ? 0 : -24, () => { E(0, 1, 5.4, 6, col, O, 1.4); P("M-3 -2Q-3 -9 2 -15Q3 -7 3.4 -2Z", o.st || "#3a2418", O, 1.2); if (o.st) glow(1, -11, 8, o.st, .6); }); } }
+    const k = s.kk, sw = s.z ? 0 : sin(s.t * 1.7) * 3, n = 9, B0 = [0, 24], A1 = s.z ? [6, 44] : [sw, 46 - k * 40], A2 = s.z ? [36, 40] : [22 + sw - k * 24, 42 - k * 44], A3 = s.z ? [31, 6 + s.b * .6] : [17 + sw - k * 17, 11 - k * 50]; for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u, x = v * v * v * B0[0] + 3 * v * v * u * A1[0] + 3 * v * u * u * A2[0] + u * u * u * A3[0], y = v * v * v * B0[1] + 3 * v * v * u * A1[1] + 3 * v * u * u * A2[1] + u * u * u * A3[1], r = mix(6.6, 4.4, u); if (i < n) { E(x, y, r, r, i % 2 ? d : col, O, 1.4); if (o.hot) E(x, y, r * .3, r * .3, "!" + o.hot, 0); } else { const a = Math.atan2(y - (B0[1] + A2[1]) * .5, x - A2[0] * .9) / RAD; G(x, y, k > .3 ? 0 : -24, () => { E(0, 1, 5.4, 6, col, O, 1.4); P("M-3 -2Q-3 -9 2 -15Q3 -7 3.4 -2Z", o.st || "#3a2418", O, 1.2); if (o.st) glow(1, -11, 8, o.st, .6); }); } }
   } }); }
   // вихрь: кольца ветра, внутри мусор и глаза
   function vortex(s, o) { const R = o.R, n = o.n; G(sin(s.t * 1.3) * 2, -s.k * 13, 0, () => { sh(R + 6, R + 3, 4); for (let i = 0; i < n; i++) { const r = R * (1 - i / (n + 1)), a = s.t * (2.6 + i * .5) + i * 1.3, x = sin(s.t * 1.7 + i * .6) * (n - i) * .7, y = cos(s.t * 1.4 + i * .6) * (n - i) * .5; A(.42, () => E(x, y, r, r * .94, "*" + o.col, 0)); c.lineWidth = 3.6 - i * .25; for (let j = 0; j < 3; j++) { c.beginPath(); c.arc(x, y, r * .92, a + j * 2.1, a + j * 2.1 + 1.35); c.strokeStyle = rgba(tone(o.col, -.45), .55); c.lineWidth += 1.6; c.stroke(); c.lineWidth -= 1.6; c.strokeStyle = rgba(tone(o.col, i % 2 ? .5 : .15), .9); c.stroke(); } } if (o.junk) for (let i = 0; i < 7; i++) { const a = s.t * 2.2 + i * .95, r = R * (.45 + (i % 4) * .15); G(cos(a) * r, sin(a) * r, a * 90, () => (i % 2 ? P("M-3 -4L3 -3L3 4L-3 3Z", "#e8dcc0", O, .9) : P(poly(0, 0, 3.4, 3, 6, .15, i), "#7a726a", O, .9))); } E(0, 0, R * .24, R * .22, "!" + tone(o.col, -.6), 0); (o.eg ? eyesG : eyes)(R * .17, -R * .32, o.eye, R > 30 ? 2.4 : 2); }); }
@@ -667,7 +674,7 @@
     "half-troll": s => hum(s, { z: 1.14, bt: "bare", bd: "#7a828a", sk: "#8a929a", hd: "hair", hs: "mess", hc: "#d8dce0", horns: ["tusk", "#f0ece0"], wd: 25, dp: 15, aw: 9.6, al: 3, pad: ["#a8a49c", "fur"], lo: "#6a5a4a", eye: "#8ad8ff", eg: 1, R: ["club", "#5a4a3c", 40, 0], sl: "#5a4a3c", ft: "#7a828a", on: scars("#4a5a6a"), top: () => { } }),
     troll: s => hum(s, { z: 1.16, bt: "bare", bd: "#7a7462", sk: "#857e6a", hd: "hair", hs: "tuft", hc: "#3a3226", ears: "elf", el: 20, horns: ["tusk", "#e8dcb8"], wd: 27, dp: 17, aw: 10.6, al: 6, both: 1, cw: "#d8cca8", cz: 12, cwd: 3, lo: "#4a3626", eye: "#ffc02a", eg: 1, ft: "#857e6a", hz: 1.04, on: () => { for (const [x, y, r] of [[-14, -3, 2.8], [-9, 6, 2.2], [12, 1, 3], [16, 8, 2.2], [5, 10, 2.4], [-18, 7, 2]]) E(x, y, r, r * .9, "#a09880", "#4a4434", 1); } }),
     ogre: s => hum(s, { z: 1.1, bt: "bare", bd: "#a07a58", sk: "#ab8462", hd: "bald", horns: ["tusk", "#eadfc2"], wd: 28, dp: 20, aw: 11, al: 2, lo: "#5a3a24", eye: "#ffb03a", R: ["log", "#6d4a2c", 46], pad: ["#6a4a30", "fur"], strap: "#4a3020", ft: "#ab8462", hz: 1.06, ears: "round", on: () => { E(0, 12, 14, 8, "#b8906c", 0); L("M0 9l0 3", "#6a4a34", 2); } }),
-    "pseudo-cactus": s => { const nd = (x, y, n, r) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + x; L(`M${r1(x + cos(a) * r * .8)} ${r1(y + sin(a) * r * .8)}L${r1(x + cos(a) * (r + 4))} ${r1(y + sin(a) * (r + 4))}`, "#f0e8c0", 1.3); } }; const k = s.kk, st = sin(s.p * TAU) * s.w; G(0, -s.k * 10, st * 3, () => { sh(26, 24); two(m => { E(m * 8, 8 + m * st * 9, 5.4, 7, "#4a7a34"); const h = [m * (25 - k * 14), -20 - k * 12]; limb([[m * 13, 2], [m * 27, 0], h], 8.4, "#5a8c3e"); nd(h[0], h[1], 9, 7); E(h[0], h[1], 6.6, 7.4, "#669a46", O, 1.5); }); nd(0, 0, 20, 18.6); P(rag(0, 0, 18, 17.4, 14, .05, 3), "#5a8c3e", O, 1.8); L("M0 -16L0 15M-9 -13Q-13 0 -9 13M9 -13Q13 0 9 13", "#2f5a20", 1.7, .7); for (const [x, y] of [[-5, -4], [5, 0], [-4, 8], [6, 9], [-13, 1], [13, 4]]) L(`M${x} ${y}l-2 -3M${x} ${y}l2 -3M${x} ${y}l0 3`, "#f0e8c0", 1.1); E(0, -13, 6 + k * 2, 3 + k * 2.4, "#3a1418", O, 1.3); for (const x of [-4, -1.4, 1.4, 4]) P(`M${x - 1.2} -15L${x} -12L${x + 1.2} -15Z`, "#f6eed0", 0); eyes(6, -8, "#ffd23a", 2); P(rag(0, 3, 4.6, 4.4, 7, .34, 5), "#e05a8a", O, 1.1); E(0, 3, 1.6, 1.6, "!#ffe08a", 0); }); },
+    "pseudo-cactus": s => { const nd = (x, y, n, r) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + x; L(`M${r1(x + cos(a) * r * .8)} ${r1(y + sin(a) * r * .8)}L${r1(x + cos(a) * (r + 4))} ${r1(y + sin(a) * (r + 4))}`, "#f0e8c0", 1.3); } }; const k = s.kk, st = sin(s.p * TAU) * s.w; G(0, -s.k * 10, st * 3, () => { sh(26, 24); two(m => { E(m * 8, 8 + m * st * 9, 5.4, 7, "#4a7a34"); const h = s.z ? [m * 22, 19] : [m * (25 - k * 14), -20 - k * 12]; limb([[m * 13, 2], [m * 27, s.z ? 6 : 0], h], 8.4, "#5a8c3e"); nd(h[0], h[1], 9, 7); E(h[0], h[1], 6.6, 7.4, "#669a46", O, 1.5); }); nd(0, 0, 20, 18.6); P(rag(0, 0, 18, 17.4, 14, .05, 3), "#5a8c3e", O, 1.8); L("M0 -16L0 15M-9 -13Q-13 0 -9 13M9 -13Q13 0 9 13", "#2f5a20", 1.7, .7); for (const [x, y] of [[-5, -4], [5, 0], [-4, 8], [6, 9], [-13, 1], [13, 4]]) L(`M${x} ${y}l-2 -3M${x} ${y}l2 -3M${x} ${y}l0 3`, "#f0e8c0", 1.1); if (s.z) L("M-4 -13Q0 -11.6 4 -13", "#1c2c10", 1.8); else { E(0, -13, 6 + k * 2, 3 + k * 2.4, "#3a1418", O, 1.3); for (const x of [-4, -1.4, 1.4, 4]) P(`M${x - 1.2} -15L${x} -12L${x + 1.2} -15Z`, "#f6eed0", 0); } eyes(6, -8, "#ffd23a", 2); P(rag(0, 3, 4.6, 4.4, 7, .34, 5), "#e05a8a", O, 1.1); E(0, 3, 1.6, 1.6, "!#ffe08a", 0); }); },
     // ---- лаборатория ----
     homunculus: s => hum(s, { z: .84, bt: "rag", bd: "#d8d4c8", sk: "#9a9a92", hd: "bald", ears: "gob", el: 22, eye: "#d8ff4a", eg: 1, wd: 15, aw: 4, R: ["bottle", "#8ad84a"], Lh: ["dagger", "#c8e0e8", 16], ft: "#9a9a92" }),
     "alch-intern": s => hum(s, { z: .92, bt: "rag", bd: "#7a6248", sk: "#d8b090", hd: "hair", hs: "mess", hc: "#7a4e2c", eye: "#2a1a10", gog: "#8a6a3a", wd: 16, R: ["bottle", "#5ab8e8"], strap: "#5a4028", top: s => { [["#e0483a", 0], ["#5ad84a", 2.1], ["#4a8ae8", 4.2]].forEach(([cc, q]) => { const a = s.t * 1.1 + q; G(cos(a) * 31, sin(a) * 27, 0, () => { glow(0, 0, 11, cc, .5); W.bottle.d(cc); }, .9); }); } }),
@@ -725,7 +732,7 @@
   const FORMS = { "luna:wolf": s => wolf(s, { fur: "#dfe4ea", dk: "#a8aeb8", z: 1.12, wd: 17, len: 20, h: { hc: "#a8aeb8", eye: "#ffb04a", eg: 1, mane: "#eef1f5" } }) };
 
   /* ===== герои, путники, двойники: облик по расе, полу и варианту портрета, снаряжение — то, что надето ===== */
-  const wolfEars = (col, inn) => () => earT(col, inn || "#a5674f", 1.15);
+  const wolfEars = (col, inn) => Object.assign(() => earT(col, inn || "#a5674f", 1.15), { ear: 1 });
   const LOOK = {
     human: { sk: "#d0a27e", hd: "hair", z: 1, wd: 18, cloth: "#6a5a44", v: [{ hs: "short", hc: "#5a3a24", cape: "#4a4c34" }, { hs: "mess", hc: "#2a1c14", cape: "#5a4632" }, { hs: "short", hc: "#6a5e54", beard: "#5f544a", cape: "#3f3026" }], f: [{ hs: "long", hc: "#6a4028", braid: 1, cape: "#5f4028" }, { hs: "mess", hc: "#b08a54", cape: "#7a2c22" }, { hs: "short", hc: "#a8a298", knot: 1, cape: "#3a342e" }] },
     barbarian: { sk: "#c08a64", hd: "hair", z: 1.06, wd: 21, dp: 12.6, aw: 7, cloth: "#7a5a3e", bare: 1, pad: ["#8a7252", "fur"], v: [{ hs: "long", hc: "#33221a", beard: "#33221a" }, { hd: "bald", tat: "#4a6a8a", pad: ["#6a4a34", "fur"] }, { hs: "long", hc: "#a8a094", beard: "#b4aca0", bl: 2 }], f: [{ hs: "long", hc: "#a03a1c", wd: 19 }, { hs: "long", hc: "#1f1714", tat: "#c8bcae", wd: 19, pad: ["#5a4a3c", "fur"] }, { hs: "mess", hc: "#c09a5c", wd: 19 }] },
@@ -759,14 +766,204 @@
   }
   const heroFig = g => { const o = heroOpts(g); return s => hum(s, o); };
 
+  /* ===== сон (23.12, автор): герои и гуманоиды лежат на спине лицом вверх, звери — клубком. s.z: 1 — спит (медленно дышит), 2 — без сознания (неподвижен).
+     hum, quad, bird и gol при s.z сами уходят сюда, поэтому облик, доспех и оружие у спящего те же, что у стоящего. Поправки позы монстра — SLP[id]. ===== */
+  const dim = v => v[0] === "#" && parseInt(v.slice(1, 3), 16) + parseInt(v.slice(3, 5), 16) + parseInt(v.slice(5, 7), 16) < 225, lidC = f => (dim(f) ? tone(f, .62) : "#140d08");          // на тёмной морде веки светлые, иначе их не видно
+  const Z0 = { t: 0, p: 0, w: 0, a: 0, k: 0, kk: 0, b: 0, h: 0 };
+  const lid = (x, y, r = 2.4, w = 1.6, col = "#140d08") => two(m => L(`M${r1(m * x - r)} ${r1(y)}Q${r1(m * x)} ${r1(y + r * .95)} ${r1(m * x + r)} ${r1(y)}`, col, w));
+  const hairZ = { long: "M-9 7Q-12 13 -17 12Q-16 7 -18 3Q-21 0 -19 -5Q-16 -6 -17 -11Q-13 -13 -12 -17Q-7 -16 -4 -20Q0 -17 4 -20Q7 -16 12 -17Q13 -13 17 -11Q16 -6 19 -5Q21 0 18 3Q16 7 17 12Q12 13 9 7Z", mess: "M-9 4L-15 5L-13 0L-17 -4L-13 -7L-14 -13L-8 -12L-5 -17L-1 -13L4 -18L6 -12L13 -13L12 -7L17 -5L13 0L15 5L9 4Z", short: "M-10 3Q-14 -1 -12.6 -8Q-9 -15.6 0 -15.6Q9 -15.6 12.6 -8Q14 -1 10 3Z" };
+  const fringe = { long: "M-10.8 1.6Q-13.4 -13.6 0 -13.8Q13.4 -13.6 10.8 1.6Q9.8 -4 5.6 -7.2Q1 -9.6 -1 -9.8Q-4 -7 -8 -5Q-10 -3 -10.8 1.6Z", mess: "M-10.8 0L-13 -6L-9.6 -9L-8 -14L-3 -12.4L1 -15L4.4 -12L9.4 -12.6L10 -8L13 -5L10.8 0L8.6 -5L6 -3.6L3.6 -7L.6 -4L-2.6 -7.4L-5.6 -3.8L-8 -6Z", short: "M-10.8 -.6Q-12.4 -13.4 0 -13.6Q12.4 -13.4 10.8 -.6Q9.6 -5.6 6 -7Q0 -8.6 -6 -7Q-9.6 -5.6 -10.8 -.6Z", ring: "M-10.8 0Q-12.6 -5 -10 -8L-9 -3ZM10.8 0Q12.6 -5 10 -8L9 -3Z", tuft: "M-4 -10L-5 -16L-1.6 -13L0 -18L2 -13L5.6 -16L4 -10Q0 -8 -4 -10Z" };
+  // Лицо лежащего: центр в нуле, лоб к −y, подбородок к +y (к телу).
+  function faceZ(s, o) {
+    const sk = o.sk || "#c99a76", hd = o.hd || "hair", hc = o.hc || "#3a281b", b = s.b, ko = s.z > 1, dkk = tone(sk, -.5);
+    const mouth = (y = 7.8, w = 2.2) => (ko ? L(`M${-w} ${y + .6}Q0 ${y - .8} ${w} ${y + .6}`, tone(sk, -.62), 1.4) : E(0, y, w * .82, 1.1 + .55 * b, "!#5c231b", tone(sk, -.6), .8));
+    const beard = (col, l) => { P(l > 1 ? "M-9.8 2.4Q-11.4 13 -6 20Q-3 23 -1.4 28Q0 25 1.4 28Q3 23 6 20Q11.4 13 9.8 2.4Q7 6.4 3.6 5.6Q0 4.4 -3.6 5.6Q-7 6.4 -9.8 2.4Z" : "M-9.8 2.4Q-10.6 13 -3.4 16.6Q0 18.4 3.4 16.6Q10.6 13 9.8 2.4Q7 6.4 3.6 5.6Q0 4.4 -3.6 5.6Q-7 6.4 -9.8 2.4Z", col, O, 1.3); L(l > 1 ? "M-6 9Q-6.4 15 -3 19M6 9Q6.4 15 3 19M0 11.4L0 22" : "M-6 8.6Q-5.6 12 -3 14M6 8.6Q5.6 12 3 14M0 11L0 15", tone(col, -.42), 1.1, .7); };
+    const plain = (y = 0) => { lid(4.5, y + .4, 2.3, 1.6); L(`M-7.2 ${y - 3}Q-4.6 ${y - 4.8} -2.2 ${y - 3.4}M7.2 ${y - 3}Q4.6 ${y - 4.8} 2.2 ${y - 3.4}`, tone(o.beard || (hd === "hair" ? hc : sk), hd === "hair" ? -.1 : -.55), 1.5, .85); L(`M.6 ${y + .6}Q1.8 ${y + 4} -.8 ${y + 4.4}`, dkk, 1.2, .8); two(m => A(.28, () => E(m * 6, y + 4, 2.6, 1.8, "!#d8604a", 0))); };
+    if (hd === "hair" && hairZ[o.hs || "short"]) { P(hairZ[o.hs || "short"], tone(hc, -.12), O, 1.4); if (o.hs === "long") L("M-14 8Q-14 0 -12 -8M14 8Q14 0 12 -8M-7 -16L-5 -11M7 -16L5 -11", tone(hc, .3), 1.1, .5); }
+    if (o.knot) E(1, -16.4, 5, 4.6, hc, O, 1.3);
+    if (o.horns && hd !== "drag" && hd !== "lizard") { const [n, col = "#cdbf9c"] = it(o.horns); if (n === "antler") two(m => { LO(`M${m * 4} -8Q${m * 9} -17 ${m * 19} -20M${m * 8} -14L${m * 6} -23M${m * 13} -18L${m * 13} -27M${m * 17} -19.6L${m * 24} -26`, col, 2.6); }); else two(m => (n === "ram" ? LO(`M${m * 7} -9Q${m * 18} -15 ${m * 19} -4Q${m * 17} 4 ${m * 12} 0`, col, 4) : LO(`M${m * 6} -10Q${m * 10} -14 ${m * 8} -21`, col, 3.2))); }
+    if (o.ears === "gob") { const l = o.el || 30; two(m => { P(`M${m * 9} -4Q${r1(m * l * .62)} -8 ${m * l} ${r1(4 + b * .6)}Q${r1(m * l * .62)} 9 ${m * 9} 5Z`, sk); P(`M${m * 12} -1.6Q${r1(m * l * .6)} -4 ${r1(m * l * .84)} ${r1(3.6 + b * .6)}Q${r1(m * l * .58)} 5 ${m * 12} 3Z`, "!" + tone("#a8503f", -.05), 0); }); }
+    else if (o.ears === "elf") two(m => P(`M${m * 9} -3L${m * (o.el || 19)} -7L${m * 9.4} 4.6Z`, sk, O, 1.3)); else if (hd === "hair" || hd === "bald" || hd === "corpse") two(m => E(m * 10.8, 1.4, 2.4, 3.4, sk, O, 1.2));
+    if (hd === "hood") {
+      P(o.pk ? "M-13 11Q-17 -12 0 -21Q17 -12 13 11Q8 16 0 15Q-8 16 -13 11Z" : "M-13 11Q-17 -15 0 -17Q17 -15 13 11Q8 16 0 15Q-8 16 -13 11Z", hc); E(0, 0, 9.4, 11, "!#120d0a", O, 1); const f = o.face || "#120d0a";
+      if (o.face) { E(0, .6, 8, 9.6, f, 0); if (o.skz) skullZ(f, o, s, .8); else { lid(3.6, .4, 2, 1.5); L("M.4 1Q1.4 3.6 -.6 4", tone(f, -.5), 1.1, .8); (ko ? L("M-1.8 7.4Q0 6.4 1.8 7.4", tone(f, -.6), 1.2) : E(0, 7, 1.6, .9 + .45 * b, "!#5c231b", 0)); } } else lid(3.4, 0, 2, 1.5, o.eye || "#d8c090");
+      L("M-10 10Q-13 -8 -3 -14M10 10Q13 -8 3 -14", tone(hc, -.42), 1.2, .65); if (o.trim) L("M-9.4 2Q-10 -11 0 -11Q10 -11 9.4 2", o.trim, 1.6);
+    } else if (hd === "skull") skullZ(sk, o, s, 1);
+    else if (hd === "helm") {
+      if (o.open) { E(0, 1, 9.8, 11, sk); if (o.sk && o.ears !== "gob") plain(1.4); else { lid(4.4, 1.6, 2.5, 1.7); P("M-2.4 1.6Q-4.4 8 0 9Q4.4 8 2.4 1.6Z", sk, O, 1.1); } mouth(o.ears === "gob" ? 10 : 9); if (o.beard) { beard(o.beard, o.bl); mouth(8.4, 1.8); } P("M-12.4 3Q-14 -15.6 0 -16.4Q14 -15.6 12.4 3L9 1.6Q8.6 -4.6 0 -5Q-8.6 -4.6 -9 1.6Z", hc, O, 1.6); L("M0 -16L0 -5.4", tone(hc, .45), 2, .7); L("M-9.6 -1Q-8 -7 0 -7.4Q8 -7 9.6 -1", tone(hc, -.42), 1.2, .7); if (o.trim) L("M-9.4 0Q-8.6 -5.6 0 -6Q8.6 -5.6 9.4 0", o.trim, 1.8); }
+      else { E(0, 0, 11.4, 13, hc); L("M-7 0L-1.6 1.4M7 0L1.6 1.4", "#0c0a0a", 2.6); L("M0 -12L0 11", tone(hc, .45), 1.8, .7); for (const y of [5, 8]) L(`M-5 ${y}L-2 ${y}M2 ${y}L5 ${y}`, "#0c0a0a", 1.2); }
+      if (o.plume) P("M-3 -14Q-6 -24 -12 -26Q-2 -30 3 -14Z", o.plume, O, 1.3);
+    } else if (hd === "hat") { E(0, .6, 9.6, 11, sk, O, 1.3); two(m => E(m * 9.4, 3, 2.3, 3.2, sk, O, 1.1)); lid(4, 2.6, 2.2, 1.6); L("M.4 3Q1.6 5.6 -.8 6", dkk, 1.1, .8); mouth(9); G(0, -10 + b * .3, 7, () => { P(rag(0, 0, 16.4, 11.6, 11, .07, 5), hc); E(0, -1.6, 9, 7.2, tone(hc, .08), O, 1.3); L("M-8.6 0Q0 4.6 8.6 0", o.trim || tone(hc, -.5), 2.2); L("M-4 -6Q0 -8.2 4 -6", tone(hc, .4), 1.4, .6); });          // шляпа съехала на лоб
+    } else if (hd === "beast" || hd === "drag" || hd === "lizard") {
+      const w = (o.hw || 9.6) + .8, drag = hd !== "beast", f = sk, d = hc && hd === "beast" ? hc : tone(f, -.3), inn = "!" + (o.ei || "#a5674f"), l = o.hl || (drag ? 13 : 12), ear = drag ? "" : o.ear == null ? "tri" : o.ear;
+      if (o.mane) P(rag(0, 0, w + 6, w + 6.4, 17, .24, 8), o.mane); if (drag) two(m => { if (o.horns) LO(`M${m * 7} -7.6Q${m * 14} -13 ${m * 17.6} -4.6`, it(o.horns)[1] || o.hn || "#d9caa2", 3.4); else LO(`M${m * 5} -8Q${m * 13} -13 ${m * 11} -22`, o.hn || "#d9caa2", 3.6); P(`M${m * 7} -1L${m * 15} -5L${m * 9} 5Z`, tone(f, -.25), O, 1.1); });
+      if (ear === "side") two(m => { G(m * w * .8, -w * .42, m * 66, () => { E(0, -7, 4, 8.4, d, O, 1.3); E(0, -7, 1.9, 5.4, inn, 0); }); }); else if (ear === "long") two(m => { P(`M${m * 3} -7Q${m * 5} -24 ${m * 11} -25Q${m * 14} -14 ${m * 9} -4Z`, d, O, 1.4); P(`M${m * 5.6} -9Q${m * 7.4} -20 ${m * 10} -21Q${m * 11.4} -14 ${m * 8.4} -7Z`, inn, 0); }); else if (ear === "round" || ear === "big") two(m => { const r = ear === "big" ? w * .62 : w * .4; E(m * w * .86, -w * .72, r, r, d, O, 1.3); E(m * w * .86, -w * .72, r * .58, r * .58, inn, 0); }); else if (ear) two(m => { P(`M${r1(m * w * .3)} ${r1(-w * .82)}L${r1(m * w * 1.02)} ${r1(-w * 1.62)}L${r1(m * w * 1.02)} ${r1(-w * .2)}Z`, d, O, 1.4); P(`M${r1(m * w * .5)} ${r1(-w * .82)}L${r1(m * w * .9)} ${r1(-w * 1.28)}L${r1(m * w * .9)} ${r1(-w * .46)}Z`, inn, 0); });
+      if (o.beard) P("M-6 8Q-6 20 0 27Q6 20 6 8Z", o.beard, O, 1.3);
+      P(drag ? `M${-w} -2Q${-w} ${-w} 0 ${-w - 1}Q${w} ${-w} ${w} -2Q${w * .9} 7 ${w * .5} 11Q0 15 ${-w * .5} 11Q${-w * .9} 7 ${-w} -2Z` : rag(0, 0, w, w * 1.04, 15, o.hj == null ? .1 : Math.min(.1, o.hj), 6), f); if (!drag) L(`M0 ${r1(-w * .8)}L0 -2`, tone(f, -.45), 1.5, .45); else L("M0 -8L0 2M-4 -7l1.6 4M4 -7l-1.6 4", tone(f, -.45), 1.3, .55);
+      if (drag) {
+        P(`M-3.6 -5Q0 -8 3.6 -5L${r1(w * .62)} 5Q${r1(w * .6)} 13 0 14.6Q${r1(-w * .6)} 13 ${r1(-w * .62)} 5Z`, tone(f, .1), O, 1.2); L("M-2 -3.4L-3.2 3M2 -3.4L3.2 3", tone(f, -.42), 1.2, .6); two(m => { L(`M${m * 2.2} 6.4L${m * 4} 5.2`, "#160c0a", 1.7); P(`M${m * 4.8} 10.2L${m * 3.2} 10.8L${m * 3.7} 13.6Z`, "#f4ead2", O, .6); L(`M${r1(m * w * .94)} -7.6Q${r1(m * w * .62)} -7.4 ${r1(m * w * .3)} -4`, tone(f, -.5), 2.2, .9); }); L(`M${r1(-w * .56)} 8.6Q0 12.4 ${r1(w * .56)} 8.6`, "#1a0f0c", 1.4);
+      } else {
+        const mw = w * (l > 9 ? .56 : .6), my = w * .46; if (o.wh) two(m => { for (const q of [-2.4, 0, 2.4]) L(`M${r1(m * mw * .7)} ${r1(my)}L${r1(m * (mw + 9))} ${r1(my + q * 1.4)}`, "#e6dccb", .9, .8); });
+        P(`M${r1(-mw)} ${r1(my)}Q${r1(-mw * .9)} ${r1(my - 6)} 0 ${r1(my - 6.6)}Q${r1(mw * .9)} ${r1(my - 6)} ${r1(mw)} ${r1(my)}Q${r1(mw * .8)} ${r1(my + 6)} 0 ${r1(my + 6.4)}Q${r1(-mw * .8)} ${r1(my + 6)} ${r1(-mw)} ${r1(my)}Z`, o.mz || tone(f, .22), O, 1.1);
+        E(0, my - 3.8, 2.6, 1.8, "!" + (o.nose || "#15100d"), 0); L(`M0 ${r1(my - 2)}L0 ${r1(my + .4)}M-3.4 ${r1(my + 2.4)}Q-1.6 ${r1(my + 2.6)} 0 ${r1(my + .4)}Q1.6 ${r1(my + 2.6)} 3.4 ${r1(my + 2.4)}`, "#20120c", 1.2); if (!ko && b > -.4) E(0, my + 3.2, 1.7, .8 + .4 * b, "!#7c2a22", 0);
+      }
+      lid(w * .5, drag ? -1.6 : -w * .22, 2.7, 1.9, lidC(f));
+    } else {
+      const g = hd === "gob"; E(0, 0, g ? 12 : 10.8, g ? 12 : 12, sk);
+      if (g) { lid(5, -.6, 2.9, 1.9); L("M-8.4 -4.4L-2.6 -3M8.4 -4.4L2.6 -3", dkk, 1.6, .85); P("M-2.4 -1.6Q-5 6 0 7.4Q5 6 2.4 -1.6Z", sk, O, 1.2); E(0, 9 + b * .2, 3.8, ko ? .9 : 1.7 + .7 * b, "!#4a1a15", tone(sk, -.6), .9); L("M-2.4 8.6L-2 10.4M2.4 8.6L2 10.4", "#fff2d0", 1.4); }
+      else { plain(); if (hd === "corpse") L("M4 -8L7 -4L5 0M-8 5l3 2", tone(sk, -.6), 1.2, .8); mouth(); if (o.beard) { beard(o.beard, o.bl); mouth(8.2, 1.8); } if (o.fang) two(m => P(`M${m * 1.4} 7.4L${m * 3.4} 7.2L${m * 2.6} 3.6Z`, "#efe3c4", O, .7)); }
+      if (o.tat) L("M-7 -8Q0 -12 7 -8M0 -12L0 -5M-8 3l3 2M8 3l-3 2", o.tat, 1.5, .85);
+      if (hd === "bald") L("M-6 -7Q-3 -10.6 1 -10.6", tone(sk, .6), 1.8, .6); else { const q = fringe[o.hs || (g ? "tuft" : hd === "corpse" ? "ring" : "short")] || fringe.short; if (hd !== "corpse" || o.hc) P(q, hc, O, 1.3); if (o.hs === "long" || !o.hs || o.hs === "short") if (!g) L("M-6 -12Q-9 -8 -9.4 -4M3 -12.6Q8 -9 9.4 -4M-2 -13L-3 -9", tone(hc, .35), 1, .5); }
+      if (o.braid) { LO("M9 7Q15 15 11 26", hc, 4.6); L("M10.6 13l4.4 -.6M11.2 18l4 1", tone(hc, -.4), 1.1); }
+    }
+    if (o.band) { L("M-10.8 -5Q0 -9.6 10.8 -5", O, 4.4); L("M-10.8 -5Q0 -9.6 10.8 -5", o.band, 2.6); }
+    if (o.gog) { L("M-11 -6Q0 -10.6 11 -6", "#3a2a1c", 3.4); two(m => { E(m * 4.4, -9, 3.7, 3.5, "#8a6a3a", O, 1.1); E(m * 4.4, -9.2, 2, 1.9, "!" + tone(o.gog, -.3), 0); }); }
+    if (o.halo) { A(ko ? .35 : .7, () => { c.beginPath(); c.arc(0, -1, 19, 0, TAU); c.strokeStyle = rgba(o.halo, .85); c.lineWidth = 1.6; c.stroke(); for (let i = 0; i < 12; i++) G(0, -1, i * 30, () => L("M0 -20.6L0 -24", o.halo, 1.5, .8)); }); }
+    if (o.face2) G(0, o.face2.ear ? -3 : -3, o.face2.ear ? 180 : 0, () => o.face2(s));
+  }
+  function skullZ(sk, o, s, k = 1) { G(0, 0, 0, () => { P("M-6 6L-5 12.6Q0 15 5 12.6L6 6Z", tone(sk, -.08), O, 1.2); P("M-10.6 -2Q-11 -13.6 0 -13.8Q11 -13.6 10.6 -2Q10.4 3 6.6 4.6L6 8.6L-6 8.6L-6.6 4.6Q-10.4 3 -10.6 -2Z", sk); two(m => { E(m * 4.5, -.6, 3.2, 3.4, "!#0d1016", O, .8); if (s.z < 2) glow(m * 4.5, -.4, 3.6, o.eye || "#5fc4ff", .22 + .14 * s.b); }); P("M0 2.4L-1.6 5.4L1.6 5.4Z", "!#1a130d", 0); L("M-4 8.6L-4 11M-1.4 8.8L-1.4 11.8M1.4 8.8L1.4 11.8M4 8.6L4 11M-5.6 8.6L5.6 8.6", tone(sk, -.65), 1, .9); L("M3 -13L1 -9L4.6 -6", tone(sk, -.55), 1.2, .8); L("M-7 -6Q-5 -10.6 0 -11", "#ffffff", 1.6, .5); }, k); }
+  // Щит плашмя, лук на земле.
+  const shieldZ = v => { const [n, col = "#7a5233", rim = "#9a948a", em] = it(v); if (n === "tower") { P("M-10.6 -16Q0 -18.6 10.6 -16L10.6 15Q0 18 -10.6 15Z", col, O, 1.7); L("M-9 -14.4Q0 -17 9 -14.4L9 13.6Q0 16.4 -9 13.6Z", rim, 1.8); L("M0 -14L0 14M-9 0L9 0", tone(col, -.4), 1.4, .7); E(0, 0, 3.6, 3.6, em || rim, O, 1.2); } else if (n === "kite") { P("M-11 -11Q0 -16 11 -11Q12 5 0 17Q-12 5 -11 -11Z", col, O, 1.7); L("M-9.6 -9.8Q0 -14 9.6 -9.8Q10.4 4.4 0 14.8Q-10.4 4.4 -9.6 -9.8Z", rim, 1.8); L("M0 -12L0 13", tone(col, -.42), 1.3, .7); E(0, -1.6, 3.8, 3.8, em || rim, O, 1.2); } else { const r = n === "buckler" ? 9.4 : 12.6; E(0, 0, r, r, col, O, 1.7); c.beginPath(); c.arc(0, 0, r - 1.6, 0, TAU); c.strokeStyle = rim; c.lineWidth = 2; c.stroke(); L(`M${-r * .3} ${r1(-r * .75)}L${-r * .3} ${r1(r * .75)}M${r * .3} ${r1(-r * .75)}L${r * .3} ${r1(r * .75)}`, tone(col, -.42), 1.1, .6); E(0, 0, r * .3, r * .3, rim, O, 1.2); } };
+  const bowZ = v => { const [col = "#7a4a28", hot, big] = it(v === true ? [] : v), h = big ? 31 : 25; line([[0, -h], [-1.4, 0], [0, h]], "#e9dfc4", 1, .85); LO(`M0 ${-h}Q13 ${r1(-h * .5)} 9 0Q13 ${r1(h * .5)} 0 ${h}`, col, 3.2); if (hot) glow(9, 0, 9, hot, .5); };
+  const pantsOf = o => o.pant || (o.lo ? tone(o.lo, -.12) : tone(o.bt === "bare" ? "#5a4632" : o.bd || "#5d3a22", -.34));
+  function lieHum(s, o) {
+    const ko = s.z > 1, b = s.b, wd = o.wd || 18, W1 = wd * .84, sk = o.sk || "#c99a76", bt = o.bt || "rag", bd = o.bd || "#5d3a22", aw = (o.aw || 5.2) + .4, bony = !!o.skz || o.hd === "skull", ac = o.ac || sk, ft = bony ? "#cdbb92" : o.ft || (bt === "bare" ? sk : "#3a2618"), zp = ko ? "out" : o.zp || "belly", pants = bony ? tone(sk, -.06) : pantsOf(o), robe = bt === "robe";
+    G(0, 0, 0, () => {
+      G(0, 2, 0, () => sh(wd + 15, 58, 2)); G(0, -30, 0, () => sh(22, 19, 0));
+      if (o.cape) { const w = W1 + 3; P(`M${-W1 * .7} -23Q${-w - 5} -6 ${-w - 6} 16L${-w - 9} 31L${-w * .74} 28L${-w * .42} 37L-2 31L${w * .36} 38L${w * .7} 29L${w + 8} 33L${w + 6} 15Q${w + 5} -7 ${W1 * .7} -23Z`, o.cape, O, 1.5); L(`M${-w - 1} 2Q${-w - 2} 16 ${-w * .8} 25M${w + 1} 2Q${w + 2} 16 ${w * .8} 26M0 14L-1 29`, tone(o.cape, -.5), 1.4, .6); }
+      if (o.wing) G(0, -10, 0, () => wings(Z0, o.wing), 1, .92);
+      // снаряжение лежит рядом: оружие справа, щит слева
+      if (o.R && it(o.R)[0] !== "bow") { const n = it(o.R)[0], t = W[n].t, g = t === "big" || t === "pole" ? .9 : .86, x = W1 + (zp === "head" ? 21 : 18); A(1, () => G(x, t === "pole" ? 16 : t === "big" ? 24 : 17, o.zr == null ? (t === "pole" ? 3 : 9) : o.zr, () => item(o.R, Z0), g)); }
+      if (o.bow) { if (o.back) G(-(W1 + 24), 0, 8, () => o.back(Z0)); G(W1 + 14, 6, 6, () => bowZ(o.bow), .94); }
+      if (o.S) G(-(W1 + 13), 13, -14, () => shieldZ(o.S), .96); else if (o.Lh) G(-(W1 + 15), 15, -10, () => item(o.Lh, Z0), .84);
+      // ноги: одна чуть согнута в колене
+      const leg = (m, kx, fx, fy) => { const hip = [m * W1 * .42, 13], kn = [m * kx, 28], an = [m * fx, fy]; if (bony) { limb([hip, kn], 3.6, sk); limb([kn, an], 3.2, sk); E(kn[0], kn[1], 3, 3, sk, O, 1.1); claws(an[0], an[1], Math.PI / 2 - m * .35, 3, 8, sk, 1.8); } else { limb([hip, kn, an], bt === "bare" && !o.lo ? 7.4 : 8.6, bt === "bare" && o.bareleg ? sk : pants); G(an[0] + m * 1.4, an[1] + 3.6, m * -16, () => { E(0, 0, 5, 7, ft, O, 1.5); L("M-3.4 2.6Q0 5.4 3.4 2.6", tone(ft, .4), 1.2, .6); if (o.cw && ft === sk) claws(0, 2, Math.PI / 2, 3, 8, o.cw, 1.6); }); } };
+      if (bt === "wisp") { if (o.under) o.under(s); } else if (!robe) { leg(-1, W1 * .5, W1 * .52, 43); leg(1, W1 * (ko ? .56 : .86), W1 * (ko ? .66 : .5), ko ? 43 : 41); } else { two(m => E(m * 6, 47, 4.6, 6, ft, O, 1.4)); }
+      // руки: позы — belly (ладонь на животе), both (обе), head (рука под головой), cross (накрест), side (вдоль тела), out (раскинуты)
+      const sx = W1 * .9, sy = -14, up = 1 + b * .02, P0 = { belly: [[[-(W1 + 7), 0], [-4, 3], 1], [[W1 + 8, -3], [W1 + 7, 13], 0]], both: [[[-(W1 + 7), 1], [-4, 5], 1], [[W1 + 7, 0], [5, 0], 1]], head: [[[-(W1 + 7), 0], [-3, 3], 1], [[W1 + 9, -30], [7, -38], 0]], cross: [[[-(W1 + 4), 1], [W1 * .5, -9], 1], [[W1 + 4, 1], [-W1 * .5, -7], 1]], side: [[[-(W1 + 6), 0], [-(W1 + 3), 16], 0], [[W1 + 6, 0], [W1 + 3, 16], 0]], out: [[[-(W1 + 11), -9], [-(W1 + 17), 6], 0], [[W1 + 10, -4], [W1 + 14, 11], 0]] }[zp];
+      const arm = (m, [e, h]) => { const p = [[m * sx, sy], e, h]; limb(p, bony ? 3.6 : aw, bony ? sk : ac); if (bony) E(e[0], e[1], 2.8, 2.8, sk, O, 1.1); else if (o.sl) { const q = u => [mix(m * sx, e[0], u), mix(sy, e[1], u)]; line([q(.05), q(.96)], O, aw + 4); line([q(.05), q(.96)], o.sl, aw + 1.4); line([q(.2), q(.8)], tone(o.sl, .35), 1.3, .5); } if (o.cw) { const a = Math.atan2(h[1] - e[1], h[0] - e[0]); claws(h[0], h[1], a, o.cn || 3, Math.min(8, o.cz || 7), o.cw, o.cwd || 1.6); } E(h[0], h[1], aw * (bony ? .62 : .82), aw * (bony ? .6 : .78), o.gl2 || sk, O, 1.4); if (!bony) L(`M${r1(h[0] - 1.6)} ${r1(h[1] - .6)}l.6 2.6M${r1(h[0] + 1)} ${r1(h[1] - .8)}l.4 2.6`, tone(o.gl2 || sk, -.45), .9, .7); };
+      if (!P0[0][2]) arm(-1, P0[0]); if (!P0[1][2]) arm(1, P0[1]);
+      if (!bony || bt !== "bone") P(`M-4.6 -26L-5 -18L5 -18L4.6 -26Z`, tone(bony ? sk : sk, -.14), O, 1.1);
+      G(0, -4, 0, () => G(0, 4, 0, () => chestZ(s, o, bt, bd, W1, sk, bony)), up, 1 + b * .012);
+      if (o.onz) o.onz(s, W1);
+      if (o.pad) { const [pc, kind] = it(o.pad); two(m => { const x = m * W1 * .92, y = -15; if (kind === "spike") for (const a of [-40, 0, 40]) G(x, y, m * (a + 50), () => P("M-2.2 -5L0 -12.6L2.2 -5Z", o.spk || "#cbbf9f", O, 1)); if (kind === "fur") P(rag(x, y, 9, 8, 13, .26, 7 + m), pc); else if (kind === "rag") P(rag(x, y, 8, 7.4, 8, .22, 7 + m), pc); else { E(x, y, 7.6, 7, pc, O, 1.5); L(`M${r1(x - 5)} ${y + 2.4}Q${r1(x)} ${y + 6} ${r1(x + 5)} ${y + 2.4}`, tone(pc, -.45), 1.2, .8); } if (kind === "riv") rivets([[x - 3.4, y - 2], [x + 3.4, y - 2], [x, y + 3]], tone(pc, .55)); }); }
+      if (P0[0][2]) arm(-1, P0[0]); if (P0[1][2]) arm(1, P0[1]);
+      G(0, -36 + (ko ? 0 : b * .3), ko ? 13 : zp === "head" ? 9 : -5, () => faceZ(s, o), o.hz || 1);
+    }, (o.z || 1) * .97);
+  }
+  // Грудь и живот спереди: x ±w у плеч, y от −22 (плечи) до 18 (подол).
+  function chestZ(s, o, bt, bd, w, sk, bony) {
+    const body = (k = 1) => `M${r1(-w * .5)} -22Q${r1(-w * 1.02)} -21 ${r1(-w * 1.02)} -13L${r1(-w * .8 * k)} 3Q${r1(-w * .78 * k)} 10 ${r1(-w * .84 * k)} 16`, right = (k = 1) => `L${r1(w * .84 * k)} 16Q${r1(w * .78 * k)} 10 ${r1(w * .8 * k)} 3L${r1(w * 1.02)} -13Q${r1(w * 1.02)} -21 ${r1(w * .5)} -22Q0 -18 ${r1(-w * .5)} -22Z`;
+    const hem = `L${r1(-w * .5)} 21L${r1(-w * .22)} 17.6L${r1(w * .06)} 22L${r1(w * .34)} 18L${r1(w * .62)} 21.4`, belt = (y = 6.6, col = "#3a2618", bk = 1) => { L(`M${r1(-w * .8)} ${y}Q0 ${y + 2.6} ${r1(w * .8)} ${y}`, O, 5.4); L(`M${r1(-w * .78)} ${y}Q0 ${y + 2.6} ${r1(w * .78)} ${y}`, col, 3.2); if (bk) { E(0, y + 1.4, 2.9, 2.7, GOLD, O, 1); E(0, y + 1.4, 1.1, 1, "!#2a1a0e", 0); } };
+    if (bt === "bone" || (bony && bt === "bone")) {
+      P(rag(0, 10, w * .62, 8, 9, .3, 5), bd); LO("M0 -21L0 12", sk, 3.4); for (const [y, q] of [[-16, .92], [-10.6, .98], [-5.4, .9], [-.4, .7]]) { const d = `M0 ${y}Q${r1(-w * q * .7)} ${y - 4} ${r1(-w * q)} ${y + 4.4}M0 ${y}Q${r1(w * q * .7)} ${y - 4} ${r1(w * q)} ${y + 4.4}`; L(d, O, 4.6); L(d, sk, 2.6); } L(`M${r1(-w * .86)} -19Q0 -15 ${r1(w * .86)} -19`, O, 5); L(`M${r1(-w * .86)} -19Q0 -15 ${r1(w * .86)} -19`, sk, 2.8); P(`M-9 9Q0 5 9 9Q8 15 3 16L0 13L-3 16Q-8 15 -9 9Z`, sk, O, 1.3); return;
+    }
+    if (bt === "bare") {
+      P(body(.94) + right(.94), bd); L(`M0 -15L0 5M${r1(-w * .7)} -10Q${r1(-w * .36)} -5 -1 -8.4M${r1(w * .7)} -10Q${r1(w * .36)} -5 1 -8.4`, tone(bd, -.45), 1.6, .65); L(`M-5 -2.6L-1 -2.2M5 -2.6L1 -2.2M-5 2L-1 2.4M5 2L1 2.4`, tone(bd, -.45), 1.3, .5); E(0, 5.2, .9, 1.1, "!" + tone(bd, -.5), 0); if (o.rib) for (const y of [-6, -2, 2]) L(`M${r1(-w * .76)} ${y}Q${r1(-w * .4)} ${y - 2} -3 ${y + 1.6}M${r1(w * .76)} ${y}Q${r1(w * .4)} ${y - 2} 3 ${y + 1.6}`, tone(bd, -.5), 1.5, .7);
+      const lo = o.lo || "#5a4028"; P(`M${r1(-w * .8)} 9Q0 12.6 ${r1(w * .8)} 9L${r1(w * .86)} 18L${r1(w * .5)} 22L${r1(w * .24)} 18.6L0 23L${r1(-w * .26)} 18.6L${r1(-w * .52)} 22L${r1(-w * .86)} 18Z`, lo); belt(9.4, "#33221a"); return;
+    }
+    if (bt === "wisp") { A(.88, () => { P(`${body()}L${r1(-w * .74)} 29L${r1(-w * .94)} 41L${r1(-w * .36)} 36L${r1(-w * .1)} ${r1(51 + s.b)}L${r1(w * .22)} 37L${r1(w * .56)} 47L${r1(w * .7)} 31${right()}`, bd); L(`M${r1(-w * .4)} 6Q${r1(-w * .5)} 20 ${r1(-w * .4)} 32M${r1(w * .36)} 6Q${r1(w * .5)} 20 ${r1(w * .4)} 38M0 0L0 40`, tone(bd, .4), 1.4, .6); P("M-5.6 -21.4L0 -12L5.6 -21.4Q0 -18 -5.6 -21.4Z", sk, O, 1); }); return; }
+    if (bt === "robe") { P(`${body()}L${r1(-w * .96)} 41L${r1(-w * .5)} 45L0 42L${r1(w * .5)} 45L${r1(w * .96)} 41${right()}`, bd); L(`M${r1(-w * .4)} 10L${r1(-w * .5)} 40M${r1(w * .4)} 10L${r1(w * .5)} 40M0 12L0 40`, tone(bd, -.5), 1.4, .6); if (o.trim2) L("M0 -18L0 41", o.trim2, 3); belt(6.6, "#6a4a2c", 0); return; }
+    if (bt === "fur") { P(rag(0, -1, w + 1, 21, 21, .1, 5), bd); P(`M-5 -20L0 -4L5 -20Z`, sk, O, 1.2); L("M-9 -14l-1 5M9 -14l1 5M-6 -4l-2 5M6 -4l2 5M-10 1l-1 5M10 1l1 5M-4 11l-1 5M4 11l1 5", tone(bd, .45), 1.4, .55); belt(5.6); return; }
+    P(body() + (bt === "plate" ? "" : hem) + right(), bd);
+    if (bt === "mail") { for (let i = 0; i < 9; i++) L(`M${r1(-w * (i < 2 ? .94 : .8))} ${-17 + i * 4}Q0 ${-13.4 + i * 4} ${r1(w * (i < 2 ? .94 : .8))} ${-17 + i * 4}`, i % 2 ? tone(bd, -.45) : tone(bd, .32), 1.1, .6); P("M-5.4 -21.4Q0 -13 5.4 -21.4Q0 -18.6 -5.4 -21.4Z", bony ? "#3a2c20" : sk, O, 1); belt(5); }
+    else if (bt === "plate") { L(`M0 -18L0 5`, tone(bd, .4), 1.6, .55); L(`M${r1(-w * .8)} -9Q${r1(-w * .4)} -3 0 -6Q${r1(w * .4)} -3 ${r1(w * .8)} -9M${r1(-w * .76)} 3Q0 7 ${r1(w * .76)} 3`, tone(bd, -.45), 1.5, .75); rivets([[-w * .74, -14], [w * .74, -14], [-w * .6, 0], [w * .6, 0]], tone(bd, .55)); belt(7.4); two(m => P(`M${r1(m * w * .12)} 11L${r1(m * w * .84)} 11L${r1(m * w * .72)} 22L${r1(m * w * .2)} 20Z`, tone(bd, -.14), O, 1.2)); }
+    else { P("M-5.6 -21.4L0 -11L5.6 -21.4Q0 -18 -5.6 -21.4Z", sk, O, 1.1); L(`M${r1(-w * .72)} -12Q${r1(-w * .5)} -4 ${r1(-w * .62)} 3M${r1(w * .72)} -12Q${r1(w * .5)} -4 ${r1(w * .62)} 3M-3 -7Q-5 0 -3 5M${r1(w * .3)} 11L${r1(w * .36)} 17M${r1(-w * .36)} 11L${r1(-w * .4)} 17`, tone(bd, -.5), 1.3, .6); L(`M${r1(-w * .84)} -17Q${r1(-w * .6)} -20.4 ${r1(-w * .4)} -20`, tone(bd, .4), 1.4, .6); belt(o.belt ? 7 : 6.6, o.belt || o.strap || "#3a2618"); }
+    if (o.strap) { L(`M${r1(-w * .66)} -19L${r1(w * .66)} 5`, O, 4.2); L(`M${r1(-w * .66)} -19L${r1(w * .66)} 5`, o.strap, 2.5); }
+  }
+  // Зверь клубком: спина дугой, морда у бока, хвост накрывает нос.
+  function lieQuad(s, o) {
+    const f = o.fur || "#6f655b", d = o.dk || tone(f, -.35), j = o.j == null ? .15 : o.j, R = o.zR || (o.wd || 14) + (o.len || 18) * .72, b = s.b, h = { sk: f, hc: d, ...o.h, hj: Math.min(.12, (o.h && o.h.hj) == null ? .12 : o.h.hj) }, lg = o.leg || f, pw = o.pw || 4.4;
+    const [tn, tc, tl = 26, tw] = it(o.tail || ["bush", d]);
+    G(0, 0, 0, () => {
+      sh(R + 7, R + 5, 3);
+      G(0, 0, 0, () => {
+        P(rag(0, -3, R, R * .9, 21, j, 19), f); P(rag(R * .04, -R * .5, R * .66, R * .24, 17, .26, 4), d, 0);          // спина и тёмный хребет дугой
+        L(`M${r1(-R * .78)} ${r1(-R * .1)}Q${r1(-R * .5)} ${r1(-R * .72)} ${r1(R * .16)} ${r1(-R * .7)}Q${r1(R * .8)} ${r1(-R * .56)} ${r1(R * .8)} ${r1(R * .08)}`, tone(f, .45), 1.7, .45);
+        L(`M${r1(R * .22)} ${r1(R * .24)}Q${r1(-R * .1)} ${r1(-R * .22)} ${r1(-R * .5)} ${r1(R * .02)}`, tone(f, -.62), 2, .7); G(0, 0, 0, () => L(`M4 -9l3 5M11 -3l2 5M-2 -8l-2 5M-13 -9l-2 5`, tone(f, .5), 1.4, .5), R / 26);
+      }, 1 + b * .026, 1 + b * .034);
+      E(R * .54, R * .2, R * .4, R * .37, f, O, 1.5); L(`M${r1(R * .26)} ${r1(R * .06)}Q${r1(R * .5)} ${r1(-R * .2)} ${r1(R * .84)} ${r1(R * .04)}`, tone(f, .4), 1.4, .45);          // бедро
+      G(R * .3, R * .62, 84, () => { E(0, 0, pw * .9, pw * 1.7, lg, O, 1.4); if (!o.hoof) claws(0, -pw * 1.2, -Math.PI / 2, 3, 6.6, o.cw || "#e7dcc4", 1.4); });
+      const face = () => G(-R * .34, R * .34, -24, () => { faceZ(s, { hd: "beast", ...h, face2: null, ear: h.ear || "tri" }); if (o.zf) o.zf(s); }, (o.zh || .94) * R / 24);
+      // хвост: от крупа вокруг и на нос
+      const T0 = [R * .9, R * .16], T1 = [R * 1.2, R * .98], T2 = [R * .42, R * 1.34], T3 = [-R * .5, R * 1.02 + b * .8], bz = u => { const v = 1 - u; return [0, 1].map(i => v * v * v * T0[i] + 3 * v * v * u * T1[i] + 3 * v * u * u * T2[i] + u * u * u * T3[i]); }, n = 16;
+      if (tn === "stub") E(R * .92, R * .26, 4.6, 4.4, tc || d, O, 1.4);
+      else if (tn === "bush" || tn === "hair" || tn === "fire") { const wz = u => (o.zw || 6.6) * (.55 + 1.1 * sin(Math.min(1, u * 1.08 + .1) * 2.7)); for (let q = 0; q < 2; q++) for (let i = 0; i <= n; i++) { const u = i / n, p = bz(u), r = max(1.6, wz(u)); if (q) E(p[0], p[1], r, r, "!" + (u > .72 && o.zc ? o.zc : tone(tc || d, u < .5 ? 0 : .04)), 0); else E(p[0], p[1], r + 1.5, r + 1.5, "!" + O, 0); } const pt = []; for (let i = 2; i <= 13; i++) pt.push(bz(i / n)); line(pt.map(p => [p[0] - .8, p[1] - 2]), tone(tc || d, .42), 1.8, .45); }
+      else cord([T0, [R * 1.12, R * .62], [R * .74, R * 1.06], [R * .1, R * 1.08], [-R * .7, R * 1.12]], tc || d, tw || 2.4);
+      face();
+      if (o.zon) o.zon(s, R);
+    }, o.z || 1);
+  }
+  // Крупный зверь развалился на спине: брюхо вверх, передние лапы на груди, видны подушечки задних.
+  function flatQuad(s, o) {
+    const f = o.fur, wd = o.wd, L0 = o.len, b = s.b, pw = o.pw || 6, h = { sk: f, hc: o.dk, ...o.h }, lg = o.leg || f, pad = tone(f, .34);
+    G(0, 1, 0, () => {
+      sh(wd + 15, L0 + 22, 3); two(m => { E(m * (wd - 3), L0 + 1, 11.6, 13, lg, O, 1.7); G(m * (wd + 3), L0 + 14, m * 22, () => { claws(0, 7, Math.PI / 2, 4, 9, o.cw || "#e7dcc4", 2); E(0, 0, 8.4, 10.4, lg, O, 1.7); E(0, -1.6, 4.6, 4.2, "!" + pad, 0); for (const [x, y] of [[-4.6, 4], [-1.6, 6.2], [1.6, 6.2], [4.6, 4]]) E(x, y, 1.6, 1.9, "!" + pad, 0); }); });
+      G(0, 0, 0, () => { P(rag(0, 6, wd + 2, L0 + 10, 21, .1, 19), f, O, 1.9); P(rag(0, 9, wd * .66, L0 * .82, 15, .12, 9), tone(f, .17), 0); L(`M-6 12l-2 5M6 13l2 5M-1 18l0 5M-9 4l-2 5M9 4l2 5`, tone(f, .42), 1.5, .5); }, 1 + b * .03, 1 + b * .016);
+      G(0, -26 + b * .4, 8, () => faceZ(s, { hd: "beast", ...h, face2: null }), 1.3);
+      two(m => { limb([[m * (wd - 1), -11], [m * (wd + 5), 1], [m * 9, 1 + b * .4]], pw * 1.75, lg); G(m * 7, 1.6 + b * .4, m * -100, () => { claws(0, -5, -Math.PI / 2, 4, 6.6, o.cw || "#e7dcc4", 1.8); E(0, 0, pw * .95, pw * 1.15, lg, O, 1.6); }); });
+    }, o.z || 1);
+  }
+  // Летучка завернулась в крылья.
+  function lieBat(s, o) {
+    const [, wc] = it(o.wing || ["bat", o.col]), h = { sk: o.col, hc: o.dk, ...o.h }, b = s.b, dk = tone(wc, -.5);
+    G(0, 0, 0, () => { sh(27, 30, 4); two(m => { L(`M${m * 3} 24L${m * 5} 32`, O, 4); L(`M${m * 3} 24L${m * 5} 32`, "#8a6a4c", 2); }); P(rag(0, 2, 13, 22, 17, .14, 9), o.col);
+      const fold = (m, y) => { P(`M${m * -5} ${-13 + y}Q${m * 13} -25 ${m * 23} -9L${m * 25} -15Q${m * 27} 8 ${m * 15} 21Q${m * 5} 31 ${m * -3} 29Q${m * -13} 24 ${m * -11} 8Q${m * -10} -4 ${m * -5} ${-13 + y}Z`, wc, O, 1.7); LO(`M${m * 25} -15L${m * 21} -9Q${m * 22} 10 ${m * -3} 28`, tone(wc, -.2), 2, 0); L(`M${m * 21} -9Q${m * 10} 4 ${m * -8} 20M${m * 21} -9Q${m * 6} -8 ${m * -10} 6`, dk, 1.5, .75); };
+      G(0, 2, 0, () => { fold(-1, 0); fold(1, 1); }, 1 + b * .03, 1 + b * .02); G(0, -20, 0, () => (HD[h.hd] || HD.beast)({ ...s, k: 0, kk: 0 }, { ...h, face2: null }), 1.06);
+    }, o.z || 1);
+  }
+  // Голем сложился в груду: кулаки и ступни подобраны, трещины едва тлеют.
+  function lieGol(s, o) {
+    const col = o.col, d = o.dk || tone(col, -.18), cr = o.cr, wd = o.wd || 23, big = o.sh || 12.6, b = s.b, blk = (x, y, a, q, n, cc = col) => P(poly(x, y, a * 1.06, q * 1.06, 8, .1, n), cc, O, 1.8);
+    const crk = (x, y, r, q) => { if (!cr) return; const n = rnd(q), p = [[x - r * .7, y + (n() - .5) * r]]; for (let i = 1; i < 4; i++) p.push([x - r * .7 + r * .47 * i, y + (n() - .5) * r * 1.1]); line(p, tone(cr, -.5), 1.9, .9); line(p, cr, 1.5, .3 + .22 * b); };
+    G(0, -1, 0, () => { sh(wd + 14, 35, 3); two(m => blk(m * 11, 25, 9, 8.4, 30 + m, d)); two(m => blk(m * (wd + 2), 11, 9.4, 10.4, 41 + m, d)); G(0, 0, 0, () => { blk(0, 9, wd * .95, 19, 45, d); blk(-wd * .76, -2, big * 1.06, big, 46); blk(wd * .76, -2, big * 1.06, big, 47); blk(0, 3, wd * .74, 15, 48); crk(-wd * .76, -2, big, 1); crk(wd * .76, -2, big, 2); crk(0, 10, 14, 3); }, 1 + b * .012);
+      blk(-9.6, -21, 9.4, 8.4, 43, o.fc || col); blk(10, -21.6, 9.4, 8.6, 44, o.fc || col); crk(-9.6, -21, 8, 7); crk(10, -21.6, 8, 8);
+      G(1, -13, 5, () => { const r = (o.hr || 8.6) * 1.1; blk(0, 0, r, r, 49, tone(col, .08)); lid(3.6, -3, 2.5, 2, "#1a120c"); lid(3.6, -2.6, 2, .9, cr || "#ffd98a"); L("M-5 2.4Q0 4.4 5 2.4", tone(col, -.5), 1.3, .7); });
+      two(m => { E(m * (wd + 9), 25, 2.6, 2.2, d, O, 1.1); }); E(-wd - 4, 30, 1.8, 1.5, col, O, 1);
+    }, o.z || 1);
+  }
+  // Монстры, которым нарисован сон: поправки к позе или свой рисунок. Остальным — «z» над стоящей фигуркой.
+  const SLP = {
+    goblin: { zp: "belly", zr: 14 }, "goblin-archer": { zp: "both" }, "goblin-sword": { zp: "out" }, "goblin-spear": { zp: "head" }, hobgoblin: { zp: "both", fang: 1 },
+    zombie: { zp: "side" }, skeleton: { zp: "belly" }, "skeleton-archer": { zp: "both", skz: 1 }, "skeleton-warrior": { zp: "cross" }, ghoul: { zp: "cross", rib: 1, bareleg: 1, lo: "#6a5a44" },
+    wolf: {}, fox: { zR: 23, zw: 8.4, zc: "#e8d8c0", zh: .92 }, mouse: { zR: 18.5, zh: 1, zon: (s, R) => { if (sin(s.t * 1.7) > .82) bolt(-8, -R - 1, 6, -R - 5, s.t, "#6fc8ff", 3, 2); } }, "dark-bear": { flat: 1 }, bat: {},
+    "living-stone": {}, "stone-guardian": {}, pixie: { zp: "head" },
+    // разломы первого этажа: кровь, лёд, пески, рудник
+    "blood-slave": { zp: "both" }, "blood-bat": {}, "blood-ghoul": { zp: "side" }, "vampire-servant": { zp: "cross" }, "blood-priest": { zp: "both" }, "death-knight": { zp: "side" }, "blood-puddle": {},
+    "flesh-golem": s => lieHum(s, { sk: "#a8826e", bd: "#a8826e", bt: "bare", wd: 26, aw: 9, hd: "corpse", bareleg: 1, ft: "#94705e", lo: "#4a3626", zp: "side", hz: 1.04, onz: () => { L("M-14 -14L-7 -3M15 -13L8 -1M-3 -12L-4 2", "#5a1f1a", 2); L("M-13.6 -9l4 -2M-11 -5l4 -2M14 -8l-4 -2M11.6 -4l-4 -2M-5.6 -8l4 0M-6 -3l4 0", "#2a1410", 1.5); }, face2: () => { L("M-7 -8L-3 -3M-8 -5l4 -2M6 5l4 3M6 8l4 -2", "#3a1812", 1.5); two(m => E(m * 11.4, 5, 2.6, 2.6, "#8a8a8a", O, 1.1)); } }),
+    abomination: s => lieHum(s, { sk: "#8f8a68", bd: "#8f8a68", bt: "bare", wd: 28, aw: 9, hd: "corpse", bareleg: 1, ft: "#7a6a58", lo: "#4c3a30", zp: "both", hz: 1.04, onz: s => { for (const [x, y, r] of [[-13, -10, 3.6], [13, -4, 4.6], [-9, 1, 3], [4, -13, 2.8]]) E(x, y, r * (1 + s.b * .05), r * (1 + s.b * .05), "#a8b04a", "#4a4a20", 1.2); L("M12 -17L2 -4", "#5a1f1a", 2.2, .9); }, face2: () => { L("M5 -9L8 -3", "#5a1f1a", 1.8); E(-7.6, 5, 2.4, 2.4, "#a8b04a", "#4a4a20", 1); } }),
+    "ice-imp": { zp: "head", face2: null, mz: "#c4ecff", hj: .1 }, "ice-spirit": { zp: "both" }, "snow-hunter": {}, "half-troll": { zp: "head" }, "frost-beetle": {},
+    "mammoth-calf": { tail: ["stub", "#6d5140"], zf: s => { two(m => LO(`M${m * 6} 5Q${m * 9} 15 ${m * 16} 12`, "#e2ecf2", 3.2)); cord([[0, 3], [.6, 10], [-3, 17 + s.b * .5], [-10, 19]], "#7d5f4c", 5.4); } }, "ice-deer": { tail: ["stub", "#e6f4ff"], j: .1, zh: 1 },
+    "sand-vulture": {}, "dead-vulture": {}, "sand-scorpion": {}, "big-stinger": {}, "mirage-scorpion": {}, "worm-larva": {}, "sand-worm": {}, "kel-worm": {}, "pseudo-cactus": s => G(0, 0, 0, () => M["pseudo-cactus"](s), 1 + s.b * .03, 1 + s.b * .035),
+    "goblin-miner": { zp: "both" }, "goblin-blaster": { zp: "out" }, "goblin-foreman": { zp: "head" }, kobold: { zp: "belly", horns: ["back", "#7a4028"] }, "kobold-guard": { zp: "side", horns: ["back", "#7a4028"] }, "kobold-captain": { zp: "both" },
+    slime: { lid: 1 }, "acid-slime": {}, "stone-slime": {}, "split-slime": { lid: 1 }, rimuru: {}, "mine-ghost": { zp: "belly" },
+    "cart-mimic": s => G(0, 0, 0, () => { sh(36, 34, 3); for (const [x, y, m] of [[-22, -8, -1], [22, -8, 1], [-22, 18, -1], [22, 18, 1]]) { line([[x, y], [x + m * 7, y + 9], [x + m * 4, y + 17]], O, 6.4); line([[x, y], [x + m * 7, y + 9], [x + m * 4, y + 17]], "#8d9298", 3.6); } two(m => { for (const y of [-10, 14]) E(m * 24, y, 4, 8, "#7a4a28", O, 1.5); }); P("M-23 -22L23 -22L24 26L-24 26Z", "#6d4628", O, 2); cord([[4, -2], [7, 6], [5, 13 + s.b * .6]], "#a8405a", 6.4); G(0, s.b * .5, 0, () => { P("M-21 -20L21 -20L21.6 2L-21.6 2Z", "#7c5232", O, 1.6); L("M-10 -19L-10 1M10 -19L10 1", "#3a2414", 1.4, .8); L("M-20 -14L20 -14", "#9aa0a6", 2.4); for (let i = 0; i < 9; i++) { const x = -17.6 + i * 4.4; if (abs(x - 6) > 4) P(`M${r1(x - 2)} 1.6L${r1(x)} 6.6L${r1(x + 2)} 1.6Z`, "#e8dcc0", O, .8); } lid(9, -7, 3.6, 2.2, "#1a0f08"); }); L("M-22 14L22 14", "#9aa0a6", 2.4); }, 1.02 + s.b * .008),
+    wisp: s => { const q = .62 + .1 * s.b; glow(0, 4, 30, "#ff9a3a", q * .6); E(1.5, 9, 15, 10, "*#000000", 0); fire(0, 5, 11.4 + s.b * .5, s.t * .28, "#ffc872", "#d8702a"); for (let i = 0; i < 3; i++) fire(-11 + i * 11, 15 - abs(i - 1) * -1.4, 3.4, s.t * .3 + i, "#ffd08a", i === 1 ? "#ff9a2a" : "#5a8ae0"); lid(4.4, 4, 2.6, 1.9, "#6a2c06"); E(0, 9.4, 1.4, 1 + .3 * s.b, "!#7a3a08", 0); for (let i = 0; i < 2; i++) { const u = (s.t * .22 + i * .5) % 1; A(.7 * (1 - u), () => E(8 - i * 15 + sin(s.t + i) * 2, -6 - u * 20, 1.2, 1.2, "!#ffd86a", 0)); } },
+    "green-boulder": s => G(0, 0, 0, () => { sh(36, 32, 3); two(m => { P(poly(m * 25, 14, 9.4, 9, 8, .1, 4 + m), "#8a8468", O, 1.6); E(m * 11, 25, 7.4, 6.4, "#6d6a4a"); }); G(0, 0, 0, () => { P(rag(0, 2, 27, 24, 17, .09, 5), "#5f8a30", O, 1.8); P(rag(-2, 4, 21, 18, 15, .1, 8), "#76a03c", 0); L("M5 -17L2 -11M13 2L6 8L10 14", "#2f4018", 2.4); for (const [x, y, r] of [[-14, 10, 3.6], [-9, 16, 2.6], [15, 8, 2.8]]) { E(x, y, r, r * .9, "#c88a5a", O, 1); E(x - .6, y - .6, r * .3, r * .3, "!#f0d8b0", 0); } for (const [x, y, a] of [[-12, -8, -40], [-18, 1, -80], [13, -10, 30], [3, 17, 170]]) G(x, y, a, () => L("M0 0L0 -10M0 -3l-3 -3M0 -3l3 -3M0 -6l-2.4 -3M0 -6l2.4 -3", "#a8cc5a", 1.4)); }, 1 + s.b * .022); lid(6.4, -6, 3.6, 2.4, "#1f2a0c"); L("M-10.6 -10.4L-3.6 -9M10.6 -10.4L3.6 -9", "#2a3414", 2); E(0, 1.6, 2.2, 1.3 + .5 * s.b, "!#26330f", 0); }, .98),
+  };
+  // Червь свернулся кольцом, пасть сжата. Слизь растеклась и мерно вздымается.
+  function lieWorm(s, o) {
+    const w = (o.w || 9) * .86, n = 22, b = s.b, pt = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = u * 1.5 * TAU + 2.2, r = mix(w * 2.05, w * .1, Math.pow(u, 1.15)); pt.push([cos(a) * r, sin(a) * r * .94, w * (.42 + .56 * Math.pow(u, .5)) * (1 + b * .02), a / RAD]); }
+    G(0, 0, 0, () => { sh(w * 2.9, w * 2.8, 4); if (o.under) o.under(s); pt.forEach((p, i) => { G(p[0], p[1], p[3], () => { E(0, 0, p[2] * 1.05, p[2] * .84, i % 2 && o.col2 ? o.col2 : o.col, O, 1.5); if (o.sp2) P(`M${r1(p[2] * .96)} -2L${r1(p[2] * .96 + 5)} 0L${r1(p[2] * .96)} 2Z`, o.sp2, O, 1); }); if (o.seg) o.seg(s, p, i); }); G(0, 0, 0, () => o.hd(s, w), .82); }, o.z || 1);
+  }
+  function lieBlob(s, o) { const q = { ...s, zin: 1 }, zo = s.zo || {}, R = o.R || 25; G(0, 2, 0, () => { blob(q, { ...o, ...zo }); if (zo.lid) { const col = o.ed || tone(o.col, -.62); lid(R * .27, -R * .14, R * .14, 2.2, col); E(0, R * .12, R * .06, R * (.05 + .025 * s.b), "!" + col, 0); } }, 1.08 + s.b * .025, .98 + s.b * .04); }
+  // Обёртка: спокойное дыхание, без шага и удара, глаза закрыты.
+  const asleep = (fn, z, zo) => s => { const q = { ...s, z, zo, t: z > 1 ? 1 : s.t, b: z > 1 ? 0 : sin(s.t * 1.25), p: 0, w: 0, a: 0, k: 0, kk: 0, h: 0 }, was = zz; zz = 1; try { fn(q); } finally { zz = was; } };
+  const lying = (kind, s, o) => { const q = s.zo ? { ...o, ...s.zo } : o; if (kind === "quad") return (q.flat ? flatQuad : lieQuad)(s, q); if (kind === "bird") return lieBat(s, q); if (kind === "gol") return lieGol(s, q); return lieHum(s, q); };
   /* ===== поле боя ===== */
   const draw = (cx, id, st) => { c = cx; c.lineJoin = c.lineCap = "round"; const s = Object.assign({ p: 0, w: 0, t: 0, a: 0, h: 0 }, st); s.b = sin(s.t * 2.2); s.k = hitK(s.a); s.kk = max(0, s.k); const f = typeof id === "function" ? id : M[id]; if (s.h) G(0, 7 * s.h, 0, () => f(s), 1 - .05 * s.h, 1 - .05 * s.h); else f(s); };
   const EXT = 84;                                                                     // холст фигурки: ±84 единицы от центра
   // Модель бойца: монстр — рецепт по id, герой и путник — по расе и снаряжению, двойник — как владелец. null — рецепта нет, остаётся портрет.
   const gear1 = v => (v ? [v.id, v.steel ? 1 : 0, v.artId || ""].join(".") : "-");
   const heroModel = (race, f, v, main, off, body) => ({ sig: ["h", race, f ? 1 : 0, v, gear1(main), gear1(off), gear1(body)].join("|"), mk: () => heroFig({ race, f, v, main, off, body }) });
+  // Лежит ли боец: 2 — без сознания (0 ОЗ), 1 — уснул (сонный газ: «Оглушён» с пометкой sleep). Правил здесь нет, только вид.
+  const zOf = u => { const q = u.conds || []; return u.down || q.some(c => c.id === "unconscious" || c.id === "stable") ? 2 : q.some(c => c.id === "stunned" && c.data && c.data.sleep) ? 1 : 0; };
   function model(u) {
-    if (u.kind === "double") { const w = B.byId && B.byId(u.owner); if (w && w !== u && w.hero) return model({ ...w, kind: "", disarmed: 0 }); }
+    const m = stand(u), z = m && !u.dead ? zOf(u) : 0; if (!z) return m; const mon = u.ref && M[u.ref] && m.sig === u.ref, zo = mon ? SLP[u.ref] : m.sig[0] === "h" && m.sig[1] === "|" ? { zp: ["belly", "head", "both"][(+m.sig.split("|")[3] || 1) - 1] } : null; if (!zo) return m;
+    return { sig: m.sig + "|z" + z, z, mk: () => asleep(typeof zo === "function" ? zo : m.mk(), z, zo) };
+  }
+  function stand(u) {
+    if (u.kind === "double") { const w = B.byId && B.byId(u.owner); if (w && w !== u && w.hero) return stand({ ...w, kind: "", disarmed: 0 }); }
     if (u.hero) { const h = u.hero, bd = h.equip && h.equip.body && !h.equip.body.broken ? itemOf(h.equip.body) : null; return heroModel(h.saint || h.race === "stone-saint" ? "stone-saint" : h.race, h.gender === "f", h.portrait || 1, B.mainOf ? B.mainOf(u) : null, B.offOf ? B.offOf(u) : null, bd); }
     if (u.form && FORMS[u.ref + ":" + u.form]) return { sig: u.ref + ":" + u.form, mk: () => FORMS[u.ref + ":" + u.form] };
     if (M[u.ref]) return { sig: u.ref, mk: () => M[u.ref] };
@@ -793,9 +990,11 @@
     if (w !== h) { const side = (w > h) !== r.flat, base = side ? (dx < 0 ? -90 : dx > 0 ? 90 : Math.abs(((r.ang % 360) + 540) % 360 - 180 - 90) < 90 ? 90 : -90) : dy > 0 ? 180 : dy < 0 ? 0 : Math.abs((((r.ang % 360) + 540) % 360) - 180) > 90 ? 180 : 0, d = ((a - base + 540) % 360 + 360) % 360 - 180; a = base + max(-13, min(13, d)); }
     const d = ((a - r.ang + 540) % 360 + 360) % 360 - 180; if (abs(d) < 3) return; r.ang += d; r.el.style.setProperty("--fa", r1(r.ang) + "deg");
   }
+  // Лежащий никуда не целится: головой вверх экрана и чуть набок, чтобы читалось лицо. Наклон у каждого свой, но постоянный. Кто занимает две клетки (медведь), ложится вдоль них.
+  function lie(r) { let n = 7; for (const ch of String(r.u.id)) n = (n * 31 + ch.charCodeAt(0)) % 9973; const w = r.u.w || r.u.size || 1, h = r.u.h || r.u.size || 1, a = (n % 2 ? 1 : -1) * (w !== h && (w > h) !== r.flat ? 78 + n % 7 : w !== h ? 4 : 20 + n % 13), d = ((a - r.ang + 540) % 360 + 360) % 360 - 180; r.ang += d; r.el.style.setProperty("--fa", r1(r.ang) + "deg"); r.el.style.setProperty("--zx", a > 0 ? "-4%" : a < -60 ? "60%" : "24%"); }
   // Куда смотрит стоящий: на ближайшего врага. Герои не поворачиваются к тому, кого отряд не видит, — фигурка не выдаёт спрятавшихся.
   function aim(r) {
-    const u = r.u, S = B.S; if (!S || !u.alive || u.down || u.dead) return; const [x, y] = mid(u); let best = null, bd = 1e9;
+    const u = r.u, S = B.S; if (!S || !u.alive || u.down || u.dead || r.z) return; const [x, y] = mid(u); let best = null, bd = 1e9;
     for (const e of S.units) { if (e === u || e.side === u.side || !e.alive || e.down || e.fled || e.escaped || e.isObj) continue; if (u.side === "mon" && B.has(e, "hidden")) continue; if (u.side === "hero" && (S.hideMons || (B.isUnseen && B.isUnseen(e)) || (S.phase === "fight" && B.seenByParty && !B.seenByParty(e)))) continue; const [a, b] = mid(e), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = [a - x, b - y]; } }
     if (best) turn(r, best[0], best[1]); else if (!r.set) turn(r, 0, u.side === "hero" ? -1 : 1); r.set = 1;
   }
@@ -805,15 +1004,15 @@
     let m = null; try { m = model(u); } catch (e) { m = null; } if (!m) { if (r) { r.cv.remove(); recs.delete(u.id); } return ""; }
     const now = performance.now(), dpr = min(2, window.devicePixelRatio || 1);
     if (!r) { const cv = document.createElement("canvas"); cv.className = "bt-fig"; cv.setAttribute("aria-hidden", "true"); el.querySelector(".bt-face").appendChild(cv); r = { el, cv, cx: cv.getContext("2d"), u, x: u.x, y: u.y, ang: 0, p: 0, w: 0, t0: (recs.size * 1.37) % 9, at: 0, ad: 0, a0: 0, ht: 0, walk: 0, hold: 0, next: 0, last: 0 }; el.style.setProperty("--fa", "0deg"); recs.set(u.id, r); }
-    r.u = u; if (r.sig !== m.sig) { r.sig = m.sig; r.fn = m.mk(); try { r.d = dims(m.sig, r.fn); } catch (e) { r.cv.remove(); recs.delete(u.id); return ""; } r.flat = r.d.w > r.d.h * 1.1; r.next = 0; r.st = 0; r.key = ""; }
+    r.u = u; if (r.sig !== m.sig) { r.sig = m.sig; r.fn = m.mk(); if ((r.z || 0) !== (m.z || 0)) { r.z = m.z || 0; r.at = r.walk = r.ht = 0; r.lay = r.z; } try { r.d = dims(m.sig, r.fn); } catch (e) { r.cv.remove(); recs.delete(u.id); return ""; } r.flat = r.d.w > r.d.h * 1.1; if (r.lay) { r.lay = 0; lie(r); } r.next = 0; r.st = 0; r.key = ""; }
     const w = u.w || u.size || 1, h = u.h || u.size || 1, key = [cell, dpr, w, h].join(); if (r.key !== key) {
       r.key = key; const [fw, fh] = (w > h) !== r.flat && w !== h ? [h, w] : [w, h]; const big = max(w, h) > 1; r.k = big ? min(fw * 105 / r.d.w, fh * 105 / r.d.h, fw * 136 / r.d.tw, fh * 128 / r.d.th, 1.32 * max(w, h)) : max(1, min(1.36, 100 / r.d.w, 122 / r.d.h)); r.ox = r.d.x * (big ? 1 : .5); r.oy = r.d.y * (big ? 1 : .5);          // крупный стоит серединой тела на середине своих клеток
       const css = r1(cell * r.k * EXT / 50); r.cv.style.width = r.cv.style.height = css + "px"; r.cv.width = r.cv.height = Math.round(min(700, css * dpr)); r.next = 0; r.st = 0;
     }
-    if (u.x !== r.x || u.y !== r.y) { const dx = u.x - r.x, dy = u.y - r.y; r.x = u.x; r.y = u.y; if (max(abs(dx), abs(dy)) <= 2 && !el.hidden) { turn(r, dx, dy); r.walk = now + 230; r.hold = now + 420; r.next = 0; } else r.hold = 0; }
+    if (u.x !== r.x || u.y !== r.y) { const dx = u.x - r.x, dy = u.y - r.y; r.x = u.x; r.y = u.y; if (max(abs(dx), abs(dy)) <= 2 && !el.hidden && !r.z) { turn(r, dx, dy); r.walk = now + 230; r.hold = now + 420; r.next = 0; } else r.hold = 0; }
     if (now >= r.hold && now >= r.at + r.ad) aim(r);
     const st = (u.dead ? 4 : 0) + (u.down ? 2 : 0) + (B.has(u, "unconscious") || B.has(u, "paralyzed") || B.has(u, "petrified") ? 1 : 0); if (r.still !== st) { r.still = st; r.st = 0; r.next = 0; }
-    kick(); return " fig" + (u.y > 0 ? "" : " edge-t") + (u.y + h < B.H ? "" : " edge-b");
+    kick(); return " fig" + (r.z ? r.z > 1 ? " lie ko" : " lie" : "") + (u.y > 0 ? "" : " edge-t") + (u.y + h < B.H ? "" : " edge-b");
   };
   const paint = (r, now, st) => { const n = r.cv.width, k = n / (EXT * 2), x = r.cx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, n, n); x.setTransform(k, 0, 0, k, n / 2 - r.ox * k, n / 2 - r.oy * k); x.globalAlpha = 1; draw(x, r.fn, st); };
   function tick(now) {
@@ -834,10 +1033,10 @@
   const kick = () => { if (tmr) { clearTimeout(tmr); tmr = 0; } if (!raf) { raf = requestAnimationFrame(tick); } };
   // Удар или приём: повернуться к цели и взмахнуть. ranged — выстрел уже в пути, поэтому натяжение короче.
   T.act = function (u, tgt, o = {}) {
-    const r = u && recs.get(u.id); if (!r) return; const now = performance.now(); if (tgt && tgt !== u && tgt.x != null) { const a = mid(u), b = mid(tgt); turn(r, b[0] - a[0], b[1] - a[1]); r.set = 1; }
+    const r = u && recs.get(u.id); if (!r || r.z) return; const now = performance.now(); if (tgt && tgt !== u && tgt.x != null) { const a = mid(u), b = mid(tgt); turn(r, b[0] - a[0], b[1] - a[1]); r.set = 1; }
     if (!live() || (r.at && now < r.at + r.ad * .5)) return; r.a0 = o.ranged ? .3 : o.cast ? 0 : .16; r.ad = o.cast ? 720 : 560; r.at = now; r.hold = now + r.ad + 80; r.next = 0; kick();
   };
-  T.hit = u => { const r = u && recs.get(u.id); if (r && live()) { r.ht = performance.now(); r.next = 0; kick(); } };
+  T.hit = u => { const r = u && recs.get(u.id); if (r && !r.z && live()) { r.ht = performance.now(); r.next = 0; kick(); } };
   T.clear = () => { recs.clear(); if (raf) cancelAnimationFrame(raf); if (tmr) clearTimeout(tmr); raf = tmr = 0; terL.clear(); clearTimeout(terTm); terTm = 0; };
   /* ===== клетка поля: неподвижный рисунок один раз на холст, огонь поверх — отдельным неспешным счётчиком ===== */
   const ART = window.TopArt || { OB: {}, LIVE: {}, JOIN: new Set(), OX: 64 }, { OB, LIVE, JOIN, OX } = ART, terL = new Map(); let terTm = 0;          // рецепты предметов — art-top.js
@@ -857,6 +1056,6 @@
   T.pic = (t, x, y, cell, z = 1, col = "") => { const px = max(16, Math.round(cell * OX / 50 * z * min(2, window.devicePixelRatio || 1))), v = seedOf(x, y) % 4, key = [t, px, v, col].join(); if (!pics.has(key)) { const cv = document.createElement("canvas"); cv.width = cv.height = px; const k = px / (OX * 2), q = cv.getContext("2d"); q.setTransform(k, 0, 0, k, px / 2, px / 2); ART.obj(q, t, v * 977 + 31, col ? { ...ART.NB0, col } : ART.NB0, k); if (pics.size > 40) pics.clear(); pics.set(key, cv.toDataURL()); } return `<img class="bt-otop" alt="" draggable="false" style="--z:${z}" src="${pics.get(key)}">`; };
   // Прежний вид с портретами: снять все фигурки.
   T.off = () => { for (const r of recs.values()) { r.cv.remove(); r.el.classList.remove("fig", "edge-t", "edge-b"); } T.clear(); };
-  Object.assign(T, { M, LOOK, OB, LIVE, JOIN, draw, model, heroFig, recs, dims });
+  Object.assign(T, { M, LOOK, SLP, OB, LIVE, JOIN, draw, model, heroFig, asleep, recs, dims });
   if (rm.addEventListener) rm.addEventListener("change", () => { for (const r of recs.values()) r.st = 0; kick(); });
 })();

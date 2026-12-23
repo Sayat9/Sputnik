@@ -81,6 +81,13 @@ body.bt-active .dice-fab { display: none; }
 .bt-fig { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(var(--fa, 0deg)); transition: transform .2s ease-out; pointer-events: none; max-width: none; }
 .bt-root.noanim .bt-fig { transition: none; }
 .bt-token.fig.down .bt-fig, .bt-token.fig.sfx-prone .bt-fig { transform: translate(-50%, -50%) rotate(var(--fa, 0deg)) scale(1.1, .74); }
+/* 23.12: спящий и лежащий без сознания — своя поза (battle-top.js, lieHum и др.): фигурку не сплющиваем и не поворачиваем, как стоящую */
+.bt-token.fig.lie .bt-fig { transform: translate(-50%, -50%) rotate(var(--fa, 0deg)); animation: figLie .5s ease-out; }
+@keyframes figLie { from { opacity: .25; transform: translate(-50%, -62%) rotate(calc(var(--fa, 0deg) + 24deg)) scale(1.12); } 60% { opacity: 1; transform: translate(-50%, -49%) rotate(calc(var(--fa, 0deg) - 3deg)) scale(.97); } }
+.bt-token.fig.lie .bt-face, .bt-token.fig.lie .bt-stfx { transform: none; } .bt-token.fig.lie .bt-face { filter: none; }
+.bt-token.fig.lie.ko .bt-fig { filter: saturate(.35) brightness(.95); } .bt-token.fig.lie.ko .sf-sleep { display: none; }          /* без сознания: бледный, не дышит, без «z» — чтобы не спутать со спящим */
+.bt-token.fig.lie .bt-stfx .sf-sleep b { right: var(--zx, -4%); top: -12%; color: #f2f6ff; } .bt-token.fig.lie.hero:not(.summon) .bt-fig { margin-top: calc(var(--cell) * .07); }          /* герой чуть ниже: полоски ОЗ не закрывают лицо */
+.bt-root.noanim .bt-token.fig.lie .bt-fig { animation: none; } @media (prefers-reduced-motion: reduce) { .bt-token.fig.lie .bt-fig { animation: none; } }
 .bt-token.fig.sfx-fear .bt-fig { animation: figTremble .16s linear infinite; filter: saturate(.7) brightness(1.08) hue-rotate(190deg); }
 .bt-root.noanim .bt-token.fig.sfx-fear .bt-fig { animation: none; filter: none; }
 @keyframes figTremble { 0%, 100% { margin: 0; } 25% { margin: .5px 0 0 -1.5px; } 75% { margin: -.5px 0 0 1.5px; } }
