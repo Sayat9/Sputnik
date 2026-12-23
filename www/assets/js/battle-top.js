@@ -114,6 +114,13 @@
   const it = v => (Array.isArray(v) ? v : [v]);
   const item = (v, s) => { const [n, col, l, hd, hc] = it(v), w = W[n]; if (["staff", "wand", "torch", "whip", "chain", "bomb", "dyn", "bottle", "lantern", "lampole", "candle", "censer", "trumpet", "banner"].includes(n)) w.d(col, l, hd, hc, s); else if (n === "flail") w.d(col, l, s); else if (n === "book") w.d(col, l, hd, hc); else w.d(col, l, hd, hc); };
   // щит сверху — выгнутая плашка перед рукой
+  // Щит, выставленный вперёд: чуть наклонён к хозяину, поэтому сверху видна его лицевая сторона. Враг — сверху (−y).
+  const shieldF = v => {
+    const [n, col = "#7a5233", rim = "#9a948a", em] = it(v), dk = tone(col, -.45), ed = tone(col, -.62);
+    if (n === "tower") { P("M-20 9Q0 3 20 9L20 13Q0 7 -20 13Z", ed, O, 1.5); P("M-20 9Q0 3 20 9L18.6 -7Q0 -13 -18.6 -7Z", col, O, 1.8); L("M-18.4 7.2Q0 1.4 18.4 7.2L17.2 -5.6Q0 -11.2 -17.2 -5.6Z", rim, 2); L("M-9.4 4.4L-8.8 -8.6M9.4 4.4L8.8 -8.6", dk, 1.5, .8); E(0, -3, 4.6, 3.4, em || rim, O, 1.3); rivets([[-14, -4], [14, -4], [-14.6, 4], [14.6, 4]], tone(rim, .3), 1.1); }
+    else if (n === "kite") { P("M-17.4 2Q-15.4 12.4 0 13Q15.4 12.4 17.4 2L17.4 -1L-17.4 -1Z", ed, O, 1.5); P("M-17.4 0Q-15.6 8.4 0 9Q15.6 8.4 17.4 0Q13.6 -7.4 0 -12Q-13.6 -7.4 -17.4 0Z", col, O, 1.8); P("M0 6.8Q13 6.4 15 0L0 0ZM0 0L0 -9.6Q-11.6 -5.8 -15 0Z", tone(col, .26), 0); L("M-15.2 0Q-13.4 6.4 0 7Q13.4 6.4 15.2 0Q12 -5.8 0 -9.8Q-12 -5.8 -15.2 0Z", rim, 2.1); L("M0 6.6L0 -9.4M-15 0L15 0", rim, 1.7); E(0, 0, 4.2, 3.2, em || rim, O, 1.3); E(-1, -1, 1.3, .9, "!#ffffff", 0); }
+    else { const q = n === "buckler" ? .74 : 1; G(0, 0, 0, () => { E(0, 3.4, 15, 9.4, ed, O, 1.5); E(0, 0, 15, 9.4, col, O, 1.8); L("M-6 8L-6 -8M6 8L6 -8", dk, 1.4, .75); c.beginPath(); c.ellipse(0, 0, 13, 7.6, 0, 0, TAU); c.strokeStyle = rim; c.lineWidth = 2.2; c.stroke(); E(0, -1, 5, 3.6, rim, O, 1.4); E(-1.2, -2.2, 1.7, 1, "!#ffffff", 0); }, q); }
+  };
   const shield = (v, s) => { const [n, col = "#7a5233", rim = "#9a948a", em] = it(v), l = n === "tower" ? 18 : n === "kite" ? 15 : n === "buckler" ? 9 : 13, th = n === "tower" ? 6.4 : 5.4, bow = n === "tower" ? 3 : 5;
     P(`M${-l} ${bow}Q0 ${-bow - th} ${l} ${bow}L${l - 1.4} ${bow + th}Q0 ${-bow + 2} ${1.4 - l} ${bow + th}Z`, col, O, 1.6); L(`M${1 - l} ${bow - .6}Q0 ${-bow - th + .8} ${l - 1} ${bow - .6}`, rim, 2); if (n === "round" || n === "buckler") E(0, -bow - .6, 4, 3, rim, O, 1.2); else { L(`M${-l * .5} ${-1}L${-l * .5} ${bow + 1}M${l * .5} ${-1}L${l * .5} ${bow + 1}`, tone(col, -.45), 1.3, .8); if (em) E(0, -1.6, 3.2, 2.4, "!" + em, O, .8); } };
 
@@ -190,7 +197,7 @@
     feather: memo((l, j) => { const a = [`M0 -4`], n = 7; for (let i = 0; i < n; i++) { const t = (-24 + i * 17) * RAD, k = 1 - i * .075, kk = k * .84; a.push(`L${r1(cos(t) * l * k)} ${r1(sin(t) * l * k - 6 + i)}`, `L${r1(cos(t + .13) * l * kk)} ${r1(sin(t + .13) * l * kk - 4 + i)}`); } return a.join("") + "L0 11Z"; }),
     bat: memo(l => `M0 -5L${r1(l * .42)} ${r1(-l * .36)}L${l} ${r1(-l * .12)}Q${r1(l * .8)} ${r1(l * .08)} ${r1(l * .84)} ${r1(l * .32)}Q${r1(l * .62)} ${r1(l * .14)} ${r1(l * .52)} ${r1(l * .5)}Q${r1(l * .36)} ${r1(l * .2)} 0 12Z`),
   };
-  const wings = (s, o) => { const [n, col, l = 40] = it(o), fast = n === "bug", f = fast ? .8 + .2 * sin(s.t * 38) : .9 + .1 * sin(s.t * 2.6) - s.w * (.14 + .2 * sin(s.p * TAU * 2)) - s.kk * .12, r = fast ? 0 : sin(s.t * 2.6) * 2 + s.kk * -14;
+  const wings = (s, o) => { const [n, col, l = 40] = it(o), fast = n === "bug", gw = s.gw || 0, f = (1 - .12 * gw) * (fast ? .8 + .2 * sin(s.t * 38) : .9 + .1 * sin(s.t * 2.6) - s.w * (.14 + .2 * sin(s.p * TAU * 2)) - s.kk * .12), r = (fast ? 0 : sin(s.t * 2.6) * 2 + s.kk * -14) - gw * 40;
     two(m => G(m * 4, 2, m * r, () => {
       if (n === "bat") { P(wing.bat(l), col, O, 1.6); LO(`M0 0L${r1(l * .42)} ${r1(-l * .36)}L${l} ${r1(-l * .12)}`, tone(col, -.18), 2.2, 0); L(`M${r1(l * .42)} ${r1(-l * .36)}L${r1(l * .82)} ${r1(l * .28)}M${r1(l * .42)} ${r1(-l * .36)}L${r1(l * .5)} ${r1(l * .44)}`, tone(col, -.5), 1.4, .8); }
       else if (n === "bug") { A(.72, () => { E(l * .55, -5, l * .52, l * .2, col, tone(col, -.5), 1, -20); E(l * .42, 7, l * .4, l * .16, col, tone(col, -.5), 1, 24); }); L(`M2 -2L${r1(l * .95)} ${r1(-l * .28)}M2 3L${r1(l * .75)} ${r1(l * .3)}`, tone(col, .5), 1, .7); }
@@ -199,41 +206,49 @@
 
   /* ===== гуманоид ===== */
   /* Защитная стойка: s.g — насколько поднята защита (0…1), s.gb — толчок от удара, s.gk — вид (1 оборона, 2 блок кулаками, 3 бастион, 4 лунная стойка).
-     Щит выходит вперёд, большое оружие и древко — поперёк перед собой, клинок — наискось, два клинка — крестом, пустые руки — у лица. */
+     Боец пригибается и отступает на полшага, всё, чем он закрывается, — впереди на вытянутых руках. Щит стоит перед грудью лицом к врагу, оружие смотрит поверх него, плечо со щитом вперёд.
+     Без щита: длинное оружие держат поперёк двумя руками, короткое — за поднятым предплечьем, два клинка — крестом, пустые руки — скрещены. */
+  const LEN = { dagger: 18, knife: 12, wand: 18, torch: 18, candle: 18, sickle: 18, bottle: 10, bomb: 10, dyn: 10, coin: 4, book: 10, lantern: 12, keys: 12, bone: 20, net: 14, bell: 16, arrow: 4, trumpet: 24, whip: 14, chain: 14, censer: 14, flail: 22 };
+  const lenOf = v => { const q = it(v); return LEN[q[0]] && !["dagger", "wand"].includes(q[0]) ? LEN[q[0]] : typeof q[2] === "number" ? q[2] : LEN[q[0]] || 32; };
+  const turnOf = (s, o, typ) => (!s.g ? 0 : (o.S && typ !== "big" && typ !== "bow" ? 17 : typ === "claw" || typ === "bow" || typ === "big" || typ === "pole" || o.Lh ? 0 : lenOf(o.R) < 25 ? 12 : 0) * s.g);
   function guardPose(s, o, typ, wd, y0, q) {
-    const g = s.g, sw = sin(s.t * 2.4) * (s.gk === 3 ? .3 : s.gk === 2 ? 2.4 : 1.4), p = (s.gb || 0) * 7, V = { re: [wd + 7, -6], le: [-(wd + 6), -7] }, long = typ === "big" || typ === "pole" || (typ === "cast" && o.R && it(o.R)[0] === "staff"), sec = o.Lh && ["thrust", "swing"].includes(W[it(o.Lh)[0]].t);
-    if (typ === "bow") { V.lh = [-6 + sw, y0 - 8 + p]; V.rh = [8 + sw, y0 - 5 + p]; }
-    else if (o.S && typ !== "big") { V.lh = [-3 + sw, y0 - 6 + p]; V.le = [-(wd + 5), -9]; V.rh = typ === "pole" ? [wd + 1, y0 + 9 + p * .5] : [wd + 5, y0 + 9 + p * .5]; V.re = [wd + 11, 4]; V.ra = typ === "pole" ? -7 + sw : 24 + sw * 2; }
-    else if (typ === "big") { V.ra = -76 + sw * 1.6; V.rh = [wd - 2, y0 - 3 + p]; V.lh = [-(wd - 6), y0 - 8 + p]; }
-    else if (long) { V.ra = -80 + sw * 1.6; V.rh = [9, y0 - 6 + p]; V.lh = [-10, y0 - 9 + p]; }
-    else if (sec) { V.ra = -44 + sw * 2; V.la = 44 + sw * 2; V.rh = [wd - 6, y0 - 3 + p]; V.lh = [-(wd - 6), y0 - 3 + p]; }
-    else if (typ === "claw" || typ === "throw") { V.rh = [6 + sw, y0 - 5 + p]; V.lh = [-6 + sw, y0 - 8 + p]; V.re = [wd + 4, -8]; V.le = [-(wd + 4), -9]; V.ra = -50; }
-    else { V.ra = -60 + sw * 2; V.rh = [wd - 4, y0 - 4 + p]; V.lh = [-7 + sw * .5, y0 - 4 + p]; }
-    for (const k in V) q[k] = Array.isArray(V[k]) ? [mix(q[k][0], V[k][0], g), mix(q[k][1], V[k][1], g)] : mix(q[k], V[k], g); return q;
+    const g = s.g, sw = sin(s.t * 2.4) * (s.gk === 3 ? .3 : s.gk === 2 ? 1.8 : 1.1), p = (s.gb || 0) * 6, hf = ["drag", "beast", "lizard", "bird"].includes(o.hd) ? 4 : 0, y = y0 - 15 - hf + p, w1 = wd * .55, sec = o.Lh && ["thrust", "swing"].includes(W[it(o.Lh)[0]].t), T = -turnOf(s, o, typ) / g * RAD, V = { re: [wd + 7, y0 + 1], le: [-(wd + 7), y0 + 1] };
+    if (o.S && typ !== "big" && typ !== "bow") { const [n] = it(o.S), l = (n === "tower" ? 20 : n === "kite" ? 17 : 15) * (s.gk === 3 ? 1.4 : 1.24); V.lh = [-3 + sw, y - 1]; V.le = [-(wd + 3), y0 - 5]; V.sh = [sw * .6, y - 8]; V.rh = [max(l + 1, wd * .86), typ === "pole" ? y0 + 1 + p * .5 : y0 - 6 + p * .5]; V.re = [V.rh[0] + 4, y0 + 15]; V.ra = (typ === "pole" ? -3 : -9) + sw; if (typ === "claw") { V.rh = [w1 + 1, y0 - 7 + p * .5]; V.re = [wd + 7, y0 + 7]; } }
+    else if (typ === "bow") { V.lh = [-11 + sw * .4, y + 1]; V.rh = [11 + sw * .4, y + 1]; }
+    else if (typ === "big") { V.ra = -88 + sw; V.rh = [w1 + 6, y]; V.lh = [-(w1 - 2), y + 1.4]; }
+    else if (typ === "pole" || (typ === "cast" && lenOf(o.R) > 25)) { V.ra = -89 + sw; V.rh = [13, y]; V.lh = [-12, y + 1]; }
+    else if (sec) { const a = l => Math.asin(min(.86, 12 / (.62 * l))) / RAD; V.ra = -a(lenOf(o.R)) + sw; V.la = a(lenOf(o.Lh)) + sw; V.rh = [12, y + 9]; V.lh = [-12, y + 8]; V.re = [wd + 9, y0 + 3]; V.le = [-(wd + 9), y0 + 3]; }
+    else if (typ === "claw") { V.rh = [-8 + sw * .5, y + 4]; V.lh = [8 + sw * .5, y]; V.re = [wd + 3, y0 - 1]; V.le = [-(wd + 3), y0 - 2]; V.la = 40; }
+    else if (lenOf(o.R) < 25) { V.lh = [8 + sw * .5, y]; V.le = [-(wd + 1), y + 7]; V.rh = [w1 + 5, y + 9]; V.re = [wd + 8, y0 + 5]; V.ra = -50 + sw * 2; }
+    else { V.ra = -86 + sw * 1.4; V.rh = [w1 + 7, y + 1]; V.lh = [-10 + sw * .3, y + 3]; }
+    if (T) { const C = Math.cos(T), S1 = Math.sin(T); for (const k in V) if (Array.isArray(V[k])) V[k] = [V[k][0] * C - V[k][1] * S1, V[k][0] * S1 + V[k][1] * C]; if (V.ra != null) V.ra += T / RAD; }          // корпус повёрнут плечом вперёд, а щит и оружие смотрят прямо
+    q.sh = null; for (const k in V) if (k === "sh") q.sh = V.sh; else q[k] = Array.isArray(V[k]) ? [mix(q[k][0], V[k][0], g), mix(q[k][1], V[k][1], g)] : mix(q[k], V[k], g);
+    s.gf = (o.S && typ !== "big" && typ !== "bow" ? 34 : 21) + 15 + hf + (y0 < -15 ? -15 - y0 : 0); return q;
   }
   // Дуга перед защищающимся: тихо мерцает, по ней бежит блик; от удара вспыхивает и сыплет искрами.
   const GUARD_COL = ["", "#a9d6ff", "#ffcf8a", "#ffd766", "#d6ccff"];
   function guardArc(s) {
-    const g = s.g, col = GUARD_COL[s.gk] || GUARD_COL[1], j = s.gb || 0, R = (43 + (1 - g) * -9 - j * 3) * (s.gz ? max(.72, min(1.08, .3 + .7 * s.gz)) : (s.gr || 43) / 43), w = s.gk === 3 ? 1.12 : .92, arc = (a, b, q, l) => { c.beginPath(); c.arc(0, 2, R, a - Math.PI / 2, b - Math.PI / 2); c.strokeStyle = rgba(col, q); c.lineWidth = l; c.stroke(); };
-    c.save(); c.lineCap = "round"; arc(-w, w, (.13 + .05 * sin(s.t * 2.4) + j * .2) * g, 9); arc(-w * .92, w * .92, (.5 + .14 * sin(s.t * 2.4) + j * .4) * g, 2.2); const u = (s.t * .36) % 1.6; if (u < 1) arc(-w * .92 + u * w * 1.7, -w * .92 + u * w * 1.7 + .16, .95 * g * sin(u * 3.14), 3.2);
+    const g = s.g, col = GUARD_COL[s.gk] || GUARD_COL[1], j = s.gb || 0, R = (s.gf ? max(30, min(64, s.gf * (s.gz || 1) * .96 - 1)) : s.gr || 43) + (1 - g) * -9 - j * 3, w = s.gk === 3 ? 1.12 : .92, arc = (a, b, q, l) => { c.beginPath(); c.arc(0, 2, R, a - Math.PI / 2, b - Math.PI / 2); c.strokeStyle = rgba(col, q); c.lineWidth = l; c.stroke(); };
+    c.save(); c.lineCap = "round"; arc(-w, w, (.1 + .04 * sin(s.t * 2.4) + j * .24) * g, 8); arc(-w * .92, w * .92, (.4 + .12 * sin(s.t * 2.4) + j * .5) * g, 2); const u = (s.t * .36) % 1.6; if (u < 1) arc(-w * .92 + u * w * 1.7, -w * .92 + u * w * 1.7 + .16, .95 * g * sin(u * 3.14), 3.2);
     if (j > .05) { glow(0, -R + 1, 17 * j, col, .9); for (let i = 0; i < 7; i++) { const a = (i - 3) * .3, q = R + 1 + (1 - j) * 12; L(`M${r1(sin(a) * q)} ${r1(2 - cos(a) * q)}L${r1(sin(a) * (q + 5 + 5 * j))} ${r1(2 - cos(a) * (q + 5 + 5 * j))}`, "#fff6d8", 1.9, j); } } c.restore();
   }
   function hum(s, o) {
     if (s.z) return lying("hum", s, o);
     const st = sin(s.p * TAU) * s.w, k = s.k, kk = s.kk, b = s.b, wd = o.wd || 18, dp = o.dp || 11, aw = o.aw || 5.2, sk = o.sk || "#c99a76", ac = o.ac || sk, bd = o.bd || "#5d3a22", sd = o.sd || 3, bt = o.bt || "rag", al = o.al || 0;
     const R = o.R && it(o.R)[0] !== "bow" ? it(o.R) : null, bow = o.bow, typ = bow ? "bow" : R ? W[R[0]].t : "claw", ft = o.ft || (bt === "bare" ? sk : "#3a2618");
-    G(0, o.fly ? -2 + sin(s.t * 2.4) * 1.6 : 0, 0, () => {
+    const g = s.g || 0, trn = turnOf(s, o, typ); s.gz = o.z || 1;
+    G(0, (o.fly ? -2 + sin(s.t * 2.4) * 1.6 : 0) + g * (6 + (s.gb || 0) * 3), 0, () => {
       if (!o.noFeet) sh(wd + (o.fly ? 5 : 9), dp + (o.fly ? 5 : 9), o.fly ? 9 : 2);
       if (o.under) o.under(s);
       if (o.gh) wisps(s, o.gh, { n: 7, wd: wd - 3, y: 3, len: o.gl || 34, a: .5 });
-      const g = s.g || 0; s.gz = o.z || 1; if (!o.gh && !o.fly && !o.noFeet) two(m => E(m * wd * (.45 + .24 * g), 3 + m * st * 11 - m * 5 * g, 4.4, 7.4, ft, O, 1.5));
+      if (!o.gh && !o.fly && !o.noFeet) two(m => E(m * wd * (.45 + .33 * g), 3 + m * st * 11 + m * 10 * g, 4.4, 7.4, ft, O, 1.5));
       if (o.tail) { const x = sin(s.t * 1.6 + s.p * TAU) * 5; cord([[0, 8], [x * .3, 20], [x, 30], [x * 1.6 + 5, 38]], o.tail, 4); }
       if (o.cape) { const w = wd * .92, x = sin(s.t * 1.5) * 1.6 - st * 3, l = (o.cl || 30) + abs(st) * 3; c.beginPath(); c.moveTo(-w, 0); c.quadraticCurveTo(-w - 4, l * .6, -w * .8 + x, l * .9); for (let i = 1; i <= 6; i++) c.lineTo(mix(-w * .8, w * .8, i / 6) + x, l * (i % 2 ? 1.04 : .88)); c.quadraticCurveTo(w + 4, l * .6, w, 0); c.closePath(); c.fillStyle = grad(o.cape, w, l); c.fill(); c.strokeStyle = O; c.lineWidth = 1.5; c.stroke(); line([[-w * .4, 6], [-w * .45 + x, l * .8]], tone(o.cape, -.5), 1.4, .6); line([[w * .4, 6], [w * .45 + x, l * .8]], tone(o.cape, -.5), 1.4, .6); }
       if (o.wing) wings(s, o.wing);
       if (o.back) o.back(s);
-      G(0, 0, st * 4 + (typ === "big" ? -kk * 8 : 0), () => {
+      G(0, 0, st * 4 + (typ === "big" ? -kk * 8 : 0) + trn, () => {
         // руки
-        const lx = wd - 1.4 + al * .3, y0 = -15 - al; let lh = [-lx, y0 - st * 6 + b * .5], rh = [lx, y0 + st * 6 - b * .5], le = [-(wd + 8 + al * .4), -3 - st * 3 - al * .2], re = [wd + 8 + al * .4, -3 + st * 3 - al * .2], ra = 0, la = -14, hide = 0;
+        const lx = wd - 1.4 + al * .3, y0 = -15 - al; let lh = [-lx, y0 - st * 6 + b * .5], rh = [lx, y0 + st * 6 - b * .5], le = [-(wd + 8 + al * .4), -3 - st * 3 - al * .2], re = [wd + 8 + al * .4, -3 + st * 3 - al * .2], ra = 0, la = -14, hide = 0, shp = null;
         if (typ === "swing") { rh = [mix(lx, 5, kk), y0 - k * 11 + st * 5]; re = [mix(wd + 7, wd + 3, kk), -1 - kk * 8]; ra = s.a ? mix(40, -80, (k + .35) / 1.35) : 20 + b * 2 + st * 6; }
         else if (typ === "thrust") { rh = [lx - kk * 8, y0 + 2 - k * 17 + st * 4]; re = [wd + 6 - kk * 3, -1 - kk * 8]; ra = mix(8, -5, kk) + st * 4; }
         else if (typ === "cast") { rh = [lx, y0 + 1 - kk * 9 + st * 3]; re = [wd + 7, -2 - kk * 4]; ra = mix(12, -8, kk) + b; }
@@ -246,25 +261,25 @@
         if (o.S && typ !== "big" && typ !== "bow") { lh = [-(wd - 5), y0 - 2 - st * 3 - kk * 2]; le = [-(wd + 7), -5]; }
         else if (o.Lh && typ !== "big") { const w = W[it(o.Lh)[0]]; if (w.t === "thrust" || w.t === "swing") { lh = [-lx + kk * 6, y0 + 2 - st * 4 - kk * 9]; la = mix(-14, 6, kk); } }
         if (o.pose) { const q = o.pose(s, { lh, rh, le, re, ra, la }); if (q) ({ lh = lh, rh = rh, le = le, re = re, ra = ra, la = la } = q); }
-        if (g > .01) { ({ lh, rh, le, re, ra, la } = guardPose(s, o, typ, wd, y0, { lh, rh, le, re, ra, la })); if (bow) { s.dr *= 1 - g; s.by = mix(s.by, -27 + (s.gb || 0) * 7, g); s.sy = mix(s.sy, s.by + 9, g); } }
+        if (g > .01) { ({ lh, rh, le, re, ra, la, sh: shp } = guardPose(s, o, typ, wd, y0, { lh, rh, le, re, ra, la })); if (bow) { s.dr *= 1 - g; s.by = mix(s.by, y0 - 14 + (s.gb || 0) * 6, g); s.sy = mix(s.sy, s.by + 9, g); } }
         const wrap = (a, h, w) => { if (!o.sl) return; const q = u => [mix(a[0], h[0], u), mix(a[1], h[1], u)]; line([q(.2), q(.8)], O, w + 3); line([q(.2), q(.8)], o.sl, w + .6); line([q(.3), q(.7)], tone(o.sl, .35), 1.3, .6); };
         const hand = (h, a, q) => { E(h[0], h[1], aw * .8, aw * .8, o.gl2 || sk, O, 1.4); if (o.cw && !q) claws(h[0], h[1], a, o.cn || 3, o.cz || 7.4, o.cw, o.cwd || 1.8); };
         const sh2 = wd * .86;
         limb([[-sh2, 2], le, lh], aw, ac); wrap(le, lh, aw); limb([[sh2, 2], re, rh], aw, ac); wrap(re, rh, aw);
         if (o.Lh) G(lh[0], lh[1], la, () => item(o.Lh, s));
-        if (R && !hide) G(rh[0], rh[1], ra, () => item(R, s)); if (hide && s.a < .85) A(1 - (s.a - .47) / .38, () => G(mix(rh[0], 0, .6), rh[1] - (s.a - .47) * 210, s.a * 900, () => item(R, s)));
+        const over = shp && g > .4; if (R && !hide && !over) G(rh[0], rh[1], ra, () => item(R, s)); if (hide && s.a < .85) A(1 - (s.a - .47) / .38, () => G(mix(rh[0], 0, .6), rh[1] - (s.a - .47) * 210, s.a * 900, () => item(R, s)));
         if (bow) bowD(s, bow, lh, rh);
         hand(lh, -1.35, o.Lh || o.S || typ === "big" || typ === "pole" || bow); hand(rh, -1.8, R || bow);
-        if (o.S) G(lh[0] + 1, lh[1] - 5 - kk * 2, mix(-13, -2, g), () => shield(o.S, s), 1 + .16 * g);
+        if (o.S && shp && g > .25) G(mix(lh[0] + 1, shp[0], g), mix(lh[1] - 5, shp[1], g), mix(-13, -trn, g), () => shieldF(o.S), (s.gk === 3 ? 1.4 : 1.24) * (.7 + .3 * g), (s.gk === 3 ? 1.3 : 1.2) * (.4 + .6 * g)); else if (o.S) G(lh[0] + 1, lh[1] - 5 - kk * 2, -13, () => shield(o.S, s)); if (over && R && !hide) { G(rh[0], rh[1], ra, () => item(R, s)); hand(rh, -1.8, R); }
         if ((typ === "swing" || typ === "claw") && kk > .55) L(typ === "claw" ? "M22 -36Q6 -50 -14 -38M20 -30Q6 -43 -10 -33" : "M30 -26Q14 -58 -20 -45M25 -28Q12 -50 -14 -41", "#fff6d8", 2.2, .7); if (typ === "big" && kk > .55) L("M42 -20Q20 -66 -34 -50M36 -24Q18 -58 -28 -45", "#fff6d8", 2.8, .7);
         if (typ === "cast" && kk > .2 && o.cast) glow(rh[0] - 4, rh[1] - 40, 15 * kk, o.cast, .9);
         G(0, 0, 0, () => { torso(s, o, bt, bd, wd, dp, sd, sk); }, 1 + b * .018, 1 + b * .03);
         if (o.pad) { const [pc, kind] = it(o.pad); two(m => { if (kind === "spike") for (const a of [-50, -15, 20, 55]) G(m * wd * .87, 1, m * (a + 40), () => P("M-2.4 -6L0 -15L2.4 -6Z", o.spk || "#cbbf9f", O, 1)); if (kind === "fur") P(rag(m * wd * .82, 2, 10.6, 9.6, 13, .28, 7 + m), pc); else if (kind === "rag") P(rag(m * wd * .87, 1, 9.6, 8.6, 8, .24, 7 + m), pc); else { E(m * wd * .87, 1, 8.8, 8, pc, O, 1.5); L(`M${r1(m * wd * .87 - 6)} 3.6Q${r1(m * wd * .87)} 8 ${r1(m * wd * .87 + 6)} 3.6`, tone(pc, -.45), 1.3, .8); } if (kind === "cry") for (const a of [-40, 0, 40]) shard(m * wd * .87, 1, m * a + m * 20, 13, 3, o.spk || "#a77cf0"); if (kind === "riv") rivets([[m * wd * .87 - 4, -2], [m * wd * .87 + 4, -2], [m * wd * .87, 4]], tone(pc, .55)); }); }
         if (o.on) o.on(s);
       });
-      G(0, -5 - al * .35 + kk * -2 + g * 2.6, -st * 4 + sin(s.t * .7 + sd) * 2.5 * (1 - s.w), () => head(s, o), o.hz || 1);
+      G(0, -5 - al * .35 + kk * -2 + g * 4, -st * 4 + sin(s.t * .7 + sd) * 2.5 * (1 - s.w), () => head(s, o), (o.hz || 1) * (1 - .05 * g));
       if (o.top) o.top(s);
-    }, (o.z || 1) * (1 - .03 * (s.g || 0)));
+    }, (o.z || 1) * (1 - .04 * g));
   }
   const quiver = (col = "#6d4327", fl = "#b8412c") => () => G(9, 12, 28, () => { P("M-4 -7L4 -7L3 9L-3 9Z", col); for (const x of [-2.4, 0, 2.4]) { L(`M${x} -6L${x} -14`, "#caa56a", 1.3); P(`M${x - 1.7} -15L${x} -11L${x + 1.7} -15L${x} -18Z`, fl, O, .7); } });
   function bowD(s, v, lh, rh) {
@@ -300,11 +315,11 @@
   function quad(s, o) {
     if (s.z) return lying("quad", s, o);
     const st = sin(s.p * TAU) * s.w, k = s.k, kk = s.kk, b = s.b, L0 = o.len || 18, wd = o.wd || 14, f = o.fur || "#6f655b", d = o.dk || tone(f, -.35), j = o.j == null ? .15 : o.j, lg = o.leg || f, y = -k * 11, pw = o.pw || 4.4;
-    G(0, (o.oy || 0) + (o.fly ? sin(s.t * 2.2) * 1.5 : 0), 0, () => {
+    G(0, (o.oy || 0) + (o.fly ? sin(s.t * 2.2) * 1.5 : 0) + (s.g || 0) * 4, 0, () => {
       sh(wd + 9, L0 + 14, 4); if (o.under) o.under(s);
       const paw = (x, yy, fr) => { E(x, yy, pw, pw * 1.5, lg, O, 1.5); if (o.hoof) P(`M${r1(x - pw)} ${r1(yy - 2)}Q${r1(x)} ${r1(yy - pw * 2.4)} ${r1(x + pw)} ${r1(yy - 2)}Z`, o.hoof, O, 1.2); else claws(x, yy - pw, -Math.PI / 2, 3, fr ? (o.cz || 11) : 7.6, o.cw || "#e7dcc4", o.cwd || 1.5); };
       const [tn, tc, tl, tw, tt] = it(o.tail || ["bush", d]); if (TAIL[tn]) TAIL[tn](s, L0 + 7, tc || d, tl, tw, tt);
-      two(m => paw(m * wd, L0 + 4 - m * st * 8)); two(m => paw(m * (wd + 1.5), -12 + m * st * 9 + y - kk * 8, 1));
+      two(m => paw(m * wd, L0 + 4 - m * st * 8)); const g = s.g || 0, gp = g > .3 && !o.hoof && !o.noHead && !o.hum; if (!gp) two(m => paw(m * (wd + 1.5 + g * 3), -12 + m * st * 9 + y - kk * 8 - g * 4, 1));
       if (o.wing) G(0, -2 + y * .5, 0, () => wings(s, o.wing));
       G(0, y * .5, st * 3, () => {
         G(0, 0, 0, () => {
@@ -314,10 +329,11 @@
         }, 1 + b * .02, 1);
         if (o.on) o.on(s, wd, L0);
       });
-      const hs = o.noHead ? [] : o.hs || [o.h]; hs.forEach((h, i) => { const x = hs.length > 1 ? (i ? 9 : -9) : 0; G(x, -16 + y - (o.nk || 0), -st * 5 + (hs.length > 1 ? (i ? 14 : -14) : 0) + sin(s.t * .8 + i) * 2 * (1 - s.w), () => { if (o.nk) P(`M-7 14Q-8 0 -6 -3L6 -3Q8 0 7 14Z`, f); if (o.hum) return; const q = { sk: f, hc: d, ...h }; (HD[q.hd] || HD.beast)(s, q); if (q.horns) { const [n, col, kz] = it(q.horns); HORN[n](col || "#cdbf9c", kz); } if (q.crown) crownP(q.crown, 1); if (q.face2) q.face2(s); }, h && h.z || 1); });
+      const hs = o.noHead ? [] : o.hs || [o.h]; hs.forEach((h, i) => { const x = hs.length > 1 ? (i ? 9 : -9) : 0; G(x, -16 + y - (o.nk || 0) + g * (gp ? 7 : 2), -st * 5 + (hs.length > 1 ? (i ? 14 : -14) : 0) + sin(s.t * .8 + i) * 2 * (1 - s.w), () => { if (o.nk) P(`M-7 14Q-8 0 -6 -3L6 -3Q8 0 7 14Z`, f); if (o.hum) return; const q = { sk: f, hc: d, ...h }; (HD[q.hd] || HD.beast)(s, q); if (q.horns) { const [n, col, kz] = it(q.horns); HORN[n](col || "#cdbf9c", kz); } if (q.crown) crownP(q.crown, 1); if (q.face2) q.face2(s); }, h && h.z || 1); });
       if (o.hum) G(0, -14 + y, 0, () => hum(s, { ...o.hum, noFeet: 1 }));
+      if (gp) { const hl = -16 - (o.nk || 0) + g * 7, u = (s.gb || 0) * 5; two(m => { limb([[m * (wd - 1), -4], [m * (wd + 5), -15], [m * mix(wd + 1, pw + 1.6, g), mix(-12, hl - ((o.h || {}).hl || 12) * .82, g) + u]], pw * 1.7, lg); paw(m * mix(wd + 1.5, pw + 1.4, g), mix(-12, hl - ((o.h || {}).hl || 12) * .9, g) + u, 1); }); }          // зверь пригнулся и закрыл морду лапами
       if (o.top) o.top(s, wd, L0);
-    }, o.z || 1);
+    }, (o.z || 1) * (1 - .04 * (s.g || 0)));
   }
 
   /* ===== птица и прочие крылатые: тело, хвост, крылья в размахе ===== */
@@ -327,7 +343,7 @@
     G(0, y + sin(s.t * 2.6) * 1.2, 0, () => {
       sh((o.wl || 40) * .8, 20, 12);
       if (o.tl) o.tl(s); else if (o.tail !== 0) { const n = o.tn || 3; for (let i = -n + 1; i < n; i++) G(0, bl - 4, i * 11 + sin(s.t * 2) * 2, () => P(`M-3 0L-3.6 ${(o.tll || 20) - abs(i) * 2}L0 ${(o.tll || 20) + 3 - abs(i) * 2}L3.6 ${(o.tll || 20) - abs(i) * 2}L3 0Z`, i % 2 ? d : col, O, 1.1)); }
-      wings(s, o.wing || ["feather", d, o.wl || 40]);
+      wings({ ...s, gw: s.g || 0 }, o.wing || ["feather", d, o.wl || 40]);
       if (o.feet && s.kk > .15) two(m => claws(m * 5, -bl, -1.57 + m * .2, 3, 11, "#e2c67a", 2));
       P(o.j === 0 ? `M${-bw} 0Q${-bw} ${-bl} 0 ${-bl}Q${bw} ${-bl} ${bw} 0Q${bw} ${bl} 0 ${bl}Q${-bw} ${bl} ${-bw} 0Z` : rag(0, 0, bw, bl, 17, o.j || .16, 9), col); L(`M-3 -6l-1 5M3 -6l1 5M-4 2l-1 5M4 2l1 5M0 -2l0 5`, tone(col, .4), 1.3, .5);
       if (o.on) o.on(s);
@@ -337,14 +353,14 @@
   }
 
   /* ===== многоногие: лапы по n пар; тело — функция body(s) ===== */
-  const legs = (s, o) => { const n = o.n || 4, l1 = o.l1 || 17, l2 = o.l2 || 19, w = o.w || 3.4, col = o.col, a0 = o.a0 == null ? -52 : o.a0, a1 = o.a1 == null ? 48 : o.a1, bx = o.bx || 8, by = o.by || 12, kn = o.kn == null ? 26 : o.kn; two(m => { for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : .5, ph = sin(s.p * TAU + (i + (m > 0 ? 1 : 0)) * Math.PI) * s.w * 13 + sin(s.t * 1.4 + i) * 1.2 - (i === 0 ? s.kk * 18 : 0), a = (mix(a0, a1, u) + ph) * RAD, x = bx, y = (u - .5) * by * 2 + (o.y || 0), kx = x + cos(a) * l1, ky = y + sin(a) * l1, a2 = a + (u < .5 ? -1 : 1) * kn * RAD; const p = [[m * x * .4, y], [m * kx, ky], [m * (kx + cos(a2) * l2), ky + sin(a2) * l2]]; line(p, O, w + 2.6); line(p, col, w); line([p[1], p[2]], tone(col, o.tip == null ? -.3 : o.tip), w * .72); E(p[1][0], p[1][1], w * .62, w * .62, tone(col, .12), 0); } }); };
+  const legs = (s, o) => { const n = o.n || 4, l1 = o.l1 || 17, l2 = o.l2 || 19, w = o.w || 3.4, col = o.col, a0 = o.a0 == null ? -52 : o.a0, a1 = o.a1 == null ? 48 : o.a1, bx = o.bx || 8, by = o.by || 12, kn = o.kn == null ? 26 : o.kn; two(m => { for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : .5, ph = sin(s.p * TAU + (i + (m > 0 ? 1 : 0)) * Math.PI) * s.w * 13 + sin(s.t * 1.4 + i) * 1.2 - (i === 0 ? s.kk * 18 + (s.g || 0) * 24 : 0), a = (mix(a0, a1, u) + ph) * RAD, x = bx, y = (u - .5) * by * 2 + (o.y || 0), kx = x + cos(a) * l1, ky = y + sin(a) * l1, a2 = a + (u < .5 ? -1 : 1) * kn * RAD; const p = [[m * x * .4, y], [m * kx, ky], [m * (kx + cos(a2) * l2), ky + sin(a2) * l2]]; line(p, O, w + 2.6); line(p, col, w); line([p[1], p[2]], tone(col, o.tip == null ? -.3 : o.tip), w * .72); E(p[1][0], p[1][1], w * .62, w * .62, tone(col, .12), 0); } }); };
   function bug(s, o) { if (s.z) o = { ...o, ...s.zo, legs: { ...o.legs, l1: (o.legs.l1 || 16) * .66, l2: (o.legs.l2 || 16) * .7, ...((s.zo || {}).lg || {}) } }; G(0, -s.k * 11, sin(s.p * TAU) * s.w * 3, () => { sh(o.sx || 30, o.sy || 28, 3); if (o.under) o.under(s); legs(s, o.legs); o.body(s); if (o.top) o.top(s); }, o.z || 1); }
   const pincer = (x, y, m, l, col, open = 0, w = 1) => G(x, y, 0, () => { P(`M0 6Q${10 * w} 4 ${9 * w} ${-l * .4}Q${8 * w} ${-l * .8} ${1.6 + open} ${-l}Q${4 * w} ${-l * .5} ${2 * w} ${-l * .34}Q${-1 * w} ${-l * .3} ${-5 * w - open} ${-l * .82}Q${-9 * w} ${-l * .3} ${-6 * w} 2Z`, col, O, 1.6); L(`M${5 * w} 2Q${7 * w} ${-l * .3} ${5 * w} ${-l * .66}`, tone(col, .4), 1.3, .6); }, m, 1);
   const mand = (y, col, l = 11, s) => two(m => G(m * 3.6, y, m * (8 - (s ? s.kk * 22 : 0)), () => P(`M${-m * 2} 0Q${m * 7} ${-l * .5} ${m * .4} ${-l}Q${m * 2} ${-l * .4} ${m * 1.4} 0Z`, col, O, 1.2)));
 
   /* ===== червь, змея: цепочка колец от хвоста к голове ===== */
   function worm(s, o) {
-    if (s.z) return lieWorm(s, o);
+    if (s.z) return lying("worm", s, o);
     const n = o.n || 13, w = o.w || 9, A0 = o.am == null ? 11 : o.am, y1 = o.y1 || 40, y2 = o.y2 || -18, fr = o.fr || 4.2, ph = s.t * (o.sp || 1.1) + s.p * TAU, pts = []; for (let i = 0; i < n; i++) { const u = i / (n - 1); pts.push([sin(u * fr + ph) * A0 * (1 - u * .72) * (.75 + .25 * sin(u * 3)), mix(y1, y2 - s.k * 14, u), w * (o.head ? .34 + .7 * Math.pow(u, .55) : .55 + .5 * sin(u * 2.6)), u]); }
     sh(w * 2.2, (y1 - y2) * .62, 8); if (o.under) o.under(s);
     if (o.smooth) { curveW(pts, O, 1.8); curveW(pts, o.col, 0); pts.forEach((p, i) => { if (i % 2) line([[p[0] - p[2] * .7, p[1] + 1], [p[0], p[1] - 2.4], [p[0] + p[2] * .7, p[1] + 1]], tone(o.col, -.45), 1.6, .6); E(p[0] - p[2] * .3, p[1], p[2] * .2, p[2] * .3, "!" + tone(o.col, .45), 0); }); }
@@ -379,7 +395,7 @@
     two(m => blk(m * 12, 6 + m * st * 13, 8.4, 11, 30 + m, d));
     if (o.wing) wings(s, o.wing); if (o.back) o.back(s);
     G(0, 0, st * 4, () => {
-      const one = o.one, lh = [mix(-(wd + 7), one ? -(wd + 5) : -13, kk), -18 - st * 7 - (one ? 0 : k * 18) + b], rh = [mix(wd + 7, 12, kk), -18 + st * 7 - k * 18 - b], le = [-(wd + 13) + kk * 5, -1 - st * 4 - kk * 7], re = [wd + 13 - kk * 5, -1 + st * 4 - kk * 7];
+      const one = o.one, lh = [mix(-(wd + 7), one ? -(wd + 5) : -13, kk), -18 - st * 7 - (one ? 0 : k * 18) + b], rh = [mix(wd + 7, 12, kk), -18 + st * 7 - k * 18 - b], le = [-(wd + 13) + kk * 5, -1 - st * 4 - kk * 7], re = [wd + 13 - kk * 5, -1 + st * 4 - kk * 7], g = s.g || 0; if (g) { const u = (s.gb || 0) * 6, V = [[lh, 9, -31 + u], [rh, -8, -25 + u], [le, -(wd + 6), -17], [re, wd + 6, -16]]; for (const [q, x, y] of V) { q[0] = mix(q[0], x, g); q[1] = mix(q[1], y, g); } }          // голем скрестил кулаки перед собой
       const arm = (sx, e, h, q) => { if (an) limb([[sx, 3], e, h], o.aw || 9, d); else line([[sx, 3], e, h], O, 4); blk(mix(e[0], h[0], .3), mix(e[1], h[1], .3), fz * .92, fz * .94, q, d); crk(mix(e[0], h[0], .3), mix(e[1], h[1], .3), fz * .7, q); };
       arm(-wd * .9, le, lh, 41); arm(wd * .9, re, rh, 42);
       if (o.R) G(rh[0], rh[1], s.a ? mix(40, -60, (k + .35) / 1.35) : 16, () => item(o.R, s)); if (o.L) o.L(s, lh); else { blk(lh[0], lh[1], fz, fz * .95, 43, o.fc || col); crk(lh[0], lh[1], fz, 7); if (o.cw) claws(lh[0], lh[1] - 3, -1.45, 4, 15, o.cw, 2.8); }
@@ -618,7 +634,7 @@
     "boulder-beetle": s => bug(s, { legs: { n: 3, col: "#4a3a30", l1: 23, l2: 14, w: 5 }, sx: 36, sy: 34, body: s => { LO(`M0 -26Q-3 -34 0 ${-45}`, "#6a4a38", 5.4); two(m => LO(`M${m * 7} -24Q${m * 17} -30 ${m * 10} -40`, "#6a4a38", 3.4)); E(0, -19, 13, 10, "#5a4234", O, 1.6); P(poly(0, 7, 26, 25, 13, .05, 3), "#8a7a6a", O, 1.9); L("M0 -18L0 32M-24 0L-9 -5L0 3L10 -6L24 -1M-22 18L-8 13L0 18L10 12L22 18M-9 -5L-8 13M10 -6L10 12", "#5a3a2a", 2, .8); L("M-18 -6Q-12 -14 -4 -15", "#d8cbb8", 2.2, .6); eyes(6, -24, "#ffb02a", 1.5); } }),
     "wall-bug": s => bug(s, { z: .94, legs: { n: 3, col: "#8a7a64", l1: 18, l2: 13, w: 3.8, a0: -56, a1: 40 }, body: s => { two(m => L(`M${m * 4} -23Q${m * 9} -30 ${m * 13} -31`, "#a08c70", 2)); mand(-20, "#5a4c3a", 8, s); E(0, -16, 11, 8, "#8a7a64", O, 1.6); for (let i = 5; i >= 0; i--) { const w = 19 - abs(i - 1.6) * 2.6, y = -9 + i * 7; P(`M${-w} ${y}Q0 ${y - 9} ${w} ${y}L${w - 1} ${y + 8}Q0 ${y + 3} ${1 - w} ${y + 8}Z`, i % 2 ? "#9a8a70" : "#a5957a", O, 1.5); } eyes(6, -20, "#ffb84a", 1.4); } }),
     "gear-beetle": s => bug(s, { z: .94, legs: { n: 3, col: "#9a6a3c", l1: 19, l2: 14, w: 3 }, body: s => { mand(-19, "#8d9298", 11, s); E(0, -13, 10, 8.4, "#a86a3c", O, 1.5); E(0, 8, 18.4, 19.4, "#b8743e", O, 1.8); gear(-6, 3, 8, "#d8a052", s.t); gear(7, 13, 7, "#c8c8c0", -s.t * 1.15); gear(-6, 18, 4.6, "#a8703a", -s.t * 1.6); L("M0 -11L0 27", "#5a3014", 1.4, .7); rivets([[-14, 0], [14, 0], [-15, 14], [15, 14]], "#ffe2b0", 1.1); eyesG(4.4, -17, "#ffd24a", 1.5); } }),
-    "trap-crab": s => bug(s, { z: .98, legs: { n: 3, col: "#7a4a34", l1: 19, l2: 14, w: 3.6, a0: -14, a1: 58 }, sx: 32, body: s => { two(m => { limb([[m * 14, -8], [m * 25, -14], [m * (19 - s.kk * 5), -23]], 6, "#7a4a34"); pincer(m * (19 - s.kk * 5), -24, m, 21, "#94583a", 2 - s.kk * 2); }); E(0, 3, 21, 17, "#8a5238", O, 1.8); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; G(cos(a) * 16, 3 + sin(a) * 12.4, i * 22.5 - 90, () => P("M-2.6 0L0 6.4L2.6 0Z", "#c8b8a8", O, .9)); } E(0, 3, 8.4, 6, "#4a2a1e", O, 1.2); rivets([[0, 3]], "#d8a080", 2); eyesG(5, -13, "#ffb04a", 1.5); } }),
+    "trap-crab": s => bug(s, { z: .98, legs: { n: 3, col: "#7a4a34", l1: 19, l2: 14, w: 3.6, a0: -14, a1: 58 }, sx: 32, body: s => { if (s.z) two(m => { limb([[m * 15, -6], [m * 24, -14], [m * 11, -20]], 6, "#7a4a34"); G(m * 11, -20, m * -64, () => pincer(0, 0, m, 17, "#94583a", .3)); }); else two(m => { limb([[m * 14, -8], [m * 25, -14], [m * (19 - s.kk * 5), -23]], 6, "#7a4a34"); pincer(m * (19 - s.kk * 5), -24, m, 21, "#94583a", 2 - s.kk * 2); }); E(0, 3, 21, 17, "#8a5238", O, 1.8); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; G(cos(a) * 16, 3 + sin(a) * 12.4, i * 22.5 - 90, () => P("M-2.6 0L0 6.4L2.6 0Z", "#c8b8a8", O, .9)); } E(0, 3, 8.4, 6, "#4a2a1e", O, 1.2); rivets([[0, 3]], "#d8a080", 2); eyesG(5, -13, "#ffb04a", 1.5); } }),
     "sand-scorpion": s => scorp(s, { col: "#b57a44", dk: "#8a5a30", z: .92 }), "big-stinger": s => scorp(s, { col: "#4a342a", dk: "#33231c", hot: "#ff8a2a", st: "#a8d84a" }),
     "mirage-scorpion": s => A(.8, () => scorp(s, { col: "#cdb48c", dk: "#a898b8", glow: 1, st: "#ffe8b0" })),
     "trap-queen": s => bug(s, { sx: 34, sy: 32, legs: { n: 3, col: "#7a4a38", l1: 22, l2: 21, w: 3.8, a0: -30, a1: 64, tip: .1 }, body: s => { E(0, 14, 14, 15, "#5a3a30", O, 1.6); two(m => G(m * 13, -7, m * (34 - s.kk * 44), () => P(`M0 2Q${m * 12} -12 ${m * 3} ${-34}Q${m * 4} -14 ${-m * 4} 0Z`, "#c0a890", O, 1.4))); hum(s, { noFeet: 1, z: .86, wd: 15, aw: 4, sk: "#cdbcb0", ac: "#7a5040", bt: "robe", bd: "#7a1f22", hd: "hair", hs: "long", hc: "#2a1c1a", crown: "#a8784a", eye: "#ff4a2a", eg: 1, pad: ["#8a5a44", "spike"], both: 1 }); } }),
@@ -797,6 +813,8 @@
   // Лицо лежащего: центр в нуле, лоб к −y, подбородок к +y (к телу).
   function faceZ(s, o) {
     if (o.crown) { const k = o.crown; o = { ...o, crown: null }; faceZ(s, o); P("M-10.6 -5L-13 -15.4L-6.4 -11L0 -18.6L6.4 -11L13 -15.4L10.6 -5Q0 -9 -10.6 -5Z", k, O, 1.4); for (const [x, y] of [[-7, -8.6], [0, -10.6], [7, -8.6]]) E(x, y, 1.4, 1.4, tone(k, .5), O, .7); return; }          // корона на лбу
+    if (o.hd === "owl") { const f = o.sk, d = o.hc || tone(f, -.3); two(m => P(`M${m * 4} -9L${m * 13} -17L${m * 12} -4Z`, d, O, 1.3)); P(rag(0, 0, 12.6, 12.2, 15, .12, 4), f); two(m => { E(m * 5, -1, 5.4, 5.2, tone(f, .2), O, 1.1); L(`M${r1(m * 5 - 3)} -1Q${m * 5} 1.8 ${r1(m * 5 + 3)} -1`, lidC(tone(f, .2)), 1.8); }); P("M-2 1.4L0 7.4L2 1.4Z", "#d9b25a", O, 1); return; }          // сова: веки на лицевом диске
+    if (o.hd === "egg") { E(0, 0, 10.8, 12.6, o.sk); L("M-5.4 -7.4Q0 -11 5.4 -7.4", tone(o.sk, .5), 1.7, .6); L("M4 11L1.6 5L5 0L3 -5", tone(o.sk, -.5), 1.2, .75); return; }          // безликий: гладкий камень с трещиной
     if (o.hd === "bell") { const k = o.hc || "#b88a3a"; E(0, 0, 14, 14, k, O, 1.7); E(0, 0, 10, 10, tone(k, .1), tone(k, -.5), 1); E(0, 0, 4, 4, tone(k, .3), O, 1.1); L("M-9 -6Q-5 -10.4 0 -11", "#fff3c8", 1.8, .7); return; }          // безликий: вместо лица — колокол
     const sk = o.sk || "#c99a76", hd = o.hd || "hair", hc = o.hc || "#3a281b", b = s.b, ko = s.z > 1, dkk = tone(sk, -.5);
     const mouth = (y = 7.8, w = 2.2) => (ko ? L(`M${-w} ${y + .6}Q0 ${y - .8} ${w} ${y + .6}`, tone(sk, -.62), 1.4) : E(0, y, w * .82, 1.1 + .55 * b, "!#5c231b", tone(sk, -.6), .8));
@@ -822,7 +840,7 @@
       if (o.mane) P(rag(0, 0, w + 6, w + 6.4, 17, .24, 8), o.mane); if (drag) two(m => { if (o.horns) LO(`M${m * 7} -7.6Q${m * 14} -13 ${m * 17.6} -4.6`, it(o.horns)[1] || o.hn || "#d9caa2", 3.4); else LO(`M${m * 5} -8Q${m * 13} -13 ${m * 11} -22`, o.hn || "#d9caa2", 3.6); P(`M${m * 7} -1L${m * 15} -5L${m * 9} 5Z`, tone(f, -.25), O, 1.1); });
       if (ear === "side") two(m => { G(m * w * .8, -w * .42, m * 66, () => { E(0, -7, 4, 8.4, d, O, 1.3); E(0, -7, 1.9, 5.4, inn, 0); }); }); else if (ear === "long") two(m => { P(`M${m * 3} -7Q${m * 5} -24 ${m * 11} -25Q${m * 14} -14 ${m * 9} -4Z`, d, O, 1.4); P(`M${m * 5.6} -9Q${m * 7.4} -20 ${m * 10} -21Q${m * 11.4} -14 ${m * 8.4} -7Z`, inn, 0); }); else if (ear === "round" || ear === "big") two(m => { const r = ear === "big" ? w * .62 : w * .4; E(m * w * .86, -w * .72, r, r, d, O, 1.3); E(m * w * .86, -w * .72, r * .58, r * .58, inn, 0); }); else if (ear) two(m => { P(`M${r1(m * w * .3)} ${r1(-w * .82)}L${r1(m * w * 1.02)} ${r1(-w * 1.62)}L${r1(m * w * 1.02)} ${r1(-w * .2)}Z`, d, O, 1.4); P(`M${r1(m * w * .5)} ${r1(-w * .82)}L${r1(m * w * .9)} ${r1(-w * 1.28)}L${r1(m * w * .9)} ${r1(-w * .46)}Z`, inn, 0); });
       if (o.horse) {          // конская морда: длинная, с проточиной
-        P(`M-9.4 -6Q-9 -12 0 -12.6Q9 -12 9.4 -6Q9 2 6.4 9Q7.4 16 0 17.4Q-7.4 16 -6.4 9Q-9 2 -9.4 -6Z`, f); P("M-3 -11L-2 4L0 8L2 4L3 -11Z", o.hc || d, O, .9); P("M-6.6 9.6Q0 6.6 6.6 9.6Q7.4 16 0 17.4Q-7.4 16 -6.6 9.6Z", tone(f, .2), O, 1.1); two(m => E(m * 3, 12.4, 1.1, 1.5, "!#1a100c", 0)); L("M-3 15Q0 16 3 15", "#20120c", 1.1); lid(6, -2, 2.5, 1.8, lidC(f)); if (o.horse !== 1) shard(0, -4, 0, 13, 3, o.horse); return; }
+        P(`M-9.4 -6Q-9 -12 0 -12.6Q9 -12 9.4 -6Q9 2 6.4 9Q7.4 16 0 17.4Q-7.4 16 -6.4 9Q-9 2 -9.4 -6Z`, f); P("M-3 -11L-2 4L0 8L2 4L3 -11Z", o.hc || d, O, .9); P("M-6.6 9.6Q0 6.6 6.6 9.6Q7.4 16 0 17.4Q-7.4 16 -6.6 9.6Z", tone(f, .2), O, 1.1); two(m => E(m * 3, 12.4, 1.1, 1.5, "!#1a100c", 0)); L("M-3 15Q0 16 3 15", "#20120c", 1.1); lid(6, -2, 2.5, 1.8, lidC(f)); if (o.ring) { c.beginPath(); c.arc(0, 15.6, 3.4, .2, Math.PI - .2); c.strokeStyle = O; c.lineWidth = 3.6; c.stroke(); c.strokeStyle = o.ring; c.lineWidth = 2; c.stroke(); } if (typeof o.horse === "string") shard(0, -4, 0, 13, 3, o.horse); return; }
       if (o.beard) P("M-6 8Q-6 20 0 27Q6 20 6 8Z", o.beard, O, 1.3);
       P(drag ? `M${-w} -2Q${-w} ${-w} 0 ${-w - 1}Q${w} ${-w} ${w} -2Q${w * .9} 7 ${w * .5} 11Q0 15 ${-w * .5} 11Q${-w * .9} 7 ${-w} -2Z` : rag(0, 0, w, w * 1.04, 15, o.hj == null ? .1 : Math.min(.1, o.hj), 6), f); if (!drag) L(`M0 ${r1(-w * .8)}L0 -2`, tone(f, -.45), 1.5, .45); else L("M0 -8L0 2M-4 -7l1.6 4M4 -7l-1.6 4", tone(f, -.45), 1.3, .55);
       if (drag) {
@@ -919,6 +937,7 @@
       if (tn === "stub") E(R * .92, R * .26, 4.6, 4.4, tc || d, O, 1.4);
       else if (tn === "bush" || tn === "hair" || tn === "fire") { const wz = u => (o.zw || 6.6) * (.55 + 1.1 * sin(Math.min(1, u * 1.08 + .1) * 2.7)); for (let q = 0; q < 2; q++) for (let i = 0; i <= n; i++) { const u = i / n, p = bz(u), r = max(1.6, wz(u)); if (q) E(p[0], p[1], r, r, "!" + (u > .72 && o.zc ? o.zc : tone(tc || d, u < .5 ? 0 : .04)), 0); else E(p[0], p[1], r + 1.5, r + 1.5, "!" + O, 0); } const pt = []; for (let i = 2; i <= 13; i++) pt.push(bz(i / n)); line(pt.map(p => [p[0] - .8, p[1] - 2]), tone(tc || d, .42), 1.8, .45); }
       else cord([T0, [R * 1.12, R * .62], [R * .74, R * 1.06], [R * .1, R * 1.08], [-R * .7, R * 1.12]], tc || d, tw || 2.4);
+      if (o.ztip) G(-R * .7, R * 1.12, 96, () => o.ztip(s));          // что привязано к хвосту
       face();
       if (o.zon) o.zon(s, R);
     }, o.z || 1);
@@ -938,7 +957,7 @@
     const bat = !!o.wing && it(o.wing)[0] === "bat", wc = bat ? it(o.wing)[1] : o.dk || tone(o.col, -.3), h = { sk: o.col, hc: o.dk, ...(bat ? null : { hd: "bird" }), ...o.h }, b = s.b, dk = tone(wc, -.5);
     G(0, 0, 0, () => { sh(27, 30, 4); two(m => { L(`M${m * 3} 24L${m * 5} 32`, O, 4); L(`M${m * 3} 24L${m * 5} 32`, "#8a6a4c", 2); }); P(rag(0, 2, 13, 22, 17, .14, 9), o.col);
       const fold = (m, y) => { P(`M${m * -5} ${-13 + y}Q${m * 13} -25 ${m * 23} -9L${m * 25} -15Q${m * 27} 8 ${m * 15} 21Q${m * 5} 31 ${m * -3} 29Q${m * -13} 24 ${m * -11} 8Q${m * -10} -4 ${m * -5} ${-13 + y}Z`, wc, O, 1.7); LO(`M${m * 25} -15L${m * 21} -9Q${m * 22} 10 ${m * -3} 28`, tone(wc, -.2), 2, 0); L(`M${m * 21} -9Q${m * 10} 4 ${m * -8} 20M${m * 21} -9Q${m * 6} -8 ${m * -10} 6`, dk, 1.5, .75); };
-      G(0, 2, 0, () => { fold(-1, 0); fold(1, 1); }, 1 + b * .03, 1 + b * .02); G(0, -20, 0, () => { const q = { ...s, z: 0, k: 0, kk: 0 }, w = { ...h, face2: bat ? null : h.face2 }; HD[h.hd] ? HD[h.hd](q, w) : head(q, w); }, 1.06);
+      G(0, 2, 0, () => { fold(-1, 0); fold(1, 1); }, 1 + b * .03, 1 + b * .02); G(0, -20, 0, () => { const q = { ...s, z: 0, k: 0, kk: 0 }, w = { ...h, face2: bat ? null : h.face2 }; h.hd === "owl" ? faceZ(s, w) : HD[h.hd] ? HD[h.hd](q, w) : head(q, w); }, 1.06);
     }, o.z || 1);
   }
   // Голем сложился в груду: кулаки и ступни подобраны, трещины едва тлеют.
@@ -975,7 +994,7 @@
   // Червь свернулся кольцом, пасть сжата. Слизь растеклась и мерно вздымается.
   function lieWorm(s, o) {
     const w = (o.w || 9) * (o.smooth ? 1.36 : .86), n = o.smooth ? 34 : 22, b = s.b, pt = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = u * (o.smooth ? 1.9 : 1.5) * TAU + 2.2, r = mix(w * 2.05, w * .1, Math.pow(u, 1.15)); pt.push([cos(a) * r, sin(a) * r * .94, w * (o.smooth ? .26 + .3 * Math.pow(u, .5) : .42 + .56 * Math.pow(u, .5)) * (1 + b * .02), a / RAD]); }
-    G(0, 0, 0, () => { sh(w * 2.9, w * 2.8, 4); if (o.under) o.under(s); if (o.smooth) { for (let i = 1; i < n; i++) { curveW([pt[i - 1], pt[i]], O, 1.8); if (i > 1) curveW([pt[i - 2], pt[i - 1]], o.col, 0); } curveW([pt[n - 2], pt[n - 1]], o.col, 0); pt.forEach((p, i) => { E(p[0], p[1], p[2] * .3, p[2] * .3, "!" + tone(o.col, i % 2 ? .35 : -.3), 0); if (o.zg && i % 4 === 2) glow(p[0], p[1], 10, o.zg, .26 + .12 * b); }); } else pt.forEach((p, i) => { G(p[0], p[1], p[3], () => { E(0, 0, p[2] * 1.05, p[2] * .84, i % 2 && o.col2 ? o.col2 : o.col, O, 1.5); if (o.sp2) P(`M${r1(p[2] * .96)} -2L${r1(p[2] * .96 + 5)} 0L${r1(p[2] * .96)} 2Z`, o.sp2, O, 1); }); if (o.seg) o.seg(s, p, i); }); if (o.smooth) G(-2, 1, 200, () => { E(0, -3, w * .74, w * 1.1, tone(o.col, .1), O, 1.6); lid(w * .34, -4, 2.8, 1.8); two(m => E(m * 2, -w - 1, 1, 1, "!#0a1a16", 0)); L(`M0 ${r1(w * .7)}L0 -2`, tone(o.col, -.4), 1.3, .6); }); else G(0, 0, 0, () => o.hd(s, w), .82); }, o.z || 1);
+    G(0, 0, 0, () => { sh(w * 2.9, w * 2.8, 4); if (o.under) o.under(s); if (o.smooth) { for (let i = 1; i < n; i++) { curveW([pt[i - 1], pt[i]], O, 1.8); if (i > 1) curveW([pt[i - 2], pt[i - 1]], o.col, 0); } curveW([pt[n - 2], pt[n - 1]], o.col, 0); pt.forEach((p, i) => { E(p[0], p[1], p[2] * .3, p[2] * .3, "!" + tone(o.col, i % 2 ? .35 : -.3), 0); if (o.zg && i % 4 === 2) glow(p[0], p[1], 10, o.zg, .26 + .12 * b); }); if (o.smooth && o.zln) { line(pt.slice(1, n - 3), tone(o.zln, -.35), 4.4, .8); line(pt.slice(1, n - 3), o.zln, 2, .6 + .3 * b); } } else pt.forEach((p, i) => { G(p[0], p[1], p[3], () => { E(0, 0, p[2] * 1.05, p[2] * .84, i % 2 && o.col2 ? o.col2 : o.col, O, 1.5); if (o.sp2) P(`M${r1(p[2] * .96)} -2L${r1(p[2] * .96 + 5)} 0L${r1(p[2] * .96)} 2Z`, o.sp2, O, 1); }); if (o.seg) o.seg(s, p, i); }); if (o.smooth) G(-2, 1, 200, () => { if (o.zhn) two(m => LO(`M${m * 6} -1Q${m * 15} 2 ${m * 13} 13`, o.zhn, 3.6)); E(0, -3, w * .74, w * 1.1, tone(o.col, .1), O, 1.6); lid(w * .34, -4, 2.8, 1.8); two(m => E(m * 2, -w - 1, 1, 1, "!#0a1a16", 0)); L(`M0 ${r1(w * .7)}L0 -2`, tone(o.col, -.4), 1.3, .6); }); else G(0, 0, 0, () => o.hd(s, w), .82); }, o.z || 1);
   }
   function lieBlob(s, o) { const q = { ...s, zin: 1 }, zo = s.zo || {}, R = o.R || 25; G(0, 2, 0, () => { blob(q, { ...o, ...zo }); if (zo.lid) { const col = o.ed || tone(o.col, -.62); lid(R * .27, -R * .14, R * .14, 2.2, col); E(0, R * .12, R * .06, R * (.05 + .025 * s.b), "!" + col, 0); } }, 1.08 + s.b * .025, .98 + s.b * .04); }
   // Кто не ложится (кристаллы, плесень, вихрь): своя фигурка, но тусклее, ниже и дышит медленно.
@@ -1003,10 +1022,37 @@
     "tomb-guardian": { onz: () => { P("M-11 24L-11 3Q0 -5 11 3L11 24Z", "#9a9d94", O, 1.7); L("M0 4L0 16M-4.4 8L4.4 8", "#4a4c46", 2.2); E(-20, 12, 5, 3, "!#5f7a3c", 0); E(8, 22, 4, 2.2, "!#5f7a3c", 0); } },
     "grave-mold": still("grave-mold", { kx: 1.04, ky: .9, on: () => { for (const [x, y] of [[-13, -5], [9, -10], [2, 8]]) L(`M${x - 4} ${y}Q${x} ${y + 3.4} ${x + 4} ${y}`, "#7a7858", 1.8); } }), "mine-pony": { hh: { horse: "#a77cf0", ear: "tri" }, tail: ["hair", "#4a3e48"], j: .08, zh: 1.02 }, "singing-crystal": still("singing-crystal", { a: .86, t: .1 }),
   });
+  // Третий этаж и его разломы.
+  "orc-wolf orc-falcon orc-scout orc-spear orc-thrower orc-guard orc-shaman orc-executioner orc-chief silence-keeper echo-jackal toll-guard shrieker bell-ringer toll-hunter stone-acolyte dust-cherub marble-halberdier marble-guardian marble-saint grey-vulture pack-leader tracker-hunter keen-raven silent-predator ember-reaper ash-executioner forge-smith ash-owl trap-master trap-queen mourner lost-trail lost-wanderer witch-owl maid-shade witch-cat fog-lantern faceless-sculptor bone-ranger scarecrow changeling".split(" ").forEach((id, i) => { SLP[id] = { zp: HANDS[(i * 3 + (i / 5 | 0)) % 5] }; });
+  const curl = { lg: { l1: 14, l2: 12, kn: 112, a0: -40, a1: 48 } };
+  Object.assign(SLP, {
+    // Сундук захлопнут: зубы по кромке, язык свесился, лапы вытянуты вперёд.
+    mimic: s => { const b = s.b; sh(33, 26, 3); two(m => { limb([[m * 21, 4], [m * 33, 8], [m * 25, 21]], 5, "#8a5a48"); claws(m * 25, 21, 1.57 + m * .3, 4, 9, "#e8d8b8", 2); }); G(0, 0, 0, () => { P("M-25 -2L25 -2L24 19L-24 19Z", "#7d5230", O, 2); L("M-24 6L24 6M-24 13L24 13", "#4a2e18", 1.8); two(m => P(`M${m * 13} -2L${m * 18} -2L${m * 18} 19L${m * 13} 19Z`, "#a8824a", O, 1.4)); }); cord([[9, -2], [11, 7], [9 + b, 16 + b]], "#c04a58", 6); G(0, -2 - b * .8, 0, () => { for (let i = 0; i < 9; i++) { const x = -20 + i * 5; P(`M${x - 2.2} -1L${x} 4.6L${x + 2.2} -1Z`, "#f0e4c4", O, 1); } P("M-26 0L26 0Q27 -17 21 -20L-21 -20Q-27 -17 -26 0Z", "#8a5c36", O, 2); L("M-24 -7L24 -7M-22 -14L22 -14", "#5a3a20", 1.7); two(m => P(`M${m * 13} 0L${m * 18} 0L${m * 17} -20L${m * 12.4} -20Z`, "#a8824a", O, 1.4)); E(0, 0, 4.6, 5, "#c9a04a", O, 1.4); E(0, .8, 1.4, 2, "!#2a1a10", 0); lid(8, -5, 2.6, 1.9); }); },
+    // Хор спит вповалку, голова к голове.
+    "choir-dead": s => { sh(38, 32, 6); const one = (x, y, a, q) => G(x, y, a, () => lieHum({ ...s, b: s.z > 1 ? 0 : sin(s.t * 1.25 + q) }, { bt: "robe", bd: "#76644e", hd: "hood", hc: "#84705a", face: "#cdbc98", sk: "#cdbc98", ac: "#76644e", ft: "#4a3a2a", wd: 17, zp: "both", onz: () => { P("M-8 -6L8 -6L8 5L-8 5Z", "#e6dcc0", O, 1.3); L("M0 -6L0 5M-6 -3L-2 -3M2 -3L6 -3M-6 0L-2 0M2 0L6 0", "#5a4a34", 1.1); } }), .6); one(-22, 4, -14, 0); one(22, 4, 14, 2); one(0, 9, 0, 4); },
+    // Кариатида положила голову на свою плиту.
+    caryatid: s => { G(0, -31, -4, () => { P("M-23 -12L23 -12L25 11L-25 11Z", "#a8a294", O, 2); P("M-18 -8L18 -8L19.6 7L-19.6 7Z", "#bdb6a6", "#77705f", 1.2); L("M-14 -8L-9 0L-13 7M15 -8L11 -1", "#6f6859", 1.5); }); lieHum(s, { bt: "robe", bd: "#c0b9a8", sk: "#cbc4b4", ac: "#cbc4b4", hd: "hair", hs: "short", hc: "#a8a190", ft: "#a8a194", wd: 18, zp: "cross" }); },
+    "bone-ranger": { zp: "cross", skz: 1 }, "maid-shade": { zp: "both", face2: null }, changeling: { zp: "side", rib: 1, onz: () => { L("M-4 -18L3 2M-10 -9L-4 -5", "#3a1814", 1.5); L("M-5 -14l5 -1M-3 -8l5 -1M-1 -2l5 -1", "#3a1814", 1.2); for (const [x, y, w] of [[8, -6, 2.8], [-8, -1, 2.4], [10, -14, 2]]) { E(x, y, w, w, "#a8e04a", "#4a6a1a", 1); glow(x, y, w * 2, "#b8ff4a", .4); } } },
+    scarecrow: { zp: "out", onz: () => { two(m => L(`M${m * 13} -16l${m * 7} -4M${m * 14} -11l${m * 7} -1M${m * 8} 17l${m * 3} 7M${m * 2} 18l${m * 1} 7`, "#d8bc74", 1.6)); P("M-9 -8L-2 -9L-3 -1L-9 -2Z", "#7a3a2a", O, 1); L("M-9 -6l-2 0M-2 -6l2 0M-7 -1l0 2", "#d8bc74", 1); } },
+    // Звери и твари
+    "toll-beetle": curl, "coal-beetle": curl, "trap-crab": { lg: { l1: 14, l2: 11, kn: 96, a0: 0, a1: 58 } }, "wire-spider": { lg: { l1: 16, l2: 15, kn: 116, a0: -46, a1: 46 } }, "boulder-beetle": { lg: { l1: 19, l2: 12, kn: 112, a0: -30, a1: 50 } },
+    "toll-rat": { ztip: () => W.bell.d("#c0903c") }, "toll-bull": { hh: { horse: 1, ear: "side", ring: "#ffe2a0", hc: "#8a5a24" }, zh: 1.02, tail: ["tuft", "#8a5a24"], zon: (s, R) => { const pt = a => [cos(a) * R * .8, -3 + sin(a) * R * .72]; for (let i = 0; i < 5; i++) { const a = 3.1 + i * .62, p = pt(a); G(p[0], p[1], a / RAD + 90, () => { P("M-7.4 6Q-8 -5 0 -6Q8 -5 7.4 6Q0 3 -7.4 6Z", "#c08a3c", O, 1.4); rivets([[-4, 0], [4, 0]], "#ffe2a0", 1.1); }); } } },
+    "thorn-hound": { zsp: "#e0c896", zsl: 11 }, "iron-fox": { zsp: "#dfe8ee", zsl: 8 },
+    "stone-elk": { hh: { horse: 1, ear: "side" }, zon: (s, R) => { for (const [a, l, q] of [[3.2, 6, 1], [3.8, 6.6, 2], [4.4, 6, 3], [5, 6.4, 4], [5.6, 5.4, 5]]) P(poly(cos(a) * R * .68, -3 + sin(a) * R * .6, l, l * .86, 6, .14, q), "#9d958a", O, 1.3); } },
+    "glen-warden": { hh: { horse: 1, ear: "side" }, tail: ["stub", "#4a5a30"], zon: (s, R) => { for (const [a, l, q] of [[3.1, 6, 1], [3.8, 7, 2], [4.5, 6.4, 3], [5.3, 6, 4]]) P(rag(cos(a) * R * .66, -3 + sin(a) * R * .58, l, l * .74, 9, .3, q), "#6d8a3e", 0); } },
+    "ember-salamander": s => { sh(30, 27, 4); const n = 26, w = 9, b = s.b, pt = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = u * 1.35 * TAU + 2.3, q = 25 * (1 - u * .62); pt.push([cos(a) * q, sin(a) * q * .92, w * (.22 + .62 * Math.pow(sin(min(1, u * 1.15 + .06) * 1.7), .8)) * (1 + b * .03)]); } const go = (g, cc) => { for (let i = 1; i < n; i++) line([pt[i - 1], pt[i]], cc, (pt[i - 1][2] + pt[i][2]) + g * 2); }; for (const i of [12, 19]) { const p = pt[i], a = Math.atan2(p[1], p[0]); limb([[p[0], p[1]], [p[0] + cos(a + .5) * 14, p[1] + sin(a + .5) * 12]], 5, "#4a2a20"); claws(p[0] + cos(a + .5) * 14, p[1] + sin(a + .5) * 12, a + .5, 3, 6, "#ff9a3a", 1.6); } go(1.8, O); go(0, "#5a3324"); for (let i = 3; i < n - 4; i += 2) glow(pt[i][0], pt[i][1], 6, "#ff7a1e", .34 + .14 * b); line(pt.slice(2, n - 3), "#ff9a3a", 2, .55 + .25 * b); fire(pt[0][0], pt[0][1] + 1, 4, s.t * .4); const h = pt[n - 1]; G(h[0] + 1, h[1] + 4, 14, () => faceZ(s, { hd: "drag", sk: "#5a3324", hn: "#ff8a2a", hw: 8.6 }), 1.06); },
+    "magma-wyrm": { zg: "#ff7a1e", zln: "#ff9a3a", zhn: "#ff9a3a" },
+    // Конструкты
+    "brazier-golem": { onz: s => { E(0, 9, 12.6, 9, "#2a1610", O, 1.6); for (const x of [-6, 0, 6]) E(x, 10 + (x ? 0 : 2), 4.4, 3.6, "#7a2a12", "#2a120a", 1); glow(0, 10, 14, "#ff7a1e", .5 + .3 * s.b); L("M-12 9L12 9M-6 2L-6 16M6 2L6 16", "#1c0f0a", 1.7); } },
+    "unfinished-blade": s => G(0, 0, 0, () => { sh(38, 13, 4); G(-2, 1, 78, () => { const q = .55 + .25 * s.b; glow(0, -8, 30, "#ff5a1a", .22 + .1 * s.b); P("M-6 12L-7 -28L-2 -44L2 -40L7 -26L6 12Z", "#7a3a2c", O, 1.8); A(q, () => P("M-3.4 8L-4 -26L0 -38L4 -24L3.4 8Z", "!#e0702a", 0)); L("M-6.6 -14l4 3M6.6 -4l-4 3M-6 2l3 -2", "#3a1810", 1.5); P("M-13 11L13 11L11 17L-11 17Z", "#4a4644", O, 1.5); LO("M0 17L0 34", "#5a4034", 4.4); G(0, -9, -78, () => lid(4, 0, 2.6, 1.8, "#ffe0a8")); }); }),
+    "bolt-golem": s => { sh(31, 27); for (const [x, y] of [[-17, -10], [17, -10], [-17, 17], [17, 17]]) { limb([[x * .6, y * .6], [x, y]], 6.4, "#6a4632"); P(rag(x * 1.06, y * 1.06, 6, 6, 6, .1, 3), "#54392a", O, 1.4); } G(0, 0, 0, () => { P("M-15 -10L15 -10L17 18L-17 18Z", "#7a4f36", O, 1.8); L("M-15 12L15 12", "#4a2f20", 1.8); rivets([[-12, -6], [12, -6], [-13, 15], [13, 15]], "#d8b088", 1.2); }, 1, 1 + s.b * .02); P("M-13 13L13 13L12 27L-12 27Z", "#5a3a28", O, 1.5); LO("M-9 20L9 20M-9 23.6L9 23.6", "#a08058", 1.8); G(0, 2, 90, () => { two(m => LO(`M0 -13Q${m * 9} -16 ${m * 21} 2`, "#8a5a3a", 5)); line([[-21, 2], [0, -4], [21, 2]], "#e8dcc0", 1.3); LO("M0 12L0 -16", "#5f4434", 5.4); }, .86); E(0, -9, 9.4, 6.4, "#6a4632", O, 1.5); lid(4, -9.4, 2.6, 1.8, "#ffd08a"); },
+    "clockwork-orange": still("clockwork-orange", { t: 0, ky: .97 }), "pendulum-guard": s => { two(m => G(m * 33, 12, m * 14, () => { LO("M0 12L0 -14", "#8a6030", 3); P("M-13 -13Q-10 -27 0 -28Q10 -27 13 -13Q0 -18 -13 -13Z", "#c0c6ca", O, 1.6); L("M-11 -16Q-8 -24 0 -25Q8 -24 11 -16", "#f4f6f8", 1.2, .8); }, .92)); lieHum(s, { bt: "plate", bd: "#a8763a", riv: 1, sk: "#b8864a", ac: "#8a6030", gl2: "#b8864a", hd: "helm", hc: "#b8863e", wd: 19, ft: "#6a4a24", zp: "side", z: .98, onz: () => gear(0, -5, 6.6, "#d8b05a", s.t * .25) }); },
+    "failed-specimen": s => { G(0, 0, 0, () => { sh(38, 32, 4); two(m => { limb([[m * 18, 12], [m * 29, 16], [m * 18, 29]], 9, "#7a6a58"); claws(m * 18, 29, 1.57 + m * .5, 3, 8, "#d8cfa8", 2.2); }); limb([[-20, -4], [-34, 0], [-22, -18]], 11, "#7a6a58"); limb([[20, -4], [31, -4], [18, -20]], 6.4, "#8a9a62"); G(18, -20, -70, () => pincer(0, 0, 1, 15, "#8a6a4a", .2)); G(0, 0, 0, () => { P(rag(0, 5, 27, 25, 15, .1, 6), "#8a7a66", O, 1.8); for (const [x, y, q, n, cc] of [[-12, 2, 10, 1, "#6d7078"], [12, 9, 9, 2, "#6d7078"], [-4, 21, 8, 3, "#75614c"]]) P(poly(x, y, q, q * .85, 6, .12, n), cc, O, 1.5); for (const [x, y, q] of [[15, 21, 3], [-20, 13, 3], [5, 26, 2.6]]) { E(x, y, q, q, "#b8e04a", "#4a6a1a", 1.1); glow(x, y, q * 2.2, "#b8ff4a", .34 + .14 * s.b); } }, 1 + s.b * .024, 1 + s.b * .03); G(2, -13, 12, () => faceZ(s, { sk: "#8a7a66", hd: "beast", hw: 10, hj: .08, ear: "" }), 1.05); claws(-22, -18, -.5, 4, 11, "#d8cfa8", 2.8); }); },
+  });
   // Обёртка: спокойное дыхание, без шага и удара, глаза закрыты.
   const asleep = (fn, z, zo) => s => { const q = { ...s, z, zo, t: z > 1 ? 1 : s.t, b: z > 1 ? 0 : sin(s.t * 1.25), p: 0, w: 0, a: 0, k: 0, kk: 0, h: 0 }, was = zz; zz = 1; try { fn(q); } finally { zz = was; } };
   // zo.hh — поправки к голове; zo.stay — спит в той же позе, только веки закрыты (крокодил и другие, кто и так лежит на брюхе).
-  const lying = (kind, s, o) => { const zo = s.zo, q = zo ? { ...o, ...zo } : o; if (zo && zo.hh) q.h = { ...o.h, ...zo.hh }; if (zo && zo.stay) { const t = { ...s, z: 0, t: s.t * .2 }; return G(0, 0, 0, () => ({ hum, quad, bird, gol, worm, blob })[kind](t, o), 1 + s.b * .025, 1 + s.b * .012); } if (kind === "quad") return (q.flat ? flatQuad : lieQuad)(s, q); if (kind === "bird") return lieBat(s, q); if (kind === "gol") return lieGol(s, q); return lieHum(s, q); };
+  const lying = (kind, s, o) => { const zo = s.zo, q = zo ? { ...o, ...zo } : o; if (zo && zo.hh) q.h = { ...o.h, ...zo.hh }; if (zo && zo.stay) { const t = { ...s, z: 0, t: s.t * .2 }; return G(0, 0, 0, () => ({ hum, quad, bird, gol, worm, blob })[kind](t, o), 1 + s.b * .025, 1 + s.b * .012); } if (kind === "quad") return (q.flat ? flatQuad : lieQuad)(s, q); if (kind === "bird") return lieBat(s, q); if (kind === "gol") return lieGol(s, q); if (kind === "worm") return lieWorm(s, q); return lieHum(s, q); };
   /* ===== поле боя ===== */
   const draw = (cx, id, st) => { c = cx; c.lineJoin = c.lineCap = "round"; const s = Object.assign({ p: 0, w: 0, t: 0, a: 0, h: 0 }, st); s.b = sin(s.t * 2.2); s.k = hitK(s.a); s.kk = max(0, s.k); const f = typeof id === "function" ? id : M[id]; if (s.h) G(0, 7 * s.h, 0, () => f(s), 1 - .05 * s.h, 1 - .05 * s.h); else f(s); if (s.g > .02) guardArc(s); };
   const EXT = 84;                                                                     // холст фигурки: ±84 единицы от центра
@@ -1072,7 +1118,7 @@
     if (now >= r.hold && now >= r.at + r.ad) aim(r);
     const st = (u.dead ? 4 : 0) + (u.down ? 2 : 0) + (B.has(u, "unconscious") || B.has(u, "paralyzed") || B.has(u, "petrified") ? 1 : 0); if (r.still !== st) { r.still = st; r.st = 0; r.next = 0; }
     const gk = r.z || st ? 0 : guardOf(u); if ((r.gk || 0) !== gk) { r.gk = gk; if (gk) r.gv = gk; r.st = 0; r.next = 0; }
-    kick(); return " fig" + (r.z ? r.z > 1 ? " lie ko" : " lie" : "") + (u.y > 0 ? "" : " edge-t") + (u.y + h < B.H ? "" : " edge-b");
+    kick(); return " fig" + (r.z ? r.z > 1 ? " lie ko" : " lie" : "") + (r.gk ? " grd" : "") + (u.y > 0 ? "" : " edge-t") + (u.y + h < B.H ? "" : " edge-b");
   };
   const paint = (r, now, st) => { const n = r.cv.width, k = n / (EXT * 2), x = r.cx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, n, n); x.setTransform(k, 0, 0, k, n / 2 - r.ox * k, n / 2 - r.oy * k); x.globalAlpha = 1; draw(x, r.fn, st); };
   const gr = r => max(34, min(74, r.d.h / 2 - r.d.y + 9));          // радиус дуги защиты у зверей и прочих: сразу перед мордой
