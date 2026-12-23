@@ -236,6 +236,10 @@ body.bt-active .dice-fab { display: none; }
 .bt-stfx .sf-stun b { top: -14%; left: 50%; margin-left: -.5em; font-size: calc(var(--cell) * .2); line-height: 1; color: #ffe27a; text-shadow: 0 0 4px #ff9a1a, 0 1px 2px #000; animation: sfOrbit 1.8s linear infinite; }
 .bt-stfx .sf-stun .d2 { animation-delay: -.6s; } .bt-stfx .sf-stun .d3 { animation-delay: -1.2s; }
 @keyframes sfOrbit { 0% { transform: translateX(-140%) scale(.75); opacity: .55; } 25% { transform: translateX(0) translateY(-22%) scale(1.1); opacity: 1; } 50% { transform: translateX(140%) scale(.75); opacity: .55; } 75% { transform: translateX(0) translateY(18%) scale(.6); opacity: .25; } 100% { transform: translateX(-140%) scale(.75); opacity: .55; } }
+/* оборона: дуги щита медленно обходят портрет; у фигурок вместо них защитная стойка */
+.bt-stfx .sf-guard { overflow: visible; } .bt-token.fig .sf-guard { display: none; }
+.bt-stfx .sf-guard u { inset: -5%; border-radius: 50%; border: max(2px, calc(var(--cell) * .05)) solid transparent; border-top-color: #a9d6ff; border-bottom-color: #a9d6ff; filter: drop-shadow(0 0 3px rgb(120 180 255 / .9)); animation: sfGuard 3.2s linear infinite; }
+@keyframes sfGuard { to { transform: rotate(360deg); } }
 /* сон: «z» поднимается справа сверху */
 .bt-stfx .sf-sleep { overflow: visible; }
 .bt-stfx .sf-sleep b { right: -4%; top: -6%; font: 700 calc(var(--cell) * .24)/1 var(--f-data, sans-serif); color: #dfe9ff; text-shadow: 0 1px 3px #000, 0 0 4px #5a7ad0; opacity: 0; animation: sfZzz 2.6s ease-out infinite; }

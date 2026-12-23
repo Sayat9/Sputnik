@@ -1,5 +1,5 @@
 {
- "version": 1798006941,
+ "version": 1798024795,
  "files": [
   "assets/buildings/academy.webp",
   "assets/buildings/arena.webp",
@@ -848,7 +848,7 @@
   "assets/buildings/storage.webp": "73feb5b8b9f83341de80a87645f171ba",
   "assets/buildings/tavern.webp": "812c88667997f640e80c34b331e547b2",
   "assets/buildings/tower.webp": "a8d571c86cb743cdbcdfe7d63aaed744",
-  "assets/css/battle.css": "fa4f06e27389a3fd0c56983e2fde9d54",
+  "assets/css/battle.css": "7247a05072af09655001311132b23250",
   "assets/css/town.css": "4b56b12f8b8b42a16b913bf28715898b",
   "assets/events/ambush.svg": "cc4762918cfd926e70eaa40ce53b322c",
   "assets/events/ambush.webp": "5fcd1fb31bf6c99e7ec0ac72e84aee85",
@@ -1078,8 +1078,8 @@
   "assets/js/battle-menu.js": "fd23293f47e89dc7b71bacbfd37a27e8",
   "assets/js/battle-net.js": "f8172bd74527ba982fd73ea9ac71dbf3",
   "assets/js/battle-rules.js": "fa99872dcf877401c303c10a6adb33bf",
-  "assets/js/battle-top.js": "585f7a53065b698828351a4af85820f2",
-  "assets/js/battle-ui.js": "f6d0a0e91ebe8e1cd3f4102599e8882f",
+  "assets/js/battle-top.js": "85aaeca22c3924e989e15b2f3f1b0904",
+  "assets/js/battle-ui.js": "cb3566b5d9c5ca3ab0494b7f3ec5aefa",
   "assets/js/battle-weap.js": "dca79d9e289486c1995936a8dcad7d62",
   "assets/js/battle-weap2.js": "619eeb93698101b3e13bb9455753439d",
   "assets/js/battle.js": "6d3f37f9856f1c89ab45095f9b1b1f77",
@@ -1662,6 +1662,6 @@
   "fonts/f8.woff2": "6cc1ee17091d59eb93821c3594e8f38f",
   "fonts/f9.woff2": "070433480b7b645f69b543f284e386ce",
   "fonts/fonts.css": "1585a72a8d157b26cb424ab433fd4e19",
-  "index.html": "5788ae5de7386c24245e71cf0bd91e2e"
+  "index.html": "a652d29eb038f29278d93053f2f56f67"
  }
 }

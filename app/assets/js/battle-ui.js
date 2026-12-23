@@ -409,7 +409,7 @@
   });
   UI.fxHeal = (u, n) => defer(() => { if (numsOn()) floatText(u, "+" + n, "num heal"); UI.refresh(); });
   UI.fxMana = (u, n) => defer(() => { if (numsOn() && n) floatText(u, (n > 0 ? "+" : "−") + Math.abs(n), "num mana" + (n < 0 ? " spent" : "")); UI.refresh(); });          // мана: синие числа
-  UI.fxText = (u, text, cls) => defer(() => floatText(u, text, cls || ""));
+  UI.fxText = (u, text, cls) => defer(() => { if (cls === "miss" && B.Top) B.Top.block(u); floatText(u, text, cls || ""); });
   UI.fxDeath = u => defer(() => { const el = tokenEls.get(u.id); if (el) el.classList.add("dying"); floatText(u, u.side === "mon" ? "повержен" : "погиб", "dmg", true); setTimeout(() => UI.refresh(), 450); });
   UI.fxEscape = u => defer(() => { floatText(u, "уходит", "good"); UI.refresh(); });
   // Минимальный эффект способности монстра: кольцо вокруг колдующего, кольца на целях и подпись с названием.
@@ -443,9 +443,10 @@
      У каждого вида свой слой и своя область фишки, вспышки разнесены по времени — несколько состояний сразу не мешают друг другу. */
   const STFX = { poisoned: "poison", bleeding: "bleed", burning: "burn", prone: "prone", stunned: "stun", shaken: "stun", quaked: "stun", paralyzed: "stun", frightened: "fear",
     slowed: "cold", iced: "cold", chilled: "cold", frostbite: "cold", grappled: "held", restrained: "held", pinned: "held", trapped: "held", chained: "held", sunk: "held", mired: "held", spearstop: "held", coiled: "held",
-    wet: "wet", blinded: "blind", dazzled: "blind", buried: "blind", sleepy: "sleep", unconscious: "sleep", stable: "sleep", weakened: "weak", cursed: "weak", noheal: "weak" };
-  const STFX_ORDER = ["weak", "cold", "wet", "poison", "bleed", "burn", "blind", "held", "stun", "sleep"];          // порядок слоёв снизу вверх
+    wet: "wet", blinded: "blind", dazzled: "blind", buried: "blind", sleepy: "sleep", unconscious: "sleep", stable: "sleep", weakened: "weak", cursed: "weak", noheal: "weak", dodging: "guard", fistblock: "guard", bastion: "guard", moonguard: "guard", curled: "guard" };
+  const STFX_ORDER = ["guard", "weak", "cold", "wet", "poison", "bleed", "burn", "blind", "held", "stun", "sleep"];          // порядок слоёв снизу вверх
   const STFX_HTML = {
+    guard: `<i class="sf sf-guard"><u></u></i>`,          // оборона: в виде «портреты» — кольцо щита, у фигурок — своя стойка (battle-top.js)
     poison: `<i class="sf sf-poison"><u></u><b class="d1"></b><b class="d2"></b><b class="d3"></b></i>`,
     bleed: `<i class="sf sf-bleed"><u></u><b class="d1"></b><b class="d2"></b><b class="d3"></b></i>`,
     burn: `<i class="sf sf-burn"><u></u><b class="d1"></b><b class="d2"></b><b class="d3"></b></i>`,
