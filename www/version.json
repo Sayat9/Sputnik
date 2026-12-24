@@ -1,5 +1,5 @@
 {
- "version": 1798040875,
+ "version": 1798130496,
  "files": [
   "assets/buildings/academy.webp",
   "assets/buildings/arena.webp",
@@ -1078,7 +1078,7 @@
   "assets/js/battle-menu.js": "fd23293f47e89dc7b71bacbfd37a27e8",
   "assets/js/battle-net.js": "f8172bd74527ba982fd73ea9ac71dbf3",
   "assets/js/battle-rules.js": "fa99872dcf877401c303c10a6adb33bf",
-  "assets/js/battle-top.js": "43516d7546e5b3a9ea357cb2154d8237",
+  "assets/js/battle-top.js": "9a698a948d3286e54918563ec8b630a6",
   "assets/js/battle-ui.js": "cb3566b5d9c5ca3ab0494b7f3ec5aefa",
   "assets/js/battle-weap.js": "dca79d9e289486c1995936a8dcad7d62",
   "assets/js/battle-weap2.js": "619eeb93698101b3e13bb9455753439d",
@@ -1662,6 +1662,6 @@
   "fonts/f8.woff2": "6cc1ee17091d59eb93821c3594e8f38f",
   "fonts/f9.woff2": "070433480b7b645f69b543f284e386ce",
   "fonts/fonts.css": "1585a72a8d157b26cb424ab433fd4e19",
-  "index.html": "a2d27e00fce4b181815fa5a645e6796e"
+  "index.html": "daec5f33d087a114e293816d4143701b"
  }
 }
