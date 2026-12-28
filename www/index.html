@@ -140,6 +140,8 @@ main .wrap { padding-block: 16px 24px; display: flex; flex-direction: column; ga
   padding: 6px 12px; font-size: 15px; cursor: pointer; white-space: nowrap; flex: none;
 }
 .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+#libov .chip, #saveov .chip { color: var(--fx-text); background: rgb(0 0 0 / .3); border-color: var(--fx-line); }          /* v206: окна игры всегда тёмные — цвета светлой темы сюда не идут */
+#libov .chip[aria-pressed="true"], #saveov .chip[aria-pressed="true"] { color: var(--fx-ink); background: linear-gradient(#ECC679, #B3812F); border-color: var(--fx-gold-hi); }
 .fmeta { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 2px 12px 0; border-top: 1px solid var(--line); padding-top: 10px; }
 .fmeta small { color: var(--muted); font-size: 14px; }
 .fmeta select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; font-size: 15px; max-width: 60%; }
@@ -907,6 +909,7 @@ img.art-pic { width: 100%; height: 100%; object-fit: cover; display: block; bord
 .kit-note { padding: 12px 14px; font-size: 14.5px; color: var(--fx-muted); text-align: center; }
 .kit-note b { color: var(--fx-gold-hi); font-weight: 500; }
 .pc { touch-action: pan-x; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; transition: transform .15s; }
+.pc:focus-visible { outline: 2px solid var(--fx-gold-hi); outline-offset: 2px; }
 .pc.pressing { transform: scale(.96); box-shadow: inset 0 0 0 3px var(--fx-panel), inset 0 0 0 4px var(--fx-gold-hi), 0 0 18px rgb(244 212 142 / .4); }
 .pc .sub { font-size: 12px; color: var(--fx-muted); text-align: center; margin-top: -2px; }
 .hold-hint { margin: -4px 0 0; text-align: center; color: var(--fx-muted); font-size: 13px; font-style: italic; }
@@ -1020,12 +1023,17 @@ dl.kv { margin: 0; }
 .xp-box .lbar { position: relative; height: 10px; border-radius: 5px; background: rgb(0 0 0 / .45); border: 1px solid var(--fx-line); overflow: hidden; }
 .xp-box .lbar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8a5a14, #f0c35a); }
 .hp-box .lrow { display: flex; justify-content: space-between; font-size: 14px; color: var(--fx-muted); }
-.hp-box .lrow b { font: 600 18px/1 var(--f-data); color: #e8695a; }
+.hp-box .lrow b { font: 600 18px/1 var(--f-data); color: var(--fx-gold-hi); } .hp-box .lrow b.hp { color: #e8695a; } .hp-box .lrow b.mp { color: #86c3f5; }
 .hp-box .lbar { position: relative; height: 12px; border-radius: 6px; background: rgb(0 0 0 / .45); border: 1px solid var(--fx-line); overflow: hidden; }
-.hp-box .lbar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8f2a22, #e0584a); }
+.hp-box .lbar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8f2a22, #e0584a); } .hp-box .lbar i.mp { background: linear-gradient(90deg, #2f5f9a, #7bbdf5); }
 .trait { font-size: 14px; color: var(--fx-muted); }
 .trait b { color: var(--fx-text); font-weight: 500; }
 .trait.neg b { color: var(--fx-danger); }
+.hq { position: relative; flex: none; width: 24px; height: 24px; padding: 0; margin: -3px 0 -3px 6px; border-radius: 50%; border: 1px solid var(--fx-line); background: rgb(0 0 0 / .3); color: var(--fx-gold); font: 700 14px/1 var(--f-body); display: inline-grid; place-items: center; vertical-align: middle; cursor: pointer; }
+.hq::after { content: ""; position: absolute; inset: -10px; }          /* зона нажатия 44 px */
+.hq[aria-expanded="true"] { color: var(--fx-ink); background: var(--fx-gold); border-color: var(--fx-gold-hi); } .hq:focus-visible { outline: 2px solid var(--fx-gold-hi); outline-offset: 2px; }
+.hlp { margin: 0; padding: 8px 10px; border: 1px solid var(--fx-line); border-radius: 6px; background: rgb(0 0 0 / .25); }
+.kv div:has(> .hq) { position: relative; } .kv .hq { position: absolute; bottom: 5px; right: 6px; margin: 0; }
 
 /* ===== Library ===== */
 #libov { position: fixed; inset: 0; z-index: 37; background: rgb(0 0 0 / .82); display: flex; justify-content: center; align-items: stretch; color: var(--fx-text); color-scheme: dark;
@@ -1210,7 +1218,7 @@ dl.kv { margin: 0; }
 <script src="assets/packs/web3.js" onerror="void 0"></script>
 <script src="assets/packs/web4.js" onerror="void 0"></script>
 <script src="assets/packs/web5.js" onerror="void 0"></script>
-<script src="assets/js/art-top.js?v=171" onerror="void 0"></script>
+<script src="assets/js/art-top.js?v=172" onerror="void 0"></script>
 <script>
 /* ===================== ДАННЫЕ =====================
    Все числа живут здесь. Цены снаряжения — черновик,
@@ -4714,8 +4722,8 @@ const DISTRICTS = [
 
 // Готовые рисованные картинки (webp) заменяют векторные заглушки.
 // Дата сборки для телефона: build.sh вписывает её сюда, в веб-версии строка пустая.
-const APP_BUILD = "24.12.2026 21:41";
-const APP_VERSION = 1798130496;                 // номер сборки, тоже вписывает build.sh
+const APP_BUILD = "28.12.2026 18:46";
+const APP_VERSION = 1798465587;                 // номер сборки, тоже вписывает build.sh
 const UPDATE_URL = "https://raw.githubusercontent.com/Sayat9/Sputnik/main/www/";
 const RASTER = new Set(["races/human-2", "races/human-3", "races/human-f2", "races/human-f3", "races/barbarian-2", "races/barbarian-3", "races/barbarian-f2", "races/barbarian-f3", "monsters/candle-stub-full", "monsters/candle-stub-face", "monsters/centaur-raider-full", "monsters/centaur-raider-face", "monsters/creeping-vine-full", "monsters/creeping-vine-face", "monsters/dust-moth-full", "monsters/dust-moth-face", "monsters/flytrap-full", "monsters/flytrap-face", "monsters/gargoyle-full", "monsters/gargoyle-face", "monsters/harpy-full", "monsters/harpy-face", "monsters/wall-bug-full", "monsters/wall-bug-face", "races/beastkin-2", "races/beastkin-3", "races/beastkin-f2", "races/beastkin-f3", "races/darkfairy-2", "races/darkfairy-3", "races/darkfairy-f2", "races/darkfairy-f3", "races/dragon-3", "races/dragon-f2", "races/dragon-f3", "races/dwarf-2", "races/dwarf-3", "races/dwarf-f2", "races/dwarf-f3", "races/gnome-2", "races/gnome-3", "races/gnome-f2", "races/gnome-f3", "races/fairy-2", "races/fairy-3", "races/fairy-f2", "races/fairy-f3", "items/wand", "items/steel-wand", "items/morningstar", "items/steel-morningstar", "items/flail", "items/steel-flail", "items/throw-dagger", "items/throw-dagger-steel", "items/arrow-steel", "events/tower-fight", "events/tower-group", "events/tower-hard", "events/tower-mini", "events/tower-boss", "events/tower-rest", "events/tower-heal", "events/tower-trial", "events/tower-treasure", "events/tower-library", "events/tower-rift", "events/tower-exit", "monsters/lesser-death-full", "monsters/lesser-death-face", "monsters/crystal-innkeeper-full", "monsters/crystal-innkeeper-face", "monsters/mine-pony-full", "monsters/mine-pony-face", "monsters/foreman-gorn-full", "monsters/foreman-gorn-face", "monsters/rockfall-full", "monsters/rockfall-face", "monsters/crystal-greed-full", "monsters/crystal-greed-face", "monsters/crystal-alchemist-full", "monsters/crystal-alchemist-face", "monsters/shard-hunter-full", "monsters/shard-hunter-face", "monsters/crystal-rat-full", "monsters/crystal-rat-face", "monsters/petrified-miner-full", "monsters/petrified-miner-face", "monsters/dead-templar-full", "monsters/dead-templar-face", "monsters/buried-priest-full", "monsters/buried-priest-face", "monsters/azik-lich-full", "monsters/azik-lich-face", "monsters/night-abbot-full", "monsters/night-abbot-face", "monsters/crystal-smith-full", "monsters/crystal-smith-face", "monsters/crystal-overseer-full", "monsters/crystal-overseer-face", "monsters/singing-crystal-full", "monsters/singing-crystal-face", "monsters/penitent-dead-full", "monsters/penitent-dead-face", "monsters/primal-crystal-full", "monsters/primal-crystal-face", "monsters/night-dweller-full", "monsters/night-dweller-face", "monsters/candle-acolyte-full", "monsters/candle-acolyte-face", "monsters/brood-larva-full", "monsters/brood-larva-face", "monsters/ruin-guardian-full", "monsters/ruin-guardian-face", "monsters/mana-devourer-full", "monsters/mana-devourer-face", "monsters/alpha01-full", "monsters/alpha01-face", "monsters/brood-mother-full", "monsters/brood-mother-face", "monsters/ogre-full", "monsters/ogre-face", "monsters/half-mech-full", "monsters/half-mech-face", "monsters/ash-owl-full", "monsters/ash-owl-face", "monsters/lab-janitor-full", "monsters/lab-janitor-face", "monsters/troll-full", "monsters/troll-face", "monsters/dread-rider-full", "monsters/dread-rider-face", "items/stone-heart", "items/resonance-fork", "items/strength-serum", "items/family-photo", "npc/alchemist", "monsters/goblin-foreman-full", "monsters/goblin-foreman-face", "monsters/swarm-mother-full", "monsters/swarm-mother-face", "monsters/pendulum-guard-full", "monsters/pendulum-guard-face", "monsters/stone-slime-full", "monsters/stone-slime-face", "monsters/mine-ghost-full", "monsters/mine-ghost-face", "monsters/kobold-captain-full", "monsters/kobold-captain-face", "monsters/split-slime-full", "monsters/split-slime-face", "monsters/branded-critter-full", "monsters/branded-critter-face", "monsters/clockwork-orange-full", "monsters/clockwork-orange-face", "monsters/fallen-keeper-full", "monsters/fallen-keeper-face", "monsters/chimera-hound-full", "monsters/chimera-hound-face", "monsters/acid-slime-full", "monsters/acid-slime-face", "monsters/rimuru-full", "monsters/rimuru-face", "monsters/unfinished-blade-full", "monsters/unfinished-blade-face", "monsters/alch-intern-full", "monsters/alch-intern-face", "monsters/cart-mimic-full", "monsters/cart-mimic-face", "monsters/mutant-boar-full", "monsters/mutant-boar-face", "monsters/luna-full", "monsters/luna-face", "monsters/naturalist-full", "monsters/naturalist-face", "monsters/moss-hedgehog-full", "monsters/moss-hedgehog-face", "monsters/homunculus-full", "monsters/homunculus-face", "monsters/fled-chimera-full", "monsters/fled-chimera-face", "monsters/tree-lynx-full", "monsters/tree-lynx-face", "monsters/firefly-swarm-full", "monsters/firefly-swarm-face", "monsters/senior-alch-full", "monsters/senior-alch-face", "items/mush-rest", "items/art-rampart-pike", "items/mush-light", "items/art-mirror-shield", "items/frost-amulet", "items/mush-heal", "items/mush-poison", "items/art-storm-axe", "items/art-shadow-daggers", "items/sstone-para", "items/mush-food", "items/sstone-freeze", "items/art-thunder-spear", "items/hide-cloak", "items/frost-gloves", "items/sstone-boom", "items/mush-boom", "items/art-moon-sword", "items/mush-mana", "items/art-meteor-mace", "items/art-magnet-gloves", "buildings/auction", "monsters/mad-berserker-face", "monsters/mad-berserker-full", "monsters/trollgob-porter-face", "monsters/trollgob-porter-full", "monsters/fog-lantern-face", "monsters/fog-lantern-full", "monsters/mad-pyromancer-face", "monsters/mad-pyromancer-full", "monsters/blood-ghoul-face", "monsters/blood-ghoul-full", "monsters/chief-engineer-face", "monsters/chief-engineer-full", "monsters/pack-leader-face", "monsters/pack-leader-full", "monsters/city-captain-face", "monsters/city-captain-full", "monsters/blood-bat-face", "monsters/blood-bat-full", "monsters/blood-slave-face", "monsters/blood-slave-full", "monsters/dust-cherub-face", "monsters/dust-cherub-full", "monsters/lost-trail-face", "monsters/lost-trail-full", "monsters/mourner-face", "monsters/mourner-full", "monsters/marble-halberdier-face", "monsters/marble-halberdier-full", "monsters/faceless-sculptor-face", "monsters/faceless-sculptor-full", "monsters/maid-shade-face", "monsters/maid-shade-full", "monsters/lost-wanderer-face", "monsters/lost-wanderer-full", "monsters/goblin-provoker-face", "monsters/goblin-provoker-full", "monsters/keen-raven-face", "monsters/keen-raven-full", "monsters/iron-fox-face", "monsters/iron-fox-full", "monsters/nasty-goblin-face", "monsters/nasty-goblin-full", "monsters/tracker-hunter-face", "monsters/tracker-hunter-full", "monsters/glen-warden-face", "monsters/glen-warden-full", "monsters/silent-predator-face", "monsters/silent-predator-full", "monsters/caryatid-face", "monsters/caryatid-full", "monsters/scarecrow-face", "monsters/scarecrow-full", "monsters/marble-guardian-face", "monsters/marble-guardian-full", "monsters/marble-saint-face", "monsters/marble-saint-full", "monsters/witch-owl-face", "monsters/witch-owl-full", "monsters/toll-hunter-face", "monsters/toll-hunter-full", "items/steel-pike", "items/calm-flute", "items/dice", "items/art-falling-star", "items/art-echo-blade", "items/art-discharge-staff", "items/weak-salt", "items/silver-salt", "items/tollbell", "items/director-quiver", "items/flame", "items/herb-poison", "items/herb-food", "items/herb-rest", "items/repair-charm", "items/durable-charm", "items/regen-charm", "items/herb-heal", "items/herb-mana", "items/boots", "items/wind", "items/whetstone", "items/daedalus-hammer", "items/unbreakable-charm", "items/pike", "items/bell", "items/flask", "items/monocle", "buildings/arena", "buildings/academy", "buildings/bank", "buildings/storage", "races/dragon-f", "races/fairy-f", "races/gnome-f", "races/darkfairy-f", "events/to-labyrinth", "races/human-f", "races/barbarian-f", "races/dwarf-f", "races/beastkin-f", "events/to-town", "events/ambush", "events/monsters", "events/nothing", "events/travelers", "events/treasure", "items/mace", "items/warhammer", "items/armor-leather", "items/armor-hide", "items/armor-chainmail", "items/steel-dagger", "items/steel-sword", "items/steel-greatsword", "items/steel-shield", "items/steel-tower-shield", "items/shortbow", "items/longbow", "items/rapier", "items/shield", "items/tower-shield", "items/unknown-mushroom", "items/stone-9", "items/stone-8", "items/stone-7", "items/ration", "items/potion", "items/torch", "items/arrows", "items/clothes", "items/shovel", "items/shovel-good", "items/shovel-best", "items/dagger", "items/sword", "items/greatsword", "items/spear", "monsters/goblin-king-face", "monsters/goblin-king-full", "monsters/goblin-bomber-face", "monsters/goblin-bomber-full", "monsters/hobgoblin-shield-face", "monsters/hobgoblin-shield-full", "races/barbarian", "races/human", "races/dwarf", "races/beastkin", "races/fairy", "races/dragon", "monsters/goblin-face", "monsters/goblin-full", "monsters/goblin-archer-face", "monsters/goblin-archer-full", "monsters/goblin-sword-face", "monsters/goblin-sword-full", "monsters/goblin-spear-face", "monsters/goblin-spear-full", "monsters/wolf-face", "monsters/wolf-full", "monsters/fox-face", "monsters/fox-full", "monsters/mouse-face", "monsters/mouse-full", "monsters/bat-face", "monsters/bat-full", "monsters/hobgoblin-face", "monsters/hobgoblin-full", "monsters/zombie-face", "monsters/zombie-full", "monsters/skeleton-face", "monsters/skeleton-full", "monsters/skeleton-archer-face", "monsters/skeleton-archer-full", "monsters/ghoul-face", "monsters/ghoul-full", "monsters/dark-bear-face", "monsters/dark-bear-full", "monsters/skeleton-warrior-face", "monsters/skeleton-warrior-full", "monsters/living-stone-face", "monsters/living-stone-full", "monsters/wisp-face", "monsters/wisp-full", "monsters/pixie-face", "monsters/pixie-full", "monsters/green-boulder-face", "monsters/green-boulder-full", "monsters/stone-guardian-face", "monsters/stone-guardian-full", "monsters/spider-queen-face", "monsters/spider-queen-full", "monsters/ash-wraith-face", "monsters/ash-wraith-full", "monsters/ash-spirit-face", "monsters/ash-spirit-full", "monsters/plague-fat-face", "monsters/plague-fat-full", "monsters/bone-hound-face", "monsters/bone-hound-full", "monsters/dust-crawler-face", "monsters/dust-crawler-full", "monsters/faceless-ringer-face", "monsters/faceless-ringer-full", "monsters/mirror-dead-face", "monsters/mirror-dead-full", "monsters/whisperer-face", "monsters/whisperer-full", "monsters/morok-face", "monsters/morok-full", "monsters/grey-shade-face", "monsters/grey-shade-full", "monsters/blackwing-face", "monsters/blackwing-full", "monsters/swamp-fang-face", "monsters/swamp-fang-full", "monsters/web-spider-face", "monsters/web-spider-full", "monsters/goblin-shaman-face", "monsters/goblin-shaman-full", "monsters/goblin-assassin-face", "monsters/goblin-assassin-full", "monsters/goblin-trapper-face", "monsters/goblin-trapper-full", "monsters/goblin-elder-face", "monsters/goblin-elder-full", "monsters/hobgoblin-brute-face", "monsters/hobgoblin-brute-full", "monsters/hobgoblin-thrower-face", "monsters/hobgoblin-thrower-full", "monsters/hobgoblin-driver-face", "monsters/hobgoblin-driver-full", "monsters/goblin-thief-face", "monsters/goblin-thief-full", "monsters/horned-hare-face", "monsters/horned-hare-full", "monsters/swamp-toad-face", "monsters/swamp-toad-full", "monsters/burrower-face", "monsters/burrower-full", "monsters/crow-face", "monsters/crow-full", "monsters/dire-wolf-face", "monsters/dire-wolf-full", "monsters/werewolf-face", "monsters/werewolf-full", "monsters/giant-mole-face", "monsters/giant-mole-full", "monsters/bone-knight-face", "monsters/bone-knight-full", "monsters/gravedigger-face", "monsters/gravedigger-full", "monsters/corpse-eater-face", "monsters/corpse-eater-full", "monsters/drop-face", "monsters/drop-full", "monsters/dust-whirl-face", "monsters/dust-whirl-full", "monsters/magma-hound-face", "monsters/magma-hound-full", "monsters/crystalloid-face", "monsters/crystalloid-full", "monsters/lake-spirit-face", "monsters/lake-spirit-full", "monsters/magma-golem-face", "monsters/magma-golem-full", "monsters/deep-serpent-face", "monsters/deep-serpent-full", "monsters/crystal-colossus-face", "monsters/crystal-colossus-full", "monsters/storm-spirit-face", "monsters/storm-spirit-full", "monsters/rift-heart-face", "monsters/rift-heart-full", "items/compass", "items/steel-mace", "items/steel-rapier", "items/unknown-herb", "items/twin-daggers", "items/unknown-stone", "items/steel-twin-daggers", "items/potion-good", "items/coins", "items/steel-spear", "items/steel-warhammer", "items/steel-shortbow", "items/steel-longbow", "items/steel-armor-leather", "items/steel-armor-hide", "items/steel-armor-chainmail", "items/gloves", "items/staff", "items/axe", "items/greataxe", "items/firstaid", "items/flute", "items/chalice", "items/once-more", "items/guard", "items/beginners-luck", "buildings/tower", "buildings/guild", "buildings/church", "buildings/library", "buildings/gate", "buildings/tavern", "buildings/shop", "buildings/forge", "buildings/board", "buildings/hall", "races/gnome", "races/darkfairy", "monsters/rat-face", "monsters/rat-full", "monsters/rat-king-face", "monsters/rat-king-full", "monsters/rat-catcher-face", "monsters/rat-catcher-full", "monsters/silence-keeper-face", "monsters/silence-keeper-full", "monsters/orc-wolf-face", "monsters/orc-wolf-full", "monsters/orc-thrower-face", "monsters/orc-thrower-full", "monsters/orc-spear-face", "monsters/orc-spear-full", "monsters/orc-scout-face", "monsters/orc-scout-full", "monsters/orc-falcon-face", "monsters/orc-falcon-full", "monsters/mimic-face", "monsters/mimic-full", "monsters/orc-chief-face", "monsters/orc-chief-full", "items/repair-kit", "items/repair-kit-pro", "monsters/orc-executioner-face", "monsters/orc-executioner-full", "monsters/orc-shaman-face", "monsters/orc-shaman-full", "monsters/orc-guard-face", "monsters/orc-guard-full", "items/brotherhood-ring", "items/hearth", "items/mana-charm", "items/fatigue-charm", "items/hunger-charm", "items/steel-greataxe", "items/steel-axe", "items/steel-gloves", "items/steel-staff", "items/art-shadow-fang", "items/art-flurry-rapier", "items/art-reaper-axe", "items/art-ricochet-bow", "items/art-rift-hammer", "items/art-bastion-shield", "items/art-mirage-armor", "items/art-magnet-mail", "monsters/grey-vulture-face", "monsters/grey-vulture-full", "monsters/thorn-hound-face", "monsters/thorn-hound-full", "monsters/bone-ranger-face", "monsters/bone-ranger-full", "monsters/forge-smith-face", "monsters/forge-smith-full", "monsters/magma-wyrm-face", "monsters/magma-wyrm-full", "monsters/stone-elk-face", "monsters/stone-elk-full", "monsters/trap-master-face", "monsters/trap-master-full", "monsters/trap-queen-face", "monsters/trap-queen-full", "monsters/boulder-beetle-face", "monsters/boulder-beetle-full", "monsters/trap-crab-face", "monsters/trap-crab-full", "monsters/wire-spider-face", "monsters/wire-spider-full", "monsters/bolt-golem-face", "monsters/bolt-golem-full", "monsters/coal-beetle-face", "monsters/coal-beetle-full", "monsters/ember-salamander-face", "monsters/ember-salamander-full", "monsters/ash-executioner-face", "monsters/ash-executioner-full", "monsters/brazier-golem-face", "monsters/brazier-golem-full", "monsters/ember-reaper-face", "monsters/ember-reaper-full", "monsters/goblin-blaster-face", "monsters/goblin-blaster-full", "monsters/frost-beetle-face", "monsters/frost-beetle-full", "monsters/dead-vulture-face", "monsters/dead-vulture-full", "monsters/half-troll-face", "monsters/half-troll-full", "monsters/kobold-guard-face", "monsters/kobold-guard-full", "monsters/kobold-face", "monsters/kobold-full", "monsters/sand-vulture-face", "monsters/sand-vulture-full", "monsters/sand-worm-face", "monsters/sand-worm-full", "monsters/snow-hunter-face", "monsters/snow-hunter-full", "monsters/sand-scorpion-face", "monsters/sand-scorpion-full", "monsters/big-stinger-face", "monsters/big-stinger-full", "monsters/ice-spirit-face", "monsters/ice-spirit-full", "monsters/goblin-miner-face", "monsters/goblin-miner-full", "monsters/kel-worm-face", "monsters/kel-worm-full", "monsters/ice-deer-face", "monsters/ice-deer-full", "monsters/mammoth-calf-face", "monsters/mammoth-calf-full", "monsters/slime-face", "monsters/slime-full", "monsters/worm-larva-face", "monsters/worm-larva-full", "monsters/ice-imp-face", "monsters/ice-imp-full", "events/dig", "events/rift-open", "events/rift-enter", "events/floor-change", "monsters/mirage-scorpion-face", "monsters/mirage-scorpion-full", "monsters/toll-beetle-face", "monsters/toll-beetle-full", "monsters/echo-jackal-face", "monsters/echo-jackal-full", "monsters/pseudo-cactus-face", "monsters/pseudo-cactus-full", "monsters/toll-bull-face", "monsters/toll-bull-full", "monsters/shrieker-face", "monsters/shrieker-full", "monsters/toll-rat-face", "monsters/toll-rat-full", "monsters/choir-dead-face", "monsters/choir-dead-full", "monsters/bell-ringer-face", "monsters/bell-ringer-full", "monsters/toll-guard-face", "monsters/toll-guard-full"]);
 // 10.11: веб-версия (предел файлов артефакта) — часть картинок приходит «пачкой» data:-URI (window.IMG_PACK из assets/packs/*.js); в APK пачки нет, берутся обычные файлы
@@ -5575,7 +5583,7 @@ const essStash = () => { const inv = inventory(); return (inv.essStash ||= []); 
 
 /* ===================== ТАКТИЧЕСКИЙ БОЙ (тестовая функция, полностью отключаемая) ===================== */
 // Файлы боя грузятся только при включённом переключателе. Выключен — работает старый экран боя (encounterOverlay).
-const BATTLE_REV = 171;
+const BATTLE_REV = 172;
 const BATTLE_FILES = ["assets/css/battle.css", "assets/js/battle-data.js", "assets/js/battle-core.js", "assets/js/battle-rules.js", "assets/js/battle-dice.js", "assets/js/battle-ext.js",
   "assets/js/battle-act.js", "assets/js/battle-ess.js", "assets/js/battle-ess2.js", "assets/js/battle-weap.js", "assets/js/battle-weap2.js", "assets/js/battle-env.js", "assets/js/battle-ai.js", "assets/js/battle-top.js", "assets/js/battle-ui.js", "assets/js/battle-menu.js", "assets/js/battle-end.js", "assets/js/battle-net.js", "assets/js/battle.js"];
 function settings() { const st = state.settings ||= {}; if (st.tactical === undefined || !isMaster() || st.dev === false) st.tactical = true; return st; }
@@ -5758,7 +5766,7 @@ function openKills(c) {
 }
 function openSack() { const $i = document.getElementById("iteminfo"); $i.innerHTML = sackViewHtml(); $i.hidden = false; }
 /* ----- онлайн (assets/js/net.js — связь, netglue.js — ведущий и игрок) ----- */
-const NET_REV = 11, NET_FILES = ["assets/js/net.js", "assets/js/netglue.js"];
+const NET_REV = 12, NET_FILES = ["assets/js/net.js", "assets/js/netglue.js"];
 let netLoad = null;
 function loadNet() {
   if (window.NetGlue && window.NetGlue.ready) return Promise.resolve(true);
@@ -6544,7 +6552,7 @@ function renderTown() {
     </div>
     <p class="town-note">${open ? `Врата лабиринта открываются на одно городское действие после ${["пяти", "шести", "семи"][townGateWait() - 5]} закрытых: ${gateInfo().open ? "сейчас открыты." : "ждите."} Каждое посещение здания с результатом — одно действие.` : "Остальные места откроются после первого захода в лабиринт."}</p>
     ${state.party.length ? `<div class="party-bars" aria-label="Отряд">${state.party.map(townCard).join("")}</div>
-    <p class="hold-hint">Удерживай карточку героя, чтобы открыть его меню.</p>` : ""}`;
+    <p class="hold-hint">Нажми на карточку героя, чтобы открыть его меню.</p>` : ""}`;
 }
 
 let toastTimer;
@@ -9185,7 +9193,7 @@ function charBars(c) {
   const ld = load(c);
   if (ld.level !== "ok") deb.push(LOAD_TEXT[ld.level].split(":")[0] + (ld.noRun ? ", бег невозможен" : ""));
   else if (ld.noRun) deb.push("Перегруз: бег невозможен");
-  return `<article class="pc fx-frame" data-hero="${c.id}" aria-label="${esc(c.name)}: удерживай, чтобы открыть меню">
+  return `<article class="pc fx-frame" data-hero="${c.id}" role="button" tabindex="0" aria-label="${esc(c.name)}: открыть меню героя">
     <div class="nm fit-1">${esc(c.name)}</div>
     ${hpMeter(c)}${mpMeter(c)}
     <div class="meter"><span>Голод</span><div class="bar" title="${hungry ? "без еды" : "сыт"}"><i class="${satW < .34 ? "low" : ""}" style="width:${Math.round(satW * 100)}%"></i></div></div>
@@ -9380,7 +9388,7 @@ function renderDungeon() {
           return rows.length ? rows.map(([k, name, per]) => `<div class="sup-row">${itemOf({ t: "g", id: k }).icon}<span><b>${name}</b><small style="display:block;color:var(--fx-muted);font-size:11.5px">${per.map(([n, q]) => `${esc(n)} ${q}`).join(" · ")}</small></span>
           <output style="font:600 18px/1 var(--f-data);color:var(--fx-gold-hi)">${per.reduce((a, [, q]) => a + q, 0)}</output></div>`).join("") : `<small style="color:var(--fx-muted)">Расходников нет.</small>`; })()}
         <button class="fx-btn" data-dg="sack" style="display:flex;align-items:center;gap:8px;justify-content:center"><span style="width:22px;height:22px;display:inline-flex">${ICO_SACK}</span>Сумка для камней · ${sackTotal()}</button>
-        <small style="color:var(--fx-muted);font-size:12px;max-width:220px">Лежит в рюкзаках героев. Удерживай карточку героя внизу, чтобы открыть его инвентарь.</small>
+        <small style="color:var(--fx-muted);font-size:12px;max-width:220px">Лежит в рюкзаках героев. Нажми на карточку героя внизу, чтобы открыть его инвентарь.</small>
       </div>` : ""}
       ${dgUi.gm && devOn() ? `<div class="dd r fx-frame" style="top:8px;max-height:84vh;overflow-y:auto">
         <span class="fx-eyebrow" style="font-size:11px">Мастер</span>
@@ -9402,7 +9410,7 @@ function renderDungeon() {
       ${(invItem("map").owned || invItem("mmap").owned) && !voidHere() ? `<button class="compass-btn mapb${menu ? " top" : ""}${dgUi.map ? " on" : ""}"${inv.compass.owned ? "" : ` style="left:${menu ? 8 : 10}px"`} data-dg="floormap" aria-label="Открыть карту ${curFloor()} этажа">${ICO_MAP}</button>` : ""}`}
     </div>
     <div class="party-bars" aria-label="Состояние отряда">${state.party.map(charBars).join("")}</div>
-    ${state.party.length ? `<p class="hold-hint">Удерживай карточку героя: данные и инвентарь.</p>` : ""}
+    ${state.party.length ? `<p class="hold-hint">Нажми на карточку героя: данные и инвентарь.</p>` : ""}
     <ol class="dg-log fx-frame" aria-label="Журнал захода">${r.log.slice(-3).reverse().map(l => `<li><time>Д${l.d} · ${l.a}</time><span>${l.t}</span></li>`).join("")}</ol>
   </div>
   ${dgUi.map ? floorMapOverlay() : ""}
@@ -9902,7 +9910,7 @@ document.addEventListener("click", e => {
 
 function townCard(c) {
   const ld = load(c);
-  return `<article class="pc fx-frame" data-hero="${c.id}" aria-label="${esc(c.name)}: удерживай, чтобы открыть меню">
+  return `<article class="pc fx-frame" data-hero="${c.id}" role="button" tabindex="0" aria-label="${esc(c.name)}: открыть меню героя">
     <div class="nm fit-1">${esc(c.name)}</div>
     <div class="sub">${raceById(c.race).name} · ${c.level} ур.</div>
     ${hpMeter(c)}${mpMeter(c)}
@@ -9997,11 +10005,11 @@ function closeHero() { heroUi = null; $hero.hidden = true; $hero.innerHTML = "";
 function loadBlock(c) {
   const ld = load(c), top = Math.max(ld.cap * 1.15, ld.w), pct = x => Math.min(100, x / top * 100);
   return `<div class="load">
-    <div class="lrow"><span>Груз</span><b>${kgf(ld.w)} / ${kgf(ld.cap)} кг</b></div>
+    <div class="lrow"><span>Груз${helpBtn("load", "Груз")}</span><b>${kgf(ld.w)} / ${kgf(ld.cap)} кг</b></div>
     <div class="lbar" title="Отметки: лёгкий, средний и максимальный перегруз"><i class="${ld.level}" style="width:${pct(ld.w)}%"></i>
       <s style="left:${pct(ld.free)}%"></s><s style="left:${pct(ld.mid)}%"></s><s style="left:${pct(ld.cap)}%"></s></div>
     <div class="ltext ${ld.level === "ok" ? "ok" : "bad"}">${LOAD_TEXT[ld.level]}.</div>
-    <div class="lrow" style="font-size:12px"><span>Грузоподъёмность ${kgf(ld.cap)} кг ((Сил + ½ Тел) × ${fmt(CARRY_K)}) · лёгкий перегруз с ${kgf(ld.free)} · средний с ${kgf(ld.mid)} · максимальный больше ${kgf(ld.cap)} кг</span></div>
+    ${helpText("load", `Грузоподъёмность ${kgf(ld.cap)} кг ((Сил + ½ Тел) × ${fmt(CARRY_K)}) · лёгкий перегруз с ${kgf(ld.free)} · средний с ${kgf(ld.mid)} · максимальный больше ${kgf(ld.cap)} кг`)}
   </div>`;
 }
 
@@ -10012,6 +10020,10 @@ function portraitPicker(c) {
     <div class="pt-row">${list.map(p => `<button class="pt-opt${p.v === cur ? " on" : ""}" data-hx="portrait" data-pv="${p.v}"${p.drawn ? "" : " disabled"} aria-label="Портрет ${p.v}${p.drawn ? "" : " (ещё не нарисован)"}" aria-pressed="${p.v === cur}">
       <span class="ph">${p.drawn ? phPortrait(r, c.gender, p.v) : `<span class="pt-none">скоро</span>`}</span><small>${p.v}</small></button>`).join("")}</div></div>`;
 }
+// Пояснения («?», v206): формулы и правила спрятаны, открываются нажатием и остаются открытыми, пока открыто окно этого героя
+const helpOn = k => !!(heroUi && heroUi.help && heroUi.help[k]);
+const helpBtn = (k, name) => `<button class="hq" data-hx="help" data-h="${k}" aria-expanded="${helpOn(k)}" aria-label="${name}: пояснение">?</button>`;
+const helpText = (k, html) => helpOn(k) ? `<p class="trait hlp">${html}</p>` : "";
 function heroStats(c) {
   const t = totals(c), d = derived(t, c), race = raceById(c.race);
   const st = state.run && state.run.status && state.run.status[c.id];
@@ -10022,10 +10034,10 @@ function heroStats(c) {
     ${c.saint ? "" : xpBar(c)}
     ${c.saint ? "" : portraitPicker(c)}
     <div class="hp-box">
-      <div class="lrow"><span>Очки здоровья</span><b>${hpOf(c)} / ${maxHp(c)}</b></div>
+      <div class="lrow"><span>Очки здоровья${helpBtn("hp", "Очки здоровья")}</span><b class="hp">${hpOf(c)} / ${maxHp(c)}</b></div>
       <div class="lbar"><i style="width:${Math.round(hpOf(c) / maxHp(c) * 100)}%"></i></div>
       <div class="btn-row" style="justify-content:center">${[-5, -1, 1, 5].map(dlt => `<button class="fx-btn" data-hx="hp" data-d="${dlt}" aria-label="${dlt < 0 ? "Урон" : "Лечение"} ${Math.abs(dlt)}">${dlt > 0 ? "+" : "−"}${Math.abs(dlt)}</button>`).join("")}</div>
-      <p class="trait" style="margin:0;text-align:center">ОЗ: 10 + 1,5 × мод. ТЕЛ на 1-м уровне, дальше 5 + 1,5 × мод. ТЕЛ за уровень.</p>
+      ${helpText("hp", "ОЗ: 10 + 1,5 × мод. ТЕЛ на 1-м уровне, дальше 5 + 1,5 × мод. ТЕЛ за уровень.")}
     </div>
     ${c.dead ? `<div class="hp-box"><p class="trait neg" style="margin:0;text-align:center"><b>Погиб в бою.</b> Из лабиринта вернётся только по решению мастера.</p>
       <div class="btn-row" style="justify-content:center"><button class="fx-btn" data-hx="revive">Воскресить (мастер)</button></div></div>` : ""}
@@ -10033,21 +10045,22 @@ function heroStats(c) {
       return `<div class="hp-box"><p class="trait" style="margin:0;text-align:center"><b>Каменная святая</b> · ${c.level} ур. из ${SAINT_MAX}. Призвал(а): ${esc((state.party.find(x => x.id === c.saint.by) || {}).name || "—")}. Не ест, не устаёт, не берёт эссенций и опыта.</p>
       ${cls ? `<div class="btn-row" style="justify-content:center"><button class="fx-btn primary" data-hx="saint-up"${have >= SAINT_UP_N ? "" : " disabled"}>Усилить до ${nl} ур. <small>${SAINT_UP_N} камней ${cls} класса (есть ${have})</small></button></div>` : ""}</div>`; })() : ""}
     <div class="hp-box">
-      <div class="lrow"><span>Мана</span><b>${mpOf(c)} / ${maxMp(c)}</b></div>
+      <div class="lrow"><span>Мана${helpBtn("mp", "Мана")}</span><b class="mp">${mpOf(c)} / ${maxMp(c)}</b></div>
       <div class="lbar"><i class="mp" style="width:${Math.round(mpOf(c) / Math.max(1, maxMp(c)) * 100)}%"></i></div>
       <div class="btn-row" style="justify-content:center">${[-5, -1, 1, 5].map(dlt => `<button class="fx-btn" data-hx="mp" data-d="${dlt}" aria-label="Мана ${dlt > 0 ? "+" : "−"}${Math.abs(dlt)}">${dlt > 0 ? "+" : "−"}${Math.abs(dlt)}</button>`).join("")}</div>
-      <p class="trait" style="margin:0;text-align:center">Мана: Интеллект + ${MANA_PER_LVL} за уровень после первого и бонусы эссенций. Тратится на навыки и выстрелы палочки и посоха; на Отдыхе возвращается ${Math.round(manaRestPct(c) * 100)} % (от Мудрости), в городе — вся.</p>
+      ${helpText("mp", `Мана: Интеллект + ${MANA_PER_LVL} за уровень после первого и бонусы эссенций. Тратится на навыки и выстрелы палочки и посоха; на Отдыхе возвращается ${Math.round(manaRestPct(c) * 100)} % (от Мудрости), в городе — вся.`)}
     </div>
-    <dl class="kv"><div><dt>Уворот</dt><dd>${d.ac}</dd></div><div><dt>Защита</dt><dd>${d.prot}</dd></div><div><dt>Мана</dt><dd>${d.mana}</dd></div></dl>
-    <div class="lrow luck-row"><span>Переброс <b style="color:var(--fx-gold-hi)">${c.insp ?? inspMax(c)}</b><small style="display:block;opacity:.7">${inspMax(c) > 1 ? "до двух" : "1 на героя"}; не при тяжёлой усталости; возвращает только сон</small></span>
+    <dl class="kv"><div><dt>Уворот</dt><dd>${d.ac}</dd>${helpBtn("ac", "Уворот")}</div><div><dt>Защита</dt><dd>${d.prot}</dd>${helpBtn("prot", "Защита")}</div><div><dt>Мана</dt><dd>${d.mana}</dd></div></dl>
+    ${helpText("ac", `Уворот (по нему попадают): ${d.acSrc}.`)}${helpText("prot", `Защита (вычитается из физического урона каждого попадания): ${d.protSrc}.`)}
+    <div class="lrow luck-row"><span>Переброс <b style="color:var(--fx-gold-hi)">${c.insp ?? inspMax(c)}</b>${helpBtn("insp", "Переброс")}</span>
       <span class="btn-row"><button class="fx-btn" data-hx="insp" data-d="-1" aria-label="Переброс −1">−</button><button class="fx-btn" data-hx="insp" data-d="1" aria-label="Переброс +1">+</button></span></div>
-    <p class="trait" style="margin:0">Переброс: один на героя, перебрасывает любой бросок кубика в бою. Недоступен при тяжёлой усталости (3–4), потраченный возвращается только после сна.</p>
-    <div class="lrow luck-row"><span>Удача <b style="color:var(--fx-gold-hi)">${signed(luckOf(c))}</b></span>
+    ${helpText("insp", `Переброс: ${inspMax(c) > 1 ? "до двух" : "один"} на героя, перебрасывает любой бросок кубика в бою. Недоступен при тяжёлой усталости (3–4), потраченный возвращается только после сна.`)}
+    <div class="lrow luck-row"><span>Удача <b style="color:var(--fx-gold-hi)">${signed(luckOf(c))}</b>${helpBtn("luck", "Удача")}</span>
       <span class="btn-row"><button class="fx-btn" data-hx="luck" data-d="-1" aria-label="Удача −1">−</button><button class="fx-btn" data-hx="luck" data-d="1" aria-label="Удача +1">+</button></span></div>
-    <p class="trait" style="margin:0">Удача прибавляется к броску удачи при раскопках и снижает шанс нападения на долгой стоянке. На бой не влияет: крит решает обычный бросок.</p>
-    <div class="lrow luck-row"><span>Угроза <b style="color:var(--fx-gold-hi)">${threatOf(c)}</b></span></div>
-    <p class="trait" style="margin:0">Угроза (обычно 1). Если она выше, чем у остальных, монстры 9 класса всегда бьют этого героя; с 8 класса умный монстр может раскусить провокацию (шанс от Интеллекта и класса) и выбрать цель наугад.</p>
-    <p class="trait" style="margin:0">Уворот (по нему попадают): ${d.acSrc}. Защита (вычитается из физического урона каждого попадания): ${d.protSrc}. ${[c.gender && GENDERS[c.gender], c.age && ageText(c.age), c.height && c.height + " см", c.weight && c.weight + " кг"].filter(Boolean).join(" · ")}</p>
+    ${helpText("luck", "Удача прибавляется к броску удачи при раскопках и снижает шанс нападения на долгой стоянке. На бой не влияет: крит решает обычный бросок.")}
+    <div class="lrow luck-row"><span>Угроза <b style="color:var(--fx-gold-hi)">${threatOf(c)}</b>${helpBtn("threat", "Угроза")}</span></div>
+    ${helpText("threat", "Угроза (обычно 1). Если она выше, чем у остальных, монстры 9 класса всегда бьют этого героя; с 8 класса умный монстр может раскусить провокацию (шанс от Интеллекта и класса) и выбрать цель наугад.")}
+    ${(b => b.length ? `<p class="trait" style="margin:0">${b.join(" · ")}</p>` : "")([c.gender && GENDERS[c.gender], c.age && ageText(c.age), c.height && c.height + " см", c.weight && c.weight + " кг"].filter(Boolean))}
     ${loadBlock(c)}
     ${st ? `<div class="fx-section">В лабиринте</div>
       <dl class="kv"><div><dt>Усталость</dt><dd>${st.fat}/4</dd></div><div><dt>Без сна</dt><dd>${st.awake} д.</dd></div><div><dt>Сыт ещё</dt><dd>${st.sat} д.</dd></div></dl>
@@ -10331,6 +10344,7 @@ $hero.addEventListener("click", e => {
   switch (ds.hx) {
     case "close": closeHero(); return;
     case "sack": openSack(); return;
+    case "help": heroUi.help = { ...heroUi.help, [ds.h]: !helpOn(ds.h) }; renderHero(); if (!e.detail) { const b = $hero.querySelector(`[data-h="${ds.h}"]`); if (b) b.focus({ preventScroll: true }); } return;          // с клавиатуры — вернуть фокус на «?»
     case "tab": heroUi.tab = ds.tabTo; heroUi.sel = null; heroUi.slot = null; renderHero(); return;
     case "add-toggle": heroUi.add = !heroUi.add; renderHero(); return;
     case "hp": c.hp = Math.max(0, Math.min(maxHp(c), hpOf(c) + Number(ds.d))); heroAfterChange(); return;
@@ -10500,18 +10514,20 @@ $hero.addEventListener("click", e => {
 });
 function takeLast(c, e) { for (let i = c.bag.length - 1; i >= 0; i--) if (c.bag[i].t === e.t && c.bag[i].id === e.id) { c.bag.splice(i, 1); return; } }
 
-// Удержание карточки героя ≈ 0,5 с открывает его меню. Сдвиг пальца (прокрутка) отменяет.
-let press = null;
+// Карточка героя (город, лабиринт): нажатие открывает его меню (v206); удержание ≈ 0,5 с — тоже. Сдвиг пальца (прокрутка) отменяет.
+let press = null, pressOpened = 0;
 document.addEventListener("pointerdown", e => {
   const card = e.target.closest("[data-hero]");
   if (!card) return;
   card.classList.add("pressing");
-  press = { card, x: e.clientX, y: e.clientY, timer: setTimeout(() => { card.classList.remove("pressing"); press = null; openHero(card.dataset.hero); }, 550) };
+  press = { card, x: e.clientX, y: e.clientY, timer: setTimeout(() => { card.classList.remove("pressing"); press = null; pressOpened = Date.now(); openHero(card.dataset.hero); }, 550) };
 });
 const cancelPress = () => { if (!press) return; clearTimeout(press.timer); press.card.classList.remove("pressing"); press = null; };
 document.addEventListener("pointermove", e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress(); });
 ["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, cancelPress));
 document.addEventListener("contextmenu", e => { if (e.target.closest("[data-hero]")) e.preventDefault(); });
+document.addEventListener("click", e => { const card = e.target.closest(".pc[data-hero]"); if (!card || Date.now() - pressOpened < 900) return; openHero(card.dataset.hero); });
+document.addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; const card = e.target.closest && e.target.closest(".pc[data-hero]"); if (!card) return; e.preventDefault(); openHero(card.dataset.hero); });
 
 
 /* ===================== БИБЛИОТЕКА: МОНСТРЫ ===================== */

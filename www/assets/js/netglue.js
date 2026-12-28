@@ -498,7 +498,7 @@
   function hideJoin() { const ov = document.getElementById("netjoin"); if (ov) ov.hidden = true; }
 
   /* ---- ограничения в меню героя ---- */
-  const VIEW_OK = new Set(["tab", "close", "kills", "sack"]);
+  const VIEW_OK = new Set(["tab", "close", "kills", "sack", "help"]);
   const FORBID = new Set(["hp", "mp", "insp", "luck", "revive", "ess-release", "ess-add-toggle", "ess-add", "ess-take", "add-toggle"]);
   document.addEventListener("click", e => {
     if (isMaster()) return;

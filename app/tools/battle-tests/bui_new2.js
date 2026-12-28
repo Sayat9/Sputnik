@@ -74,7 +74,7 @@ const W = +process.env.W || 400, H = +process.env.H || 860;
   ok('повторное зажатие снимает точку', ways.join('|') === '4,4', ways.join('|'));
   await hold(2, 4); await p.click('[data-ba="pick-clear"]'); await L.sleep(150); ways = await p.evaluate(() => (Battle.UI.pathWays || []));
   ok('«Снять точки» убирает все', ways.length === 0);
-  await hold(6, 0); ok('слишком далёкая точка не ставится', (await p.evaluate(() => (Battle.UI.pathWays || []).length)) === 0);
+  await hold(6, 0); ok('слишком далёкая точка не ставится', (await p.evaluate(() => (Battle.UI.pathWays || []).length)) === 0); await closeModal();          // гоблин на (6,0) бывает виден — тогда открылась его справка
   await p.evaluate(() => Battle.UI.pick && Battle.UI.pick.cancel()); await L.sleep(200);
   ok('после отмены метки пути сняты', await p.evaluate(() => !(Battle.UI.pathWays && Battle.UI.pathWays.length) && !document.querySelector('.bt-pathsvg').innerHTML.trim()));
   await p.evaluate(() => { const B = Battle; if (B.__restore) B.__restore(); });
