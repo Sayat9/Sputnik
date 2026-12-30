@@ -10,10 +10,12 @@ def once(s, a, b):
 css = re.sub(r"url\(\.\./(fonts/[^)]+)\)", lambda m: f"url({uri(R / m[1])})", rd("css/style.css"))
 pack = {str(p.relative_to(R)): uri(p) for p in sorted((R / "assets").rglob("*")) if p.suffix in T}
 app = once(rd("js/app.js"), "app.innerHTML = VIEW[S.screen]()", "app.innerHTML = IMG(VIEW[S.screen]())")
+app = once(app, "el.innerHTML = S.win ?", "el.innerHTML = !S.win ? \"\" : IMG(")
+app = once(app, "</section>` : \"\"; const n", "</section>`); const n")
 app = once(app, "el.innerHTML = DECK[S.panel]()", "el.innerHTML = IMG(DECK[S.panel]())")
 img = "const PACK = " + json.dumps(pack) + ";\nconst IMG = h => h.replace(/assets\\/[\\w\\/.-]+/g, p => PACK[p] || p);\n"
 h = once(rd("index.html"), '<link rel="stylesheet" href="css/style.css">', "<style>" + css + "</style>")
 h = once(h, "assets/logo.png", pack["assets/logo.png"])
-for n in ("art", "data", "figure", "map", "app"):
+for n in ("art", "data", "figure", "props", "map", "app"):
     h = once(h, f'<script src="js/{n}.js"></script>', "<script>\n" + (img + app if n == "app" else rd(f"js/{n}.js")) + "</script>")
 pathlib.Path(sys.argv[1]).write_text(h, encoding="utf8")

@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>Лист моделек</title><style>body{margin:0;background:#4a4036;color:#fff;font:12px sans-serif}canvas{image-rendering:pixelated;display:block}</style>
-<script src="../js/art.js"></script><script src="../js/data.js"></script><script src="../js/figure.js"></script>
+<script src="../js/art.js"></script><script src="../js/data.js"></script><script src="../js/figure.js"></script><script src="../js/props.js"></script>
 <canvas id="c"></canvas><script>
 /* Проверочный лист: оружие по позам, расы, кадры ходьбы, направления. */
 const C=40,Z=3,N=18,cv=document.getElementById("c"),x=cv.getContext("2d");cv.width=N*C*1.6;cv.height=C*1.9*6;cv.style.width=cv.width*2+"px";x.fillStyle="#4a4036";x.fillRect(0,0,cv.width,cv.height);
@@ -7,4 +7,7 @@ const H={race:"human",gender:"m",look:1,weapon:"sword"},put=(h,d,s,i,j)=>{const 
 Object.keys(Figure.GEAR).forEach((w,i)=>{put({...H,weapon:w},0,{idle:0},i,0);put({...H,race:"barbarian",weapon:w},4,{idle:0},i,1)});
 Data.RACES.forEach((r,i)=>{put({...H,race:r.id},4,{idle:0},i*2,2);put({...H,race:r.id,gender:"f",weapon:"spear"},4,{idle:0},i*2+1,2);for(const l of [2,3]){put({...H,race:r.id,look:l,weapon:"axe"},0,{idle:0},i*2+l-2,3)}});
 for(let i=0;i<8;i++){put(H,4,{walk:i/8},i,4);put({...H,weapon:"greatsword"},2,{walk:i/8},i+9,4);put({...H,weapon:"staff"},i,{idle:0},i,5);put({...H,weapon:"tower-shield"},i,{idle:0},i+9,5)}
+const c2=document.body.appendChild(document.createElement("canvas")),y=c2.getContext("2d"),V=[0,.2,.32,.4,.46,.54,.62,.8],GW=Object.keys(Figure.GEAR);c2.width=N*C*1.6;c2.height=C*2.1*9;c2.style.width=c2.width*2+"px";y.fillStyle="#4a4036";y.fillRect(0,0,c2.width,c2.height);
+GW.forEach((w,i)=>V.forEach((v,j)=>{const p=Figure.sprite({...H,weapon:w},0,v?{hit:v}:{idle:0,ready:1},C);y.drawImage(p,Math.round((j+(i%2)*9+.5)*C*1.6-p.width/2),Math.round((Math.floor(i/2)+.62)*C*2.1-p.height/2))}));
+const c3=document.body.appendChild(document.createElement("canvas")),z=c3.getContext("2d");c3.width=N*C*1.6;c3.height=70;c3.style.width=c3.width*2+"px";z.fillStyle="#75664f";z.fillRect(0,0,c3.width,70);Object.keys(Props.KIND).forEach((k,i)=>z.drawImage(Figure.prop(k,C),20+i*70,8));
 document.title="ok";</script>

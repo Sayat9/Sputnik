@@ -1,29 +1,29 @@
-/* Карта: поле 10×10, стены вокруг, фигурка героя, подсветка хода и ходьба.
+/* Карта: поле 10×10, стены вокруг, предметы, фигурка героя, подсветка хода, ходьба и удары.
    Рисуется в пикселях рисунка (art px): один такой пиксель — целое число пикселей экрана, поэтому картинка чёткая. */
 (function () {
-  const N = 10, TOP = 54;                                                       // клеток по стороне; высота полосы с именем (css px)
+  const N = 10, TOP = 54, LOW = 108, SIDE = 58;                                  // клеток по стороне; место под имя сверху и под круглые кнопки (снизу или слева), css px
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
   const noise = (x, y, k = 0) => { let h = (x * 7919 + y * 104729 + k * 31337 + 17) | 0; h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
-  // Карта пустая. Когда появятся стены и враги — вернуть true для занятой клетки.
-  const blocked = () => false;
-
   // Клетки, куда можно дойти за steps шагов (диагональ — тоже один шаг, как в бою Sputnik), и путь к каждой.
-  function reach(from, steps) {
+  function reach(from, steps, blocked) {
     const seen = new Map([[from.x + "," + from.y, []]]); let edge = [from];
     for (let i = 0; i < steps; i++) { const next = []; for (const p of edge) for (const [dx, dy] of DIRS) { const x = p.x + dx, y = p.y + dy, k = x + "," + y; if (!inside(x, y) || blocked(x, y) || seen.has(k)) continue; seen.set(k, [...seen.get(p.x + "," + p.y), { x, y }]); next.push({ x, y }); } edge = next; }
     seen.delete(from.x + "," + from.y); return seen;
   }
 
-  function create(canvas, { hero, pos, settings, onArrive, onState }) {
-    const x = canvas.getContext("2d"), me = { x: pos.x, y: pos.y, dir: 4 }; let raf = 0, last = 0, base = null, C = 32, ox = 0, oy = 0, S = 1, dpr = 1, move = null, walk = null, dead = false;
+  function create(canvas, { hero, pos, settings, props, onArrive, onState, onHit }) {
+    const x = canvas.getContext("2d"), me = { x: pos.x, y: pos.y, dir: 4 }; let raf = 0, last = 0, base = null, C = 32, ox = 0, oy = 0, S = 1, dpr = 1, move = null, walk = null, dead = false, atk = null, blow = null, ready = 0, shake = null, bits = [];
+    const blocked = (x, y) => props.some(p => p.x === x && p.y === y), propAt = p => props.find(q => q.x === p.x && q.y === p.y), far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
     function layout() {
       const r = canvas.parentElement.getBoundingClientRect(); if (!r.width || !r.height) return; dpr = window.devicePixelRatio || 1;
-      const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr), top = TOP * dpr, cell = Math.min(W / (N + .5), (H - top) / (N + 1));
+      const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr), top = TOP * dpr, low = LOW * dpr, side = SIDE * dpr;
+      // Круглые кнопки не должны закрывать клетки: место под них — снизу или слева, где зал выйдет крупнее.
+      const under = Math.min(W / (N + .5), (H - top - low) / (N + .4)), beside = Math.min((W - side) / (N + .5), (H - top) / (N + 1)), left = beside > under, cell = Math.max(under, beside);
       S = Math.max(1, Math.round(cell / 38)); C = Math.max(12, Math.floor(cell / S)); canvas.width = Math.ceil(W / S); canvas.height = Math.ceil(H / S);
       canvas.style.setProperty("--w", canvas.width * S / dpr + "px"); canvas.style.setProperty("--h", canvas.height * S / dpr + "px");
-      ox = Math.round((canvas.width - C * N) / 2); oy = Math.round(top / S + (canvas.height - top / S - C * N) / 2); base = ground(); last = 0;
+      ox = Math.max(Math.round((canvas.width - C * N) / 2), left ? Math.ceil(side / S) : 0); const free = canvas.height - (top + (left ? 0 : low)) / S; oy = Math.round(top / S + (free - C * N) / 2); base = ground(); last = 0;
     }
 
     // Пол и стены рисуются один раз на размер экрана.
@@ -54,11 +54,14 @@
     }
 
     function frame(now) {
-      raf = 0; if (dead) return; const gap = walk ? 16 : 110; if (now - last < gap && last) return kick(); last = now; if (!base) { layout(); if (!base) return kick(); }
+      raf = 0; if (dead) return; const gap = walk || blow || shake || bits.length || (atk ? ready < 1 : ready > 0) ? 16 : 110, dt = Math.min(.1, (now - last) / 1000); if (now - last < gap && last) return kick(); last = now; if (!base) { layout(); if (!base) return kick(); }
       const t = now / 1000; x.imageSmoothingEnabled = false; x.drawImage(base, 0, 0); torch(2.5, t); torch(7.5, t);
       if (settings().grid) { x.fillStyle = "rgba(20,12,6,.55)"; for (let i = 0; i <= N; i++) { x.fillRect(ox + i * C - (i ? 1 : 0), oy, 1, C * N); x.fillRect(ox, oy + i * C - (i ? 1 : 0), C * N, 1); } }
-      if (move) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const k of move.keys()) { const [i, j] = k.split(",").map(Number); mark(ox + i * C, oy + j * C, on); } }
-      let px = me.x, py = me.y, st = { idle: settings().anim ? t : 0 };
+      if (move) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const k of move.keys()) { const [i, j] = k.split(",").map(Number); mark(ox + i * C, oy + j * C, on, BLUE); } }
+      if (atk) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const p of atk.cells) if (!propAt(p)) mark(ox + p.x * C, oy + p.y * C, 0, RED); for (const p of props) if (inReach(p)) mark(ox + p.x * C, oy + p.y * C, on || p === atk.target, p === atk.target ? GOLD : HOT); }
+      for (const p of props) drawProp(p, now);
+      ready = settings().anim ? Math.max(0, Math.min(1, ready + (atk ? dt : -dt) * 6)) : atk ? 1 : 0;
+      let px = me.x, py = me.y, st = { idle: settings().anim ? t : 0, ready };
       if (walk) {
         const u = Math.max(0, now - walk.t0) / 300, i = Math.floor(u);
         if (i >= walk.path.length) { const e = walk.path[walk.path.length - 1]; me.x = px = e.x; me.y = py = e.y; walk = null; onArrive({ x: e.x, y: e.y }); onState(api); }
@@ -66,10 +69,36 @@
       }
       const cx = Math.round(ox + (px + .5) * C), cy = Math.round(oy + (py + .5) * C);
       x.fillStyle = "rgba(0,0,0,.34)"; for (let v = -3; v <= 3; v++) { const w = Math.round(C * .4 * Math.sqrt(1 - v * v / 12)); x.fillRect(cx - w, cy + Math.round(C * .12) + v * Math.round(C / 14), w * 2, Math.round(C / 14)); }
-      const s = Figure.sprite(hero(), me.dir, st, C); x.drawImage(s, cx - s.width / 2, cy - s.height / 2); kick();
+      if (blow) { st = { hit: blowStep(now) }; if (st.hit == null) st = { idle: t, ready }; }
+      const s = Figure.sprite(hero(), me.dir, st, C); x.drawImage(s, cx - s.width / 2, cy - s.height / 2); effects(now, dt); kick();
     }
-    function mark(a, b, on) {
-      x.fillStyle = on ? "rgba(98,190,255,.42)" : "rgba(98,190,255,.32)"; x.fillRect(a + 1, b + 1, C - 2, C - 2); x.fillStyle = on ? "#dff4ff" : "#8fd0ff"; const l = Math.round(C / 4), w = Math.max(1, Math.round(C / 24)), z = C - 1;
+    const BLUE = ["rgba(98,190,255,.32)", "rgba(98,190,255,.42)", "#8fd0ff", "#dff4ff"], RED = ["rgba(214,64,44,.24)", "rgba(214,64,44,.24)", "#b8503c", "#b8503c"], HOT = ["rgba(236,72,44,.5)", "rgba(236,72,44,.62)", "#ff9a7a", "#ffd9c8"], GOLD = ["rgba(255,190,60,.55)", "rgba(255,190,60,.55)", "#ffe08a", "#fff6dc"];
+    const inReach = p => far(me, p) > 0 && far(me, p) <= atk.reach;
+    function drawProp(p, now) {
+      const s = Figure.prop(p.kind, C); let dx = 0, lit = 0;
+      if (shake && shake.p === p) { const k = (now - shake.t0) / 320; if (k >= 1) shake = null; else { dx = Math.round(Math.sin(k * 26) * (1 - k) * C * .09); lit = k < .3; } }
+      const a = Math.round(ox + (p.x + .5) * C - s.width / 2) + dx, b = Math.round(oy + (p.y + .5) * C - s.height / 2); x.fillStyle = "rgba(0,0,0,.3)"; x.fillRect(Math.round(ox + (p.x + .16) * C), Math.round(oy + (p.y + .78) * C), Math.round(C * .7), Math.max(1, Math.round(C * .12)));
+      x.drawImage(s, a, b); if (lit) { x.globalCompositeOperation = "lighter"; x.globalAlpha = .6; x.drawImage(s, a, b); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; }
+    }
+    // Удар: фаза 0..1; в точке IMPACT оружие достаёт цель или вылетает снаряд. null — удар кончился.
+    const BLOW = 720;
+    function blowStep(now) {
+      const u = Math.max(0, now - blow.t0) / BLOW, shot = Figure.GEAR[hero().weapon].shot;
+      if (u >= Figure.IMPACT && !blow.fly) { blow.fly = now; blow.time = shot ? 40 + 55 * Math.hypot(blow.p.x - me.x, blow.p.y - me.y) : 0; }
+      if (blow.fly && !blow.done && now - blow.fly >= blow.time) land();
+      if (u >= 1 && blow.done) { blow = null; onState(api); return null; } return Math.min(1, u);
+    }
+    function land() { blow.done = true; const p = blow.p; shake = { p, t0: performance.now() }; if (settings().anim) for (let i = 0; i < 12; i++) { const a = Math.random() * 6.3, v = 1.2 + Math.random() * 2.2; bits.push({ x: p.x + .5, y: p.y + .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .25 + Math.random() * .25, c: ["#fff6dc", "#d8b67c", "#8a7a60"][i % 3] }); } else shake = null; onHit(p, blow.dmg); }
+    function effects(now, dt) {
+      const u = Math.max(1, Math.round(C / 24)), dot = (c, a, b, w) => { x.fillStyle = c; x.fillRect(Math.round(ox + a * C - w / 2), Math.round(oy + b * C - w / 2), w, w); };
+      if (blow && blow.fly && !blow.done) {
+        const g = Figure.GEAR[hero().weapon], k = Math.min(1, (now - blow.fly) / blow.time), dx = blow.p.x - me.x, dy = blow.p.y - me.y, l = Math.hypot(dx, dy), q = (.6 + (l - .9) * k) / l;
+        for (let i = 0; i < 7; i++) { const v = q - i * .07 / l; dot(g.shot === "arrow" ? (i ? (i > 4 ? "#b8412c" : "#d8b67c") : "#eef3f5") : i < 2 ? "#ffffff" : g.col, me.x + .5 + dx * v, me.y + .5 + dy * v, g.shot === "arrow" ? u * (i ? 1 : 2) : u * Math.max(1, 5 - i)); }
+      }
+      bits = bits.filter(b => (b.t -= dt) > 0); for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; dot(b.c, b.x, b.y, u * 2); }
+    }
+    function mark(a, b, on, col) {
+      x.fillStyle = col[on ? 1 : 0]; x.fillRect(a + 1, b + 1, C - 2, C - 2); x.fillStyle = col[on ? 3 : 2]; const l = Math.round(C / 4), w = Math.max(1, Math.round(C / 24)), z = C - 1;
       for (const [u, v, m, n] of [[1, 1, l, w], [1, 1, w, l], [z - l, 1, l, w], [z - w, 1, w, l], [1, z - w, l, w], [1, z - l, w, l], [z - l, z - w, l, w], [z - w, z - l, w, l]]) x.fillRect(a + u, b + v, m, n);
     }
     const kick = () => { if (!raf && !dead) raf = requestAnimationFrame(frame); };
@@ -79,11 +108,19 @@
       const path = move && move.get(p.x + "," + p.y); if (!path) return false; move = null; walk = { path, from: { x: me.x, y: me.y }, t0: performance.now() };
       if (!settings().anim) walk.t0 = -1e9; onState(api); last = 0; kick(); return true;
     }
-    canvas.addEventListener("click", e => go(cellAt(e)));
+    // Режим атаки: первое нажатие выбирает цель и поворачивает героя, второе по той же цели — удар.
+    const stop = () => { atk = null; if (blow && !blow.done) blow = null; };
+    function aim(p) {
+      if (!atk || blow) return false; const o = propAt(p); if (!o || !inReach(o)) return false;
+      if (atk.target !== o) { atk.target = o; me.dir = Figure.aimOf(o.x - me.x, o.y - me.y); last = 0; onState(api); return true; }
+      blow = { p: o, dmg: atk.roll(), t0: settings().anim ? performance.now() : -1e9 }; last = 0; kick(); onState(api); return true;
+    }
+    canvas.addEventListener("click", e => { const p = cellAt(e); if (atk) aim(p); else go(p); });
     const ro = new ResizeObserver(() => { layout(); kick(); }); ro.observe(canvas.parentElement);
     const api = {
-      N, me, go, get moving() { return !!move; }, get walking() { return !!walk; }, cells: () => (move ? [...move.keys()] : []),
-      startMove(steps) { if (walk) return; move = reach(me, steps); last = 0; onState(api); }, cancel() { move = null; last = 0; onState(api); },
+      N, me, go, get moving() { return !!move; }, get walking() { return !!walk; }, get attacking() { return !!atk; }, get striking() { return !!blow; }, get target() { return atk && atk.target; }, aim,
+      startAttack(range, roll) { if (walk) return; move = null; const cells = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = far(me, { x: i, y: j }); if (d > 0 && d <= range) cells.push({ x: i, y: j }); } atk = { reach: range, roll, cells, target: null }; last = 0; kick(); onState(api); }, cells: () => (move ? [...move.keys()] : []),
+      startMove(steps) { if (walk) return; stop(); move = reach(me, steps, blocked); last = 0; onState(api); }, cancel() { move = null; stop(); if (me.dir % 1) me.dir = Math.round(me.dir) % 8; last = 0; onState(api); },
       toScreen: p => { const r = canvas.getBoundingClientRect(); return { x: r.left + (ox + (p.x + .5) * C) * S / dpr, y: r.top + (oy + (p.y + .5) * C) * S / dpr }; },
       redraw() { last = 0; kick(); }, destroy() { dead = true; ro.disconnect(); cancelAnimationFrame(raf); },
     };

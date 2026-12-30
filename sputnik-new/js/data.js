@@ -30,6 +30,12 @@
     {"id":"darkfairy","name":"Тёмная фея","mods":{"dex":2,"cha":1,"con":-1},"plus":[["Лёгкая и юркая","+1 к Увороту."],["Тёмное зрение","Видит в темноте без света."],["Шёпот теней","Преимущество к Скрытности в тени. Раз за бой доп. действием можно уйти из зоны угрозы без провоцированных атак."]],"minus":[["Боится света","При ярком свете (факел рядом) −1 к атаке."]]},
     {"id":"gnome","name":"Гном","mods":{"int":2,"dex":1},"plus":[["Две удачи","Два переброса вместо одного: хранит до двух, сон возвращает по одному."]],"minus":[["Малый доспех","Броня даёт на 1 меньше Защиты, щит — на 1 меньше."]]},
   ];
+  // ЧЕРНОВИК: урон [от, до] с шагом 2 (выпадает одно из чисел) и дальность удара в клетках. Числа временные, для проверки боя.
+  const HIT = {
+    dagger: [2, 6, 1], gloves: [2, 6, 1], wand: [2, 8, 5], flail: [2, 10, 1], shortbow: [2, 8, 5], mace: [4, 8, 1], axe: [4, 8, 1], "tower-shield": [2, 6, 1], sword: [4, 10, 1], rapier: [4, 10, 1],
+    warhammer: [4, 10, 1], morningstar: [4, 10, 1], spear: [4, 10, 2], staff: [4, 12, 6], longbow: [4, 10, 8], pike: [6, 12, 2], greatsword: [6, 14, 1], greataxe: [6, 16, 1],
+  };
+  const rolls = id => { const [a, b] = HIT[id], l = []; for (let v = a; v <= b; v += 2) l.push(v); return l; };
   const GENDERS = { m: "Мужской", f: "Женский" };
   const STAT = { str: "СИЛ", dex: "ЛОВ", con: "ТЕЛ", int: "ИНТ", wis: "МДР", cha: "ХАР" };
   const NAMES = {
@@ -41,5 +47,6 @@
   const looks = (race, g) => (race === "dragon" && g === "m" ? [1, 3] : [1, 2, 3]);
   const portrait = h => `assets/races/${h.race}${h.gender === "f" ? "-f" + (h.look > 1 ? h.look : "") : h.look > 1 ? "-" + h.look : ""}.webp`;
   const raceMods = r => (r.id === "human" ? "+1 ко всем" : Object.keys(STAT).filter(k => r.mods[k]).map(k => `${r.mods[k] > 0 ? "+" : "−"}${Math.abs(r.mods[k])} ${STAT[k]}`).join(", "));
-  window.Data = { WEAPONS, RACES, GENDERS, NAMES, NAME_MAX: 12, MOVE: 2, race: id => byId(RACES, id), weapon: id => byId(WEAPONS, id), looks, portrait, raceMods };
+  window.Data = { WEAPONS, RACES, GENDERS, NAMES, NAME_MAX: 12, MOVE: 2, reach: id => HIT[id][2], dmgText: id => `${HIT[id][0]}–${HIT[id][1]}`, rolls, roll: id => { const l = rolls(id); return l[Math.floor(Math.random() * l.length)]; },
+    stat: (r, k) => 10 + (byId(RACES, r).mods[k] || 0), STAT, race: id => byId(RACES, id), weapon: id => byId(WEAPONS, id), looks, portrait, raceMods };
 })();

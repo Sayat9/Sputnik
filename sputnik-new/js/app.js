@@ -18,11 +18,50 @@
   /* ===== пиксельные значки 12×12 ===== */
   const ICON = {
     move: ["....####....", "....#oo#....", "....#oo#....", "....#oo#....", "....#oo#....", "....#oo##...", "....#oooo##.", "....#oooooo#", "....#oooooo#", "....########", "....#++#+++#", "....########"],
+    attack: [".........###", "........#oo#", ".......#oo#.", "......#oo#..", ".....#oo#...", "....#oo#....", "##.#oo#.....", "#+#oo#......", ".#++#.......", "..#++#......", ".#+##+#.....", "##...##....."],
+    bag: ["....####....", "...#....#...", "..########..", ".#oooooooo#.", ".#o######o#.", ".#oooo++oo#.", "#+#ooooooo##", "#o#oooooo#o#", "#o########o#", "#o#oo++oo#o#", ".##oooooo##.", "..########.."],
+    map: ["............", "###..####..#", "#oo##oooo##o", "#oooooo+oooo", "#o+oo#ooo+oo", "#oo+o#oo+ooo", "#ooo+o#+oooo", "#oooo#ooo++o", "#oo##ooo#ooo", "#ooooooooooo", "#oo##oooo##o", "###..####..#"],
     skill: [".....##.....", ".....##.....", "....#++#....", "....#++#....", "####++++####", "#++++oo++++#", ".##++oo++##.", "...#++++#...", "..#++##++#..", "..#+#..#+#..", ".#+#....#+#.", ".##......##."],
     extra: ["############", "#oooooooooo#", ".#++++++++#.", "..#++++++#..", "...#++++#...", "....#++#....", "....#o+#....", "...#oo+o#...", "..#ooo+oo#..", ".#ooo+++oo#.", "#oo+++++++o#", "############"],
     info: ["..########..", ".#oooooooo#.", "#ooo++++ooo#", "#ooo++++ooo#", "#oooooooooo#", "#oo+++++ooo#", "#ooo++++ooo#", "#ooo++++ooo#", "#ooo++++ooo#", "#oo++++++oo#", ".#oooooooo#.", "..########.."],
   };
   const icon = (n, a = "#c98a4a", b = "#ffe08a") => `<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${ICON[n].map((r, y) => [...r].map((c, x) => (c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${c === "#" ? "#1d140a" : c === "o" ? a : b}"/>`)).join("")).join("")}</svg>`;
+
+  /* ===== слоты экипировки (названия и порядок — из Sputnik). Пока носится только оружие ===== */
+  const SLOTS = { l: [["head", "Шлем"], ["body", "Тело"], ["hands", "Перчатки"], ["feet", "Ботинки"], ["back", "Спина"]], r: [["main", "Правая рука"], ["off", "Левая рука"], ["ring1", "Кольцо"], ["ring2", "Кольцо"], ["charm", "Талисман"]] };
+  const PX = {
+    head: ["...####...", "..#....#..", ".#......#.", ".#......#.", ".########.", ".#.#..#.#.", ".#.#..#.#.", ".#..##..#.", ".#..##..#.", "..##..##.."], body: [".##....##.", "#..####..#", "#........#", "#.#....#.#", ".##....##.", "..#....#..", "..#....#..", "..#....#..", "..#....#..", "..######.."],
+    hands: ["..#.#.#...", ".#.#.#.#..", ".#.#.#.#..", ".#.#.#.#..", "##.....#..", "#......#..", "#......#..", ".#....#...", "..####....", "..####...."], feet: ["..#####...", "..#...#...", "..#...#...", "..#...#...", "..#...##..", "..#.....#.", "..#......#", "..########", "..#......#", "..########"],
+    back: ["..######..", "..#....#..", ".#......#.", ".#......#.", ".#......#.", "#........#", "#........#", "#........#", "#.#.##.#.#", ".#.#..#.#."], main: [".......###", "......#..#", ".....#..#.", "....#..#..", "...#..#...", "#.#..#....", ".#..#.....", ".###......", "#...#.....", "##........"],
+    off: ["##########", "#...##...#", "#...##...#", "#...##...#", "##########", "#...##...#", ".#..##..#.", ".#..##..#.", "..#.##.#..", "...####..."], ring: ["...####...", "...#..#...", "....##....", "..######..", ".##....##.", ".#......#.", ".#......#.", ".#......#.", ".##....##.", "..######.."],
+    charm: [".#......#.", ".#......#.", "..#....#..", "...#..#...", "....##....", "...####...", "..#....#..", "..#....#..", "...#..#...", "....##...."],
+  };
+  const ghost = k => `<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">${PX[k.replace(/\d/, "")].map((r, y) => [...r].map((c, x) => (c === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : "")).join("")).join("")}</svg>`;
+  const slot = ([k, name]) => { const w = k === "main" && Data.weapon(S.hero.weapon); return w ? `<button class="slot full" data-win="bag" aria-label="${name}: ${esc(w.name)}. Открыть рюкзак"><img src="assets/items/${w.id}.webp" alt=""><small>${esc(w.name)}</small></button>` : `<div class="slot" role="img" aria-label="${name}: пусто">${ghost(k)}<small>${name}</small></div>`; };
+  const cells = n => `${n} ${n === 1 ? "клетка" : n < 5 ? "клетки" : "клеток"}`;
+
+  /* ===== окна поверх игры ===== */
+  const WIN = {
+    status: ["Статус", () => { const h = S.hero, r = Data.race(h.race), w = Data.weapon(h.weapon), li = a => a.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join(""), con = Math.floor((Data.stat(h.race, "con") - 10) / 2);
+      return `<section class="outfit"><div>${SLOTS.l.map(slot).join("")}</div><figure><img src="${Data.portrait(h)}" alt="Портрет героя"><figcaption>${esc(h.name)}</figcaption></figure><div>${SLOTS.r.map(slot).join("")}</div></section>
+      <h3>О персонаже</h3><dl><dt>Раса</dt><dd>${esc(r.name)}</dd><dt>Пол</dt><dd>${GENDERS[h.gender]}</dd><dt>Здоровье</dt><dd>${10 + Math.floor(1.5 * con)}</dd><dt>Движение</dt><dd>${cells(Data.MOVE)}</dd><dt>Оружие</dt><dd>${esc(w.name)}</dd><dt>Урон</dt><dd>${Data.dmgText(w.id)}, ${w.type}</dd><dt>Дальность удара</dt><dd>${cells(Data.reach(w.id))}</dd></dl>
+      <h3>Характеристики</h3><div class="stats">${Object.entries(Data.STAT).map(([k, n]) => { const v = Data.stat(h.race, k), m = Math.floor((v - 10) / 2); return `<div><small>${n}</small><b>${v}</b><span>${m < 0 ? "−" : "+"}${Math.abs(m)}</span></div>`; }).join("")}</div>
+      <h3>Черты расы</h3><ul>${li(r.plus)}${li(r.minus)}</ul>
+      <h3>Роль в партии</h3><div class="roles">${Object.entries(STATUS).map(([k, v]) => `<button class="pbtn${S.status === k ? " on" : ""}" data-status="${k}" aria-pressed="${S.status === k}"><b>${v[0]}</b></button>`).join("")}</div><button class="pbtn wide" data-act="quit"><b>Выйти в главное меню</b></button>`; }],
+    bag: ["Рюкзак", () => { const cur = S.hero.weapon, w = Data.weapon(S.pick || cur), on = w.id === cur;
+      return `<div class="bagsel"><img src="assets/items/${w.id}.webp" alt=""><div><b>${esc(w.name)}</b><span>Урон ${Data.dmgText(w.id)}, ${w.type}. Дальность: ${cells(Data.reach(w.id))}.</span></div><button class="pbtn${on ? "" : " gold"}" data-swap="${w.id}"${on ? " disabled" : ""}><b>${on ? "В руках" : "Взять"}</b></button></div>
+      <div class="baggrid">${WEAPONS.map(q => `<button class="slot full${q.id === cur ? " worn" : ""}" data-pick="${q.id}" aria-pressed="${q.id === w.id}" aria-label="${esc(q.name)}${q.id === cur ? ", в руках" : ""}"><img src="assets/items/${q.id}.webp" alt=""><small>${esc(q.name)}</small></button>`).join("")}${"<div class=\"slot\"></div>".repeat(6)}</div>`; }],
+    map: ["Карта", () => `<div class="blank"><p>Карта пока пустая.</p></div>`],
+  };
+  function win() { const el = $("win"); if (!el) return; const old = el.querySelector(".scroll"), top = old && el.dataset.w === S.win ? old.scrollTop : 0; el.hidden = !S.win; el.dataset.w = S.win; el.innerHTML = S.win ? `<section class="wbox" role="dialog" aria-label="${WIN[S.win][0]}"><header><h2>${WIN[S.win][0]}</h2><button class="pbtn small" data-win="">Закрыть</button></header><div class="scroll">${WIN[S.win][1]()}</div></section>` : ""; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; }
+  function openWin(w) { if (map.walking || map.striking) return; if (map.moving || map.attacking) map.cancel(); S.win = w; S.pick = ""; S.panel = ""; win(); deck(); }
+
+  /* ===== окошко урона над целью и всплывающие числа ===== */
+  const place = (el, p) => { const s = app.querySelector(".stage").getBoundingClientRect(), q = map.toScreen(p), c = map.toScreen({ x: 1, y: 0 }).x - map.toScreen({ x: 0, y: 0 }).x, w = el.offsetWidth / 2 + 6; el.style.left = Math.max(w, Math.min(s.width - w, q.x - s.left)) + "px"; el.style.top = q.y - s.top - c * .55 + "px"; };
+  function tip() { const el = $("tip"); if (!el || !map) return; const t = map.target; el.hidden = !t || map.striking; if (el.hidden) return; el.innerHTML = `<b>${Data.dmgText(S.hero.weapon)}</b>`; place(el, t);
+    // Герой прямо над целью: окошко снизу, чтобы его не закрывать.
+    const m = map.me, under = m.y < t.y && t.y - m.y < 3 && Math.abs(m.x - t.x) < 2; el.classList.toggle("under", under); if (under) el.style.top = map.toScreen({ x: t.x, y: t.y + 1 }).y - app.querySelector(".stage").getBoundingClientRect().top - (map.toScreen({ x: 1, y: 0 }).x - map.toScreen({ x: 0, y: 0 }).x) * .45 + "px"; }
+  function hit(p, dmg) { p.taken += dmg; S.last = `${p.name}: −${dmg}`; const el = Object.assign(document.createElement("b"), { className: "num", textContent: "−" + dmg }); $("fx").append(el); place(el, p); setTimeout(() => el.remove(), 1100); }
 
   /* ===== экраны ===== */
   const bar = (title, right = "") => `<header class="bar"><button class="btn" data-go="menu">Назад</button><h1>${title}</h1><div>${right}</div></header>`;
@@ -44,7 +83,7 @@
       return `${bar("Новый герой", `<button class="btn primary" data-act="start">Начать</button>`)}<main class="forge">
       <section class="look">
         <div class="pic"><img src="${Data.portrait(d)}" alt="${esc(r.name)}, портрет"><button class="btn arr l" data-look="-1" aria-label="Предыдущий облик">‹</button><button class="btn arr r" data-look="1" aria-label="Следующий облик">›</button></div>
-        <div class="stand"><canvas id="doll" width="88" height="88" aria-label="Моделька героя"></canvas><p><b>${esc(r.name)}</b>${Data.raceMods(r)}</p><p><b>${esc(w.name)}</b>${w.dmg}, ${w.type}</p></div>
+        <div class="stand"><canvas id="doll" width="88" height="88" aria-label="Моделька героя"></canvas><p><b>${esc(r.name)}</b>${Data.raceMods(r)}</p><p><b>${esc(w.name)}</b>Урон ${Data.dmgText(w.id)}, ${w.type}</p></div>
       </section>
       <section class="who">
         <label for="name">Имя</label><div class="name"><input id="name" maxlength="${Data.NAME_MAX}" autocomplete="off" value="${esc(d.name)}" placeholder="Как зовут героя?"><button class="btn" data-act="rename" aria-label="Случайное имя">Случайное</button></div><p class="err" id="err" role="alert"></p>
@@ -52,26 +91,26 @@
       </section>
       <section><h2>Раса</h2><div class="grid races">${RACES.map(q => `<button class="tile" data-race="${q.id}" aria-pressed="${d.race === q.id}"><img src="${Data.portrait({ race: q.id, gender: d.gender, look: 1 })}" alt="" loading="lazy"><b>${esc(q.name)}</b></button>`).join("")}</div></section>
       <section><h2>Оружие</h2>${weaponGrid(d.weapon)}</section></main>`; },
-    game: () => { const h = S.hero; return `<main class="game"><div class="stage"><canvas id="map" aria-label="Карта 10 на 10"></canvas>
-      <div class="hud"><img src="${Data.portrait(h)}" alt=""><div><b>${esc(h.name)}</b><span>${esc(Data.race(h.race).name)}</span></div><button class="pbtn small" data-panel="menu">${STATUS[S.status][0]}</button></div></div>
-      <div class="deck" id="deck"></div></main>`; },
+    game: () => { const h = S.hero; return `<main class="game"><div class="stage"><canvas id="map" aria-label="Карта 10 на 10"></canvas><div class="fx" id="fx"><div class="tip" id="tip" hidden></div></div>
+      <div class="hud"><img src="${Data.portrait(h)}" alt=""><div><b>${esc(h.name)}</b><span>${esc(Data.race(h.race).name)}</span></div><button class="pbtn small" data-win="status">Статус</button></div>
+      <div class="round"><button data-win="bag" aria-label="Рюкзак">${icon("bag", "#a8703c", "#f4d48e")}</button><button data-win="map" aria-label="Карта">${icon("map", "#e2cf9c", "#b8412c")}</button></div></div>
+      <div class="deck" id="deck"></div><div class="win" id="win" hidden></div></main>`; },
   };
-  const weaponGrid = cur => Object.entries(Figure.POSES).map(([k, p]) => `<h3>${p.name}</h3><div class="grid weapons">${WEAPONS.filter(w => Figure.poseOf(w.id) === k).map(w => `<button class="tile" data-weapon="${w.id}" aria-pressed="${cur === w.id}"><img src="assets/items/${w.id}.webp" alt="" loading="lazy"><b>${esc(w.name)}</b><small>${w.dmg}</small></button>`).join("")}</div>`).join("");
+  const weaponGrid = cur => Object.entries(Figure.POSES).map(([k, p]) => `<h3>${p.name}</h3><div class="grid weapons">${WEAPONS.filter(w => Figure.poseOf(w.id) === k).map(w => `<button class="tile" data-weapon="${w.id}" aria-pressed="${cur === w.id}"><img src="assets/items/${w.id}.webp" alt="" loading="lazy"><b>${esc(w.name)}</b><small>${Data.dmgText(w.id)}</small></button>`).join("")}</div>`).join("");
 
   /* ===== нижняя часть игрового экрана: кнопки или открытое окно ===== */
   const box = (title, body) => `<section class="pbox"><header><h2>${title}</h2><button class="pbtn small" data-panel="">Закрыть</button></header><div class="scroll">${body}</div></section>`;
   const DECK = {
-    "": () => { const m = map && map.moving, w = map && map.walking;
-      return `<p class="say" role="status">${w ? "Герой идёт…" : m ? `Выбери подсвеченную клетку. Дальность: ${Data.MOVE}.` : `${esc(S.hero.name)} ждёт приказа.`}</p><div class="acts">
+    "": () => { const m = map && map.moving, a = map && map.attacking, w = map && (map.walking || map.striking), t = a && map.target, wn = Data.weapon(S.hero.weapon);
+      return `<p class="say" role="status">${map && map.walking ? "Герой идёт…" : w ? "Удар!" : a ? (S.last && t ? `${S.last}. Можно ударить ещё.` : t ? `${t.name}. Нажми ещё раз, чтобы ударить.` : `${esc(wn.name)}: выбери цель.`) : m ? `Выбери подсвеченную клетку. Дальность: ${Data.MOVE}.` : `${esc(S.hero.name)} ждёт приказа.`}</p><div class="acts">
       <button class="pbtn${m ? " on" : ""}" data-act="move" aria-pressed="${!!m}"${w ? " disabled" : ""}>${icon("move")}<b>${m ? "Отмена" : "Движение"}</b></button>
+      <button class="pbtn${a ? " war" : ""}" data-act="attack" aria-pressed="${!!a}"${w ? " disabled" : ""}>${icon("attack", "#dfe7ea", "#d6a64c")}<b>${a ? "Отмена" : "Атака"}</b></button>
       <button class="pbtn" data-panel="skills"${w ? " disabled" : ""}>${icon("skill", "#fff0b0", "#6fb7e8")}<b>Навыки</b></button>
       <button class="pbtn" data-panel="extra"${w ? " disabled" : ""}>${icon("extra", "#d9e6ea", "#d6a64c")}<b>Доп. действия</b></button>
       <button class="pbtn" data-panel="info"${w ? " disabled" : ""}>${icon("info", "#3f6f8f", "#f4ead0")}<b>Информация</b></button></div>`; },
     skills: () => box("Навыки", `<p>Навыков пока нет: они появятся в следующей части.</p>`),
-    extra: () => box("Доп. действия", `<h3>Сменить оружие</h3><div class="arms">${WEAPONS.map(w => `<button class="pbtn arm${S.hero.weapon === w.id ? " on" : ""}" data-swap="${w.id}" aria-pressed="${S.hero.weapon === w.id}"><img src="assets/items/${w.id}.webp" alt=""><b>${esc(w.name)}</b></button>`).join("")}</div>`),
-    info: () => { const h = S.hero, r = Data.race(h.race), w = Data.weapon(h.weapon), li = a => a.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join("");
-      return box("Информация", `<dl><dt>Герой</dt><dd>${esc(h.name)}, ${r.name.toLowerCase()}, пол ${GENDERS[h.gender].toLowerCase()}</dd><dt>Раса</dt><dd>${Data.raceMods(r)}</dd><dt>Движение</dt><dd>${Data.MOVE} клетки</dd><dt>Клетка</dt><dd>${S.pos.x + 1} : ${S.pos.y + 1}</dd><dt>Оружие</dt><dd>${esc(w.name)}, ${w.dmg}, ${w.type}</dd><dt>Поза</dt><dd>${Figure.POSES[Figure.poseOf(w.id)].name}</dd></dl><h3>Свойства оружия</h3><p>${w.props.map(esc).join(". ")}.</p><h3>Черты расы</h3><ul>${li(r.plus)}${li(r.minus)}</ul>`); },
-    menu: () => box("Статус в партии", `<div class="arms three">${Object.entries(STATUS).map(([k, v]) => `<button class="pbtn${S.status === k ? " on" : ""}" data-status="${k}" aria-pressed="${S.status === k}"><b>${v[0]}</b></button>`).join("")}</div><p>${STATUS[S.status][1]}</p><button class="pbtn wide" data-act="quit"><b>Выйти в главное меню</b></button>`),
+    extra: () => box("Доп. действия", `<button class="pbtn wide" data-win="bag"><b>Сменить оружие</b></button>`),
+    info: () => { const w = Data.weapon(S.hero.weapon); return box("Информация", `<h3>${esc(w.name)}</h3><p>Урон ${Data.dmgText(w.id)}, ${w.type}. Дальность: ${cells(Data.reach(w.id))}. ${w.props.map(esc).join(". ")}.</p><h3>Предметы рядом</h3><dl>${S.props.map(p => [p, Math.max(Math.abs(p.x - S.pos.x), Math.abs(p.y - S.pos.y))]).sort((a, b) => a[1] - b[1]).slice(0, 5).map(([p, d]) => `<dt>${p.name}</dt><dd>${cells(d)}${p.taken ? `, получено урона: ${p.taken}` : ""}</dd>`).join("")}</dl>`); },
   };
   function deck() { const el = $("deck"); if (!el) return; const sc = el.querySelector(".scroll"), top = sc && el.dataset.p === S.panel ? sc.scrollTop : 0; el.innerHTML = DECK[S.panel](); el.dataset.p = S.panel; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; }
 
@@ -79,34 +118,42 @@
     const main = app.querySelector("main"), top = keep && main ? main.scrollTop : 0; clearInterval(timer); if (map) { map.destroy(); map = null; }
     app.className = S.screen; app.innerHTML = VIEW[S.screen](); const m = app.querySelector("main"); if (top) m.scrollTop = top;
     if (S.screen === "create") doll();
-    if (S.screen === "game") { map = GameMap.create($("map"), { hero: () => S.hero, pos: S.pos, settings: () => S.settings, onArrive: p => { S.pos = p; }, onState: deck }); deck(); }
+    if (S.screen === "game") { map = GameMap.create($("map"), { hero: () => S.hero, pos: S.pos, props: S.props, settings: () => S.settings, onArrive: p => { S.pos = p; }, onState: () => { deck(); tip(); }, onHit: hit }); deck(); }
   }
   // Живая моделька в создании героя: идёт на месте и поворачивается.
   function doll() {
     const cv = $("doll"), x = cv.getContext("2d"), t0 = performance.now(), paint = () => { const t = (performance.now() - t0) / 1000, a = S.settings.anim, s = Figure.sprite(S.draft, a ? [4, 3, 2, 1, 0, 7, 6, 5][Math.floor(t / 1.6) % 8] : 4, a ? { walk: (t * 1.6) % 1 } : { idle: 0 }, 34); x.clearRect(0, 0, 88, 88); x.drawImage(s, 44 - s.width / 2, 44 - s.height / 2); };
     paint(); if (S.settings.anim) timer = setInterval(paint, 80);
   }
-  const go = s => { S.screen = s; S.panel = ""; render(); };
+  const go = s => { S.screen = s; S.panel = ""; S.win = ""; S.last = ""; render(); };
 
   const ACT = {
     new: () => { S.status = "solo"; go("create"); },
     "net-start": () => { S.status = S.net; go("create"); },
     rename: () => { const l = Data.NAMES[S.draft.gender].filter(n => n !== S.draft.name); S.draft.name = l[Math.floor(Math.random() * l.length)]; $("name").value = S.draft.name; $("err").textContent = ""; save(); },
-    start: () => { const n = S.draft.name.trim(); if (!n) { $("err").textContent = "Введи имя или нажми «Случайное»."; $("name").focus(); return; } S.hero = { ...S.draft, name: n }; S.pos = { x: 4, y: 5 }; go("game"); },
+    start: () => { const n = S.draft.name.trim(); if (!n) { $("err").textContent = "Введи имя или нажми «Случайное»."; $("name").focus(); return; } S.hero = { ...S.draft, name: n }; S.pos = { x: 4, y: 5 }; S.props = Props.make(); go("game"); },
+    attack: () => { S.last = ""; if (map.attacking) map.cancel(); else map.startAttack(Data.reach(S.hero.weapon), () => Data.roll(S.hero.weapon)); },
     move: () => (map.moving ? map.cancel() : map.startMove(Data.MOVE)),
     quit: () => { S.hero = null; go("menu"); },
   };
   app.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset, f = S.draft;
     if (d.act) return ACT[d.act](); if (d.go) return go(d.go);
-    if (d.panel != null) { if (map.walking) return; S.panel = d.panel; if (map.moving) map.cancel(); else deck(); return; }
-    if (d.swap) { S.hero.weapon = d.swap; map.redraw(); return deck(); } if (d.status) { S.status = d.status; app.querySelector(".hud .pbtn").textContent = STATUS[d.status][0]; return deck(); }
+    if (d.win != null) return openWin(d.win); if (d.pick) { S.pick = d.pick; win(); const n = app.querySelector(`[data-pick="${d.pick}"]`); if (n) n.focus({ preventScroll: true }); return; }
+    if (d.panel != null) { if (map.walking || map.striking) return; S.panel = d.panel; if (map.moving || map.attacking) map.cancel(); else deck(); return; }
+    if (d.swap) { S.hero.weapon = d.swap; map.redraw(); deck(); return win(); } if (d.status) { S.status = d.status; return win(); }
     if (d.net) S.net = d.net; else if (d.set) S.settings[d.set] = !S.settings[d.set]; else if (d.race) { f.race = d.race; f.look = 1; } else if (d.gender) { f.gender = d.gender; f.look = 1; } else if (d.weapon) f.weapon = d.weapon;
     else if (d.look) { const l = Data.looks(f.race, f.gender); f.look = l[(l.indexOf(f.look) + +d.look + l.length) % l.length]; } else return;
     save(); const sel = Object.keys(d).map(k => `[data-${k}="${d[k]}"]`).join(""); render(true); const again = app.querySelector("button" + sel); if (again) again.focus({ preventScroll: true });
   });
   app.addEventListener("input", e => { if (e.target.id === "name") { S.draft.name = e.target.value; $("err").textContent = ""; save(); } });
-  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (S.screen === "game") { if (map.moving) map.cancel(); else if (S.panel) { S.panel = ""; deck(); } } else if (S.screen !== "menu") go("menu"); });
-  window.Game = { S, get map() { return map; } };
+  // Шаг назад: закрыть открытое. false — закрывать нечего (в приложении — выйти).
+  function back() {
+    if (S.screen === "menu") return false; if (S.screen !== "game") { go("menu"); return true; }
+    if (S.win) openWin(""); else if (map.moving || map.attacking) map.cancel(); else if (S.panel) { S.panel = ""; deck(); } else openWin("status"); return true;
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") back(); });
+  window.addEventListener("resize", () => setTimeout(tip, 60));
+  window.Game = { S, back, get map() { return map; } };
   render();
 })();
