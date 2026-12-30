@@ -2,7 +2,7 @@
 const { chromium } = require("playwright"), path = require("path"), assert = require("assert"), out = process.argv[2];
 const SIZES = [["phone", 390, 844, 3], ["small", 360, 640, 2], ["desk", 1280, 800, 1], ["land", 844, 390, 2]];
 const run = async ([tag, width, height, dpr]) => {
-  const b = await chromium.launch(), url = "file://" + path.join(__dirname, "..", "index.html");
+  const b = await chromium.launch(), url = "file://" + (process.env.PAGE || path.join(__dirname, "..", "index.html"));
   try {
     const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: dpr }), bad = []; p.on("pageerror", e => bad.push(e.message)); p.on("requestfailed", r => bad.push(r.url())); p.on("console", m => m.type() === "error" && bad.push(m.text()));
     const shot = n => out && p.screenshot({ path: `${out}/${tag}-${n}.png` }), click = s => p.click(s), S = f => p.evaluate(f), stop = () => p.waitForFunction(() => !Game.map.walking);
