@@ -6,7 +6,11 @@ const run = async ([tag, width, height, dpr]) => {
   try {
     const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: dpr }), bad = []; p.on("pageerror", e => bad.push(e.message)); p.on("requestfailed", r => bad.push(r.url())); p.on("console", m => m.type() === "error" && bad.push(m.text()));
     const shot = n => out && p.screenshot({ path: `${out}/${tag}-${n}.png` }), click = s => p.click(s), S = f => p.evaluate(f), stop = () => p.waitForFunction(() => !Game.map.walking);
-    await p.goto(url); await p.evaluate(() => document.fonts.ready); assert.deepEqual(await p.$$eval(".home .btn", l => l.map(x => x.textContent)), ["Новая игра", "Сетевая игра", "Настройки"]); await shot("1menu");
+    await p.addInitScript(() => { const c = window.calls = []; window.LabApp = { ready: () => c.push("ready"), check: () => c.push("check"), install: () => c.push("install") }; });
+    await p.goto(url); await p.evaluate(() => document.fonts.ready); assert.deepEqual(await p.$$eval(".home .btn", l => l.map(x => x.textContent)), ["Новая игра", "Сетевая игра", "Настройки", "Проверить обновление"]); await shot("1menu");
+    // обновление (мост приложения подменён)
+    assert.equal(await S(() => window.calls.join()), "ready"); await click("#upd"); await S(() => appUpdate("latest", "")); assert.match(await p.textContent("#updsay"), /последняя/); await click("#upd"); await S(() => appUpdate("available", "01.01.2027|Новые враги.")); assert.equal(await p.textContent("#upd"), "Установить обновление"); await shot("2upd");
+    await click("#upd"); await S(() => appUpdate("progress", "40")); assert.ok(await p.$("#upd:disabled")); await S(() => appUpdate("error", "")); assert.equal(await S(() => window.calls.join()), "ready,check,check,install"); assert.ok(await p.$("#upd:not(:disabled)"));
     await click("text=Настройки"); await click("[data-set=grid]"); assert.equal(await S(() => Game.S.settings.grid), true); await click("[data-set=grid]"); await click("text=Назад");
     await click("text=Сетевая игра"); await click("[data-net=player]"); await shot("2net"); await click("text=Назад");
     await click("text=Новая игра"); await click("[data-act=start]"); assert.ok(await p.textContent("#err"));

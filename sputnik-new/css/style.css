@@ -33,6 +33,8 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; } img { display: block; } button, input {
 .rule span { position: absolute; left: 50%; top: -4px; width: 9px; height: 9px; margin-left: -4.5px; background: var(--gold); transform: rotate(45deg); }
 .sub { color: var(--muted); max-width: 34ch; text-align: center; }
 .home .sub { margin-bottom: 8px; }
+.home .ver { color: #8f7f64; font-size: 15px; } .home .note { min-height: 1.4em; max-width: 34ch; margin: -6px 0; } #upd { width: min(300px, 100%); } .btn:disabled { opacity: .55; cursor: default; }
+@media (max-height: 760px) { .home { gap: 11px; padding: 14px 20px; } .home .logo { width: 84px; height: 84px; } .home h1 { font-size: 33px; } .home .btn.big { padding: 11px 24px; } }
 .bar { display: grid; grid-template-columns: 104px 1fr 104px; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: linear-gradient(var(--bg2), rgb(21 17 12 / .94)); }
 .bar h1 { font: 400 22px/1.1 var(--title); text-align: center; } .bar div { text-align: right; }
 .col { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px 16px; }

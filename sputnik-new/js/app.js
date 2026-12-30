@@ -13,7 +13,7 @@
     hero: null, pos: { x: 4, y: 5 }, panel: "",
   };
   if (!Data.race(S.draft.race)) S.draft.race = "human"; if (!Data.weapon(S.draft.weapon)) S.draft.weapon = "sword"; if (!GENDERS[S.draft.gender]) S.draft.gender = "m"; if (!Data.looks(S.draft.race, S.draft.gender).includes(S.draft.look)) S.draft.look = 1;
-  let map = null, timer = 0;
+  let map = null, timer = 0; const APP = window.LabApp;
 
   /* ===== пиксельные значки 12×12 ===== */
   const ICON = {
@@ -72,7 +72,8 @@
       <p class="sub">Раз в месяц открываются врата лабиринта. Спустись за камнями и вернись живым.</p>
       <button class="btn primary big" data-act="new">Новая игра</button>
       <button class="btn big" data-go="net">Сетевая игра</button>
-      <button class="btn big" data-go="settings">Настройки</button></main>`,
+      <button class="btn big" data-go="settings">Настройки</button>
+      ${APP ? `<button class="btn" id="upd" data-act="update"></button><p class="note" id="updsay" role="status"></p>` : ""}<p class="ver">Версия ${VERSION.n} от ${VERSION.date}</p></main>`,
     net: () => `${bar("Сетевая игра")}<main class="col">
       <p class="sub">Приложение одно для всех. Выбери, кто ты в этой партии.</p>
       <div class="cards" role="group" aria-label="Статус">${["host", "player"].map(k => `<button class="card" data-net="${k}" aria-pressed="${S.net === k}"><b>${STATUS[k][0]}</b><span>${STATUS[k][1]}</span></button>`).join("")}</div>
@@ -117,9 +118,18 @@
   function render(keep) {
     const main = app.querySelector("main"), top = keep && main ? main.scrollTop : 0; clearInterval(timer); if (map) { map.destroy(); map = null; }
     app.className = S.screen; app.innerHTML = VIEW[S.screen](); const m = app.querySelector("main"); if (top) m.scrollTop = top;
+    if (S.screen === "menu") upd();
     if (S.screen === "create") doll();
     if (S.screen === "game") { map = GameMap.create($("map"), { hero: () => S.hero, pos: S.pos, props: S.props, settings: () => S.settings, onArrive: p => { S.pos = p; }, onState: () => { deck(); tip(); }, onHit: hit }); deck(); }
   }
+  /* ===== обновление: работает только в приложении для Android (мост window.LabApp) ===== */
+  const U = { st: "", text: "" };
+  function upd() {
+    const b = $("upd"), say = $("updsay"); if (!b) return; const [date, notes] = U.text.split("|");
+    b.textContent = U.st === "available" ? "Установить обновление" : "Проверить обновление"; b.disabled = U.st === "checking" || U.st === "progress"; b.classList.toggle("primary", U.st === "available");
+    say.textContent = { checking: "Проверяю…", latest: "Стоит последняя версия.", available: `Есть новая версия от ${date}. ${notes || ""}`, progress: `Скачиваю: ${U.text}%`, error: "Не получилось обновить. Проверь интернет и попробуй ещё раз." }[U.st] || "";
+  }
+  window.appUpdate = (st, text) => { U.st = st; U.text = text; upd(); };
   // Живая моделька в создании героя: идёт на месте и поворачивается.
   function doll() {
     const cv = $("doll"), x = cv.getContext("2d"), t0 = performance.now(), paint = () => { const t = (performance.now() - t0) / 1000, a = S.settings.anim, s = Figure.sprite(S.draft, a ? [4, 3, 2, 1, 0, 7, 6, 5][Math.floor(t / 1.6) % 8] : 4, a ? { walk: (t * 1.6) % 1 } : { idle: 0 }, 34); x.clearRect(0, 0, 88, 88); x.drawImage(s, 44 - s.width / 2, 44 - s.height / 2); };
@@ -128,6 +138,7 @@
   const go = s => { S.screen = s; S.panel = ""; S.win = ""; S.last = ""; render(); };
 
   const ACT = {
+    update: () => { const go = U.st === "available"; window.appUpdate(go ? "progress" : "checking", "0"); if (go) APP.install(); else APP.check(); },
     new: () => { S.status = "solo"; go("create"); },
     "net-start": () => { S.status = S.net; go("create"); },
     rename: () => { const l = Data.NAMES[S.draft.gender].filter(n => n !== S.draft.name); S.draft.name = l[Math.floor(Math.random() * l.length)]; $("name").value = S.draft.name; $("err").textContent = ""; save(); },
@@ -155,5 +166,5 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") back(); });
   window.addEventListener("resize", () => setTimeout(tip, 60));
   window.Game = { S, back, get map() { return map; } };
-  render();
+  render(); if (APP) APP.ready();
 })();

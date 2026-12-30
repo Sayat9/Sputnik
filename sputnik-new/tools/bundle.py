@@ -16,6 +16,6 @@ app = once(app, "el.innerHTML = DECK[S.panel]()", "el.innerHTML = IMG(DECK[S.pan
 img = "const PACK = " + json.dumps(pack) + ";\nconst IMG = h => h.replace(/assets\\/[\\w\\/.-]+/g, p => PACK[p] || p);\n"
 h = once(rd("index.html"), '<link rel="stylesheet" href="css/style.css">', "<style>" + css + "</style>")
 h = once(h, "assets/logo.png", pack["assets/logo.png"])
-for n in ("art", "data", "figure", "props", "map", "app"):
+for n in ("version", "art", "data", "figure", "props", "map", "app"):
     h = once(h, f'<script src="js/{n}.js"></script>', "<script>\n" + (img + app if n == "app" else rd(f"js/{n}.js")) + "</script>")
 pathlib.Path(sys.argv[1]).write_text(h, encoding="utf8")
