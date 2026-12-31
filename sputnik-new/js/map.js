@@ -64,7 +64,7 @@
       if (all.length > 1) for (const h of all) { const v = V(h.id); if (h.id === World.turn.id && !v.walk) mark(ox + h.x * C, oy + h.y * C, 0, TURN); }
       for (const h of all) if (h.guard && !V(h.id).blow) mark(ox + h.x * C, oy + h.y * C, 0, GUARD);
       for (const p of World.props) drawProp(p, now); for (const p of ghosts.values()) drawProp(p, now); for (const i of World.items) if (!veiled.has(i.id)) star(i, t);
-      all.sort((a, b) => b.down - a.down); const at = all.map(h => [h, V(h.id), now, t, dt]).map(a => drawHero(...a)); effects(now, dt); onDraw(at.map((p, i) => ({ ...p, h: all[i], v: V(all[i].id) }))); kick();
+      all.sort((a, b) => b.down - a.down); const at = all.map(h => [h, V(h.id), now, t, dt]).map(a => drawHero(...a)); if (atk && atk.target && atk.shot && !mine().blow) lane(atk.target, t); effects(now, dt); onDraw(at.map((p, i) => ({ ...p, h: all[i], v: V(all[i].id) }))); kick();
     }
     function drawHero(h, v, now, t, dt) {
       v.ready = settings().anim ? Math.max(0, Math.min(1, v.ready + (h.stance ? dt : -dt) * 6)) : h.stance ? 1 : 0;
@@ -87,8 +87,14 @@
       const u = Math.max(1, Math.round(C / 19)), on = World.busy(i.x, i.y), a = Math.round(ox + (i.x + (on ? .82 : .5)) * C), b = Math.round(oy + (i.y + (on ? .82 : .5)) * C), k = settings().anim ? (Math.sin(t * 2.6 + i.x * 1.7 + i.y) + 1) / 2 : .6, l = k > .55 ? 3 : 2;
       x.fillStyle = "#fff2c4"; x.globalAlpha = .1 + k * .12; x.fillRect(a - 2 * u, b - 2 * u, 5 * u, 5 * u); x.globalAlpha = .4 + k * .4; x.fillRect(a - l * u, b, (l * 2 + 1) * u, u); x.fillRect(a, b - l * u, u, (l * 2 + 1) * u); x.globalAlpha = .3 + k * .3; x.fillRect(a - u, b - u, 3 * u, 3 * u); x.globalAlpha = 1;
     }
-    const TURN = ["rgba(244,212,142,.12)", "", "#f4d48e", ""], GUARD = ["rgba(120,170,210,.2)", "", "#a9cfe8", ""], BLUE = ["rgba(98,190,255,.32)", "rgba(98,190,255,.42)", "#8fd0ff", "#dff4ff"], RED = ["rgba(214,64,44,.24)", "rgba(214,64,44,.24)", "#b8503c", "#b8503c"], HOT = ["rgba(236,72,44,.5)", "rgba(236,72,44,.62)", "#ff9a7a", "#ffd9c8"], GOLD = ["rgba(255,190,60,.55)", "rgba(255,190,60,.55)", "#ffe08a", "#fff6dc"];
-    const inReach = p => far(me, p) > 0 && far(me, p) <= atk.reach;
+    const GRAZE = ["rgba(255,150,40,.28)", "", "#ffb04a", ""], TURN = ["rgba(244,212,142,.12)", "", "#f4d48e", ""], GUARD = ["rgba(120,170,210,.2)", "", "#a9cfe8", ""], BLUE = ["rgba(98,190,255,.32)", "rgba(98,190,255,.42)", "#8fd0ff", "#dff4ff"], RED = ["rgba(214,64,44,.24)", "rgba(214,64,44,.24)", "#b8503c", "#b8503c"], HOT = ["rgba(236,72,44,.5)", "rgba(236,72,44,.62)", "#ff9a7a", "#ffd9c8"], GOLD = ["rgba(255,190,60,.55)", "rgba(255,190,60,.55)", "#ffe08a", "#fff6dc"];
+    const inReach = p => atk.keys.has(p.x + "," + p.y);
+    // Траектория: пунктир от героя к цели; преграды, которые она цепляет углом, обведены оранжевым.
+    function lane(o, t) {
+      const dx = o.x - me.x, dy = o.y - me.y, l = Math.hypot(dx, dy), u = Math.max(1, Math.round(C / 18)), n = Math.round(l * 5), run = settings().anim ? (t * 1.6) % 1 : 0, part = atk.shot ? World.sight(me, o).part : [];
+      for (const p of part) mark(ox + p.x * C, oy + p.y * C, 0, GRAZE);
+      for (let i = 0; i < n; i++) { const k = (i + run) / n * l; if (k < .45 || k > l - .3) continue; const a = Math.round(ox + (me.x + .5 + dx / l * k) * C - u / 2), b = Math.round(oy + (me.y + .5 + dy / l * k) * C - u / 2); x.fillStyle = "#1a0f08"; x.fillRect(a - 1, b - 1, u + 2, u + 2); x.fillStyle = part.length ? "#ffb04a" : "#fff2c4"; x.fillRect(a, b, u, u); }
+    }
     function drawProp(p, now) {
       const s = Figure.prop(p.kind, C); let dx = 0, lit = 0;
       const key = "p" + p.id; if (shakes.has(key)) { const k = (now - shakes.get(key)) / 320; if (k >= 1) shakes.delete(key); else { dx = Math.round(Math.sin(k * 26) * (1 - k) * C * .09); lit = k < .3; } }
@@ -156,8 +162,8 @@
     canvas.addEventListener("click", e => { const p = cellAt(e); if (atk) aim(p); else go(p); });
     const ro = new ResizeObserver(() => { layout(); kick(); }); ro.observe(canvas.parentElement);
     const api = {
-      N, me, go, play, get moving() { return !!move; }, get dashing() { return !!move && dash; }, get waiting() { return wait; }, get walking() { return !!mine().walk; }, get attacking() { return !!atk; }, get striking() { return !!mine().blow; }, get tossing() { return !!atk && atk.toss; }, get target() { return atk && atk.target; }, aim,
-      startAttack(range, toss) { if (!idle()) return; move = null; const cells = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = far(me, { x: i, y: j }); if (d > 0 && d <= range) cells.push({ x: i, y: j }); } atk = { reach: range, toss: !!toss, cells, target: null }; stance(true); last = 0; kick(); onState(api); }, cells: () => (move ? [...move.keys()] : []),
+      N, me, go, play, get moving() { return !!move; }, get dashing() { return !!move && dash; }, get waiting() { return wait; }, get walking() { return !!mine().walk; }, get attacking() { return !!atk; }, get striking() { return !!mine().blow; }, get risk() { return atk && atk.target && atk.shot ? World.sight(me, atk.target).part : []; }, get tossing() { return !!atk && atk.toss; }, get target() { return atk && atk.target; }, aim,
+      startAttack(range, toss) { if (!idle()) return; move = null; const cells = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = far(me, { x: i, y: j }); if (d > 0 && d <= range && !World.sight(me, { x: i, y: j }).full) cells.push({ x: i, y: j }); } atk = { toss: !!toss, shot: Data.shot(World.me.hero, toss), cells, keys: new Set(cells.map(c => c.x + "," + c.y)), target: null }; stance(true); last = 0; kick(); onState(api); }, cells: () => (move ? [...move.keys()] : []),
       startMove(run) { if (!idle()) return; stop(); dash = !!run; move = reach(me, left(), blocked); last = 0; onState(api); }, cancel() { move = null; stop(); last = 0; onState(api); },
       toScreen: p => { const r = canvas.getBoundingClientRect(); return { x: r.left + (ox + (p.x + .5) * C) * S / dpr, y: r.top + (oy + (p.y + .5) * C) * S / dpr }; },
       get cell() { return C * S / dpr; }, reset() { vis.clear(); ghosts.clear(); veiled.clear(); move = atk = null; last = 0; onState(api); kick(); },

@@ -1,7 +1,7 @@
 /* Онлайн-режим: связь ведущего (host) и игроков (client). Транспорт — WebRTC через PeerJS (по коду комнаты, своего сервера нет) или BroadcastChannel (для проверок).
    Здесь только связь: комнаты, ссылки (Link) с кусочками сообщений, пульс, запросы-ответы (RPC), переподключение. Перенесено из Sputnik (app/assets/js/net.js). Игровая часть — party.js. */
 (function () {
-  const N = window.Net = { ver: 2, role: null, code: null, status: "off", players: {}, transport: "peer", handlers: {}, listeners: [] };
+  const N = window.Net = { ver: 3, role: null, code: null, status: "off", players: {}, transport: "peer", handlers: {}, listeners: [] };
   const PREFIX = "labirint-rf-", ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const rid = n => Array.from({ length: n }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join("");
   const sleep = ms => new Promise(r => setTimeout(r, ms));

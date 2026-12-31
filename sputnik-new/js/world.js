@@ -26,6 +26,20 @@
   W.snapshot = () => ({ heroes: W.heroes, props: W.props.map(({ id, kind, x, y, hp }) => ({ id, kind, x, y, hp })), items: W.items, turn: W.turn });
   W.load = (id, s) => { W.id = id; W.master = false; W.heroes = {}; for (const h of Object.values(s.heroes)) W.heroes[h.id] = { ...h, hero: W.clean(h.hero) }; W.props = s.props.filter(p => Props.KIND[p.kind]).map(p => ({ ...p, name: Props.KIND[p.kind].name })); W.items = s.items; W.turn = s.turn; };
 
+  /* ===== линия атаки =====
+     Прямая между центрами клеток. Если она идёт через занятую клетку насквозь (отрезок внутри клетки длиннее CORE), путь закрыт: full — ближайшая преграда.
+     Если цепляет только угол — part: выстрел с шансом Data.GRAZE попадёт в эту преграду. Преграды — предметы и стоящие герои. */
+  const CORE = .6;
+  W.sight = (a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), l = [];
+    for (const o of [...W.props, ...W.list().filter(h => !h.down)]) {
+      if ((o.x === a.x && o.y === a.y) || (o.x === b.x && o.y === b.y)) continue; let t0 = 0, t1 = 1;
+      for (const [s, d, c] of [[a.x, dx, o.x], [a.y, dy, o.y]]) { if (!d) { if (Math.abs(s - c) >= .5) t1 = -1; continue; } const p = (c - .5 - s) / d, q = (c + .5 - s) / d; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+      const chord = (t1 - t0) * len; if (chord > .01) l.push({ o, t: t0, chord });
+    }
+    l.sort((p, q) => p.t - q.t); const full = l.find(q => q.chord > CORE); return { full: full ? full.o : null, part: l.filter(q => q.chord <= CORE && (!full || q.t < full.t)).map(q => q.o) };
+  };
+
   /* ===== очередь: сначала быстрые, при равной скорости — ловкие, при равной ловкости — по жребию ===== */
   W.order = () => W.list().filter(h => !h.down && !h.off).sort((a, b) => Data.speed(b.hero) - Data.speed(a.hero) || Data.core(b.hero).dex - Data.core(a.hero).dex || b.tie - a.tie);
   // Передать ход следующему. Возвращает события.
@@ -50,10 +64,11 @@
       return { from: { x: h.x, y: h.y }, path, dash: !!dash, me: { x: to.x, y: to.y, moved: dash ? 99 : h.moved + path.length, mp: r1(h.mp - (dash ? Data.DASH.mp : 0)), bonus: h.bonus || !!dash, stance: false } };
     },
     blow(h, { prop, hero, toss }) {
-      const H = h.hero, W0 = H.weapon, bow = Data.isBow(W0), foe = hero != null && Object.hasOwn(W.heroes, hero) ? W.heroes[hero] : null, t = foe || W.props.find(q => q.id === prop); toss = !!toss;
-      if (!t || t === h || t.down) fail("Цели больше нет."); if (toss && W0 !== "spear") fail("Нужно копьё в руках."); if (bow && h.arrows < 1) fail("Стрелы кончились."); if (far(h, t) > Data.reach(H, toss)) fail("Не достать.");
+      const H = h.hero, W0 = H.weapon, bow = Data.isBow(W0), aimed = hero != null && Object.hasOwn(W.heroes, hero) ? W.heroes[hero] : null; let foe = aimed, t = foe || W.props.find(q => q.id === prop); toss = !!toss;
+      if (!t || t === h || t.down) fail("Цели больше нет."); if (toss && W0 !== "spear") fail("Нужно копьё в руках."); if (bow && h.arrows < 1) fail("Стрелы кончились."); if (far(h, t) > Data.reach(H, toss)) fail("Не достать."); const way = W.sight(h, t); if (way.full) fail("Путь закрыт преградой.");
+      const graze = Data.shot(H, toss) && way.part.find(() => W.rand() < Data.GRAZE); if (graze) { t = graze; foe = graze.hero ? graze : null; }                 // задел преграду: удар достаётся ей
       const my = Data.side(H), foeS = foe && Data.side(foe.hero), miss = !!foe && W.rand() * 100 < foeS.dodge, crit = !miss && W.rand() * 100 < my.crit, l = Data.dmg(H), raw = l[Math.floor(W.rand() * l.length)] * (crit ? 1 + my.critd / 100 : 1);
-      const dmg = miss ? 0 : r1(Math.max(1, raw - (foe ? foeS.armor * (foe.guard ? 1 + Data.GUARD : 1) : 0))), hp = r1(Math.max(0, t.hp - dmg)), e = { t: foe ? { hero: foe.id } : { prop: t.id }, x: t.x, y: t.y, kind: t.kind, stuck0: t.stuck || 0, name: foe ? foe.hero.name : t.name, was: t.hp, hp, dmg, miss, crit, toss, weapon: W0, me: { dir: Figure.aimOf(t.x - h.x, t.y - h.y), main: true, stance: false } };
+      const dmg = miss ? 0 : r1(Math.max(1, raw - (foe ? foeS.armor * (foe.guard ? 1 + Data.GUARD : 1) : 0))), hp = r1(Math.max(0, t.hp - dmg)), e = { t: foe ? { hero: foe.id } : { prop: t.id }, x: t.x, y: t.y, kind: t.kind, stuck0: t.stuck || 0, name: foe ? foe.hero.name : t.name, was: t.hp, hp, dmg, miss, crit, toss, graze: !!graze, weapon: W0, me: { dir: Figure.aimOf(t.x - h.x, t.y - h.y), main: true, stance: false } };
       const items = copy(); let stuck = foe ? foe.stuck : 0;
       const land = kind => put(items, kind, 1, miss ? beyond(t, h) : !foe && !hp ? t : front(t, h));
       if (bow) { e.me.arrows = h.arrows - 1; if (miss || W.rand() >= Data.BREAK) { if (foe && !miss) stuck++; else land("arrow"); } else e.broke = true; }                 // целая стрела застревает в герое, а от предмета падает на землю

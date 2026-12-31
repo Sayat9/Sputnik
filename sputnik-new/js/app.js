@@ -70,12 +70,13 @@
 
   /* ===== окошко урона над целью и всплывающие числа ===== */
   const place = (el, p) => { const s = app.querySelector(".stage").getBoundingClientRect(), q = map.toScreen(p), c = map.toScreen({ x: 1, y: 0 }).x - map.toScreen({ x: 0, y: 0 }).x, w = el.offsetWidth / 2 + 6; el.style.left = Math.max(w, Math.min(s.width - w, q.x - s.left)) + "px"; el.style.top = q.y - s.top - c * .55 + "px"; };
-  function tip() { const el = $("tip"); if (!el || !map) return; const t = map.target; el.hidden = !t || map.striking; if (el.hidden) return; el.innerHTML = `<b>${Data.dmgText(S.hero)}</b>`; place(el, t);
+  const chance = risk => Math.round((1 - Data.GRAZE) ** risk.length * 100), called = o => (o.hero ? o.hero.name : o.name);
+  function tip() { const el = $("tip"); if (!el || !map) return; const t = map.target; el.hidden = !t || map.striking; if (el.hidden) return; const risk = map.risk; el.innerHTML = `<b>${Data.dmgText(S.hero)}</b>${risk.length ? `<small>попасть: ${chance(risk)}%</small>` : ""}`; place(el, t);
     // Герой прямо над целью: окошко снизу, чтобы его не закрывать.
     const m = map.me, under = m.y < t.y && t.y - m.y < 3 && Math.abs(m.x - t.x) < 2; el.classList.toggle("under", under); if (under) el.style.top = map.toScreen({ x: t.x, y: t.y + 1 }).y - app.querySelector(".stage").getBoundingClientRect().top - (map.toScreen({ x: 1, y: 0 }).x - map.toScreen({ x: 0, y: 0 }).x) * .45 + "px"; }
   function hit(e, h) {
     const text = e.miss ? "Мимо" : (e.crit ? "Крит! " : "") + "−" + Data.num(e.dmg);
-    if (h.id === World.id || e.t.hero === World.id) S.last = `${e.name}: ${e.miss ? "промах" : "−" + Data.num(e.dmg)}${e.hp ? "" : e.t.hero != null ? ", пал" : ", разрушен"}${e.broke ? ", стрела сломалась" : ""}`;
+    if (h.id === World.id || e.t.hero === World.id) S.last = `${e.graze ? "Задета преграда. " : ""}${e.name}: ${e.miss ? "промах" : "−" + Data.num(e.dmg)}${e.hp ? "" : e.t.hero != null ? ", пал" : ", разрушен"}${e.broke ? ", стрела сломалась" : ""}`;
     const el = Object.assign(document.createElement("b"), { className: "num" + (e.miss ? " miss" : ""), textContent: text }); $("fx").append(el); place(el, e); setTimeout(() => el.remove(), 1100); deck();
   }
   /* ===== подбор: что лежит на клетке героя и вокруг ===== */
@@ -145,7 +146,7 @@
     "": () => {
       const m = map && map.moving, a = map && map.attacking, w = map && !ready(), dash = m && map.dashing, t = a && map.target, h = World.me, mine = World.mine, wn = Data.weapon(S.hero.weapon), left = Math.max(0, Data.speed(S.hero) - h.moved), cur = World.heroes[World.turn.id], pick = ready() ? near() : [];
       const can = [left ? `шаги ${left}` : "", "основное", h.bonus ? "" : "доп"].filter(Boolean).join(", "), last = S.last ? esc(S.last) + ". " : "", bow = Data.isBow(S.hero.weapon) ? ` Стрел: ${h.arrows}.` : "";
-      const say = S.note ? esc(S.note) : map && map.walking ? "Герой в пути…" : map && map.waiting ? "Жду ответа ведущего…" : map && map.striking ? "Удар!" : h.down ? last + "Герой пал." : a ? (t ? `${esc(t.hero ? t.hero.name : `${t.name}, прочность ${Data.num(t.hp)}`)}. Нажми ещё раз, чтобы ${map.tossing ? "бросить" : "ударить"}.` : `${map.tossing ? "Бросок копья" : esc(wn.name)}: выбери цель.${bow}`) : dash ? `Рывок: выбери клетку. Мана: −${Data.DASH.mp}.` : m ? `Выбери клетку. Шагов: ${left}.`
+      const say = S.note ? esc(S.note) : map && map.walking ? "Герой в пути…" : map && map.waiting ? "Жду ответа ведущего…" : map && map.striking ? "Удар!" : h.down ? last + "Герой пал." : a ? (t && map.risk.length ? `На пути ${map.risk.map(o => esc(called(o))).join(", ")}: попасть ${chance(map.risk)}%. Нажми ещё раз.` : t ? `${esc(t.hero ? t.hero.name : `${t.name}, прочность ${Data.num(t.hp)}`)}. Нажми ещё раз, чтобы ${map.tossing ? "бросить" : "ударить"}.` : `${map.tossing ? "Бросок копья" : esc(wn.name)}: выбери цель.${bow}`) : dash ? `Рывок: выбери клетку. Мана: −${Data.DASH.mp}.` : m ? `Выбери клетку. Шагов: ${left}.`
         : !mine ? last + (cur ? `Ходит ${esc(cur.hero.name)}${cur.off ? ", но связи с ним нет" : ""}.` : "Ход ещё не начался.") : last + (last ? "Твой ход." : `Твой ход: ${can}.`), no = w || !mine;
       return `<div class="top"><p class="say" role="status">${say}</p>${pick.length ? pickBtn(pick[0], "gold small wide-only") : ""}${h.down ? `<button class="pbtn small gold" data-act="rise"${w ? " disabled" : ""}><b>Встать</b></button>` : `<button class="pbtn small" data-act="end"${no ? " disabled" : ""}><b>Конец хода</b></button>`}</div><div class="acts">
       <button class="pbtn${m ? " on" : ""}" data-act="move" aria-pressed="${!!m}"${no || (!left && !m) ? " disabled" : ""}>${icon("move")}<b>${m ? "Отмена" : "Движение"}</b></button>

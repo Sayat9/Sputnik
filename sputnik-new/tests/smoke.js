@@ -5,7 +5,7 @@ const run = async ([tag, width, height, dpr]) => {
   const b = await chromium.launch(), url = "file://" + (process.env.PAGE || path.join(__dirname, "..", "index.html"));
   try {
     const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: dpr }), bad = []; p.on("pageerror", e => bad.push(e.message)); p.on("requestfailed", r => bad.push(r.url())); p.on("console", m => m.type() === "error" && bad.push(m.text()));
-    const shot = n => out && p.screenshot({ path: `${out}/${tag}-${n}.png` }), click = s => p.click(s), S = f => p.evaluate(f), stop = () => p.waitForFunction(() => !Game.map.walking);
+    const shot = n => out && p.screenshot({ path: `${out}/${tag}-${n}.png` }), click = s => p.click(s), S = (f, a) => p.evaluate(f, a), stop = () => p.waitForFunction(() => !Game.map.walking);
     await p.addInitScript(() => { const c = window.calls = []; window.LabApp = { ready: () => c.push("ready"), check: () => c.push("check"), install: () => c.push("install") }; });
     await p.goto(url); await p.evaluate(() => document.fonts.ready); assert.deepEqual(await p.$$eval(".home .btn", l => l.map(x => x.textContent)), ["Новая игра", "Сетевая игра", "Настройки", "Проверить обновление"]); await shot("1menu");
     // обновление (мост приложения подменён)
@@ -41,6 +41,10 @@ const run = async ([tag, width, height, dpr]) => {
     assert.equal((await S(() => World.me.arrows)) + (await total()), 10); let picked = false;
     for (const b of await p.$$("[data-item]")) if (await b.isVisible()) { assert.match(await b.textContent(), /Подобрать: стрел/); const q = await b.boundingBox(), c = await S(() => { const a = Game.map.toScreen({ x: 9, y: 9 }), z = Game.map.cell / 2; return { r: a.x + z, b: a.y + z }; }); assert.ok(q.y > c.b - 1 || q.x > c.r - 1, "кнопка подбора закрывает клетки"); await b.click(); picked = true; break; }
     assert.ok(picked, "нет кнопки подбора"); assert.ok(await S(() => World.me.bonus && World.me.arrows > 7));
+    // траектория: полная преграда обрезает подсветку, угол даёт 50%
+    await click("[data-act=end]"); await equip("longbow"); const keep = await S(() => { const k = JSON.stringify([World.props, Game.S.pos]); World.props = World.props.filter(q => q.id > 90); Object.assign(World.me, { x: 4, y: 5 }); [[4, 4], [4, 2], [5, 3], [2, 5], [1, 5]].forEach(([x, y], i) => World.props.push({ id: 100 + i, kind: "crate", name: "Ящик", x, y, hp: 12 })); Game.map.redraw(); return k; });
+    await click("[data-act=attack]"); await tap({ x: 4, y: 2 }); assert.equal(await S(() => Game.map.target), null, "за ящиком цель закрыта"); await tap({ x: 1, y: 5 }); assert.equal(await S(() => Game.map.target), null); await tap({ x: 2, y: 5 }); assert.equal(await S(() => Game.map.risk.length), 0); await tap({ x: 5, y: 3 }); assert.match(await p.textContent("#tip"), /попасть: 50%/); await p.waitForTimeout(150); await shot("q-lane");
+    await S(() => { World.rand = () => 0; }); await tap({ x: 5, y: 3 }); await calm(); assert.match(await p.textContent(".say"), /Задета преграда\. Ящик/); assert.deepEqual(await S(() => World.props.map(q => q.hp)), [8, 12, 12, 12, 12]); await S(k => { World.rand = () => .99; const [l, q] = JSON.parse(k); World.props = l; Object.assign(World.me, q); Game.map.redraw(); }, keep);
     // бросок копья: улетает, в руках перчатки, поднял — снова в руках
     await click("[data-act=end]"); await equip("spear"); await click("[data-panel=skills]"); await shot("m-skills"); await click("[data-act=toss]"); await tap({ x: 6, y: 5 }); await tap({ x: 6, y: 5 }); await p.waitForTimeout(380); await shot("n-toss"); await calm(); assert.equal(await S(() => Game.S.hero.weapon), "gloves");
     await click("[data-panel=extra]"); await shot("o-extra"); await click(".pbox [data-item]:has-text('копьё')"); assert.equal(await S(() => Game.S.hero.weapon), "spear"); await click("[data-act=end]");
