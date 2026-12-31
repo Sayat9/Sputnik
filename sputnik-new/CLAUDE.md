@@ -20,3 +20,9 @@
 - Диагональный шаг стоит столько же, сколько прямой.
 - После правок: `node tests/smoke.js`, потом выпуск версии `python3 tools/release.py "что нового"` и push — иначе телефоны не увидят правок.
 - `android/src/…/Updater.java` — обновление без переустановки; если новая версия не вызвала `LabApp.ready()`, следующий запуск вернёт вшитую.
+
+## Где что лежит
+- Основной репозиторий — `Sayat9/sputnik-new` (закрытый), вся работа здесь.
+- Телефоны качают обновления из открытой копии: `Sayat9/Sputnik`, ветка `claude/new-separate-repository-a828yv`, папка `sputnik-new/`. Ветку не удалять.
+- Выпуск: `tools/release.py "что нового"` → commit и push сюда → то же содержимое в папку `sputnik-new/` той ветки и push → `android/test.sh` (GitHub отдаёт старое до 5 минут).
+- Если этот репозиторий станет открытым, адрес можно перенести сюда: `tools/release.py "..." --url https://raw.githubusercontent.com/Sayat9/sputnik-new/main` и выложить эту версию и в старое место.
