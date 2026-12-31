@@ -1,11 +1,14 @@
-/* Мир партии: герои, предметы и правила действий. Одинаков для одиночной игры, ведущего и игрока.
-   Правила считает только тот, у кого master = true (одиночная игра или ведущий): act(кто, приказ) проверяет приказ, меняет мир и возвращает событие.
+/* Мир партии: герои, предметы, ходы и правила действий. Одинаков для одиночной игры, ведущего и игрока.
+   Правила считает только тот, у кого master = true (одиночная игра или ведущий): act(кто, приказ) проверяет приказ, меняет мир и возвращает список событий.
    Игрок получает те же события по сети и повторяет их через take(событие). Картинка (карта) играет событие и сама ничего не решает.
-   Приказы: walk {to, dash}, blow {prop}, gear {weapon}, stance {on, dir}, rest. */
+   Ход: шаги (по скорости), одно доп. действие (рывок, смена оружия, подбор) и одно основное (атака, бросок, защита, отдых). Основное завершает ход.
+   Приказы: walk {to, dash}, blow {prop | hero, toss}, guard, rest, gear {weapon}, pick {item}, end, stance {on, dir}, rise. */
 (function () {
-  const W = window.World = { id: "", master: true, heroes: {}, props: [], get me() { return W.heroes[W.id] || null; }, list: () => Object.values(W.heroes) };
-  const far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)), fail = t => { throw new Error(t); };
-  W.busy = (x, y, but) => W.props.some(p => p.x === x && p.y === y) || W.list().some(h => h.id !== but && h.x === x && h.y === y);
+  const W = window.World = { id: "", master: true, heroes: {}, props: [], items: [], turn: { id: "", round: 1 }, rand: Math.random, get me() { return W.heroes[W.id] || null; }, list: () => Object.values(W.heroes), get mine() { return !!W.me && W.turn.id === W.id && !W.me.down; } };
+  const far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)), fail = t => { throw new Error(t); }, { r1 } = Data; let done = new Set(), seq = 1;
+  const GOODS = W.GOODS = { arrow: n => (n === 1 ? "стрела" : `стрелы ×${n}`), spear: () => "копьё" };
+  const stone = (x, y) => W.props.some(p => p.x === x && p.y === y);
+  W.busy = (x, y, but) => stone(x, y) || W.list().some(h => h.id !== but && !h.down && h.x === x && h.y === y);
   // Герой из чужих рук: берём только известные поля и только допустимые значения.
   W.clean = h => {
     h = h || {}; const race = Data.race(h.race) ? h.race : "human", gender = h.gender === "f" ? "f" : "m", l = Data.looks(race, gender);
@@ -14,27 +17,72 @@
   // Свободная клетка, ближайшая к началу зала.
   const spot = () => { const c = { x: 4, y: 5 }, l = []; for (let y = 0; y < GameMap.N; y++) for (let x = 0; x < GameMap.N; x++) if (!W.busy(x, y)) l.push({ x, y }); return l.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]; };
 
-  W.begin = (id, hero) => { W.id = id; W.master = true; W.heroes = {}; W.props = Props.make(); W.add(id, hero); };
-  W.add = (id, hero) => { const h = W.heroes[id], c = W.clean(hero), s = Data.side(c); if (h) { h.hero = c; h.off = false; return h; } return (W.heroes[id] = { id, hero: c, ...spot(), dir: 4, hp: s.hp, mp: s.mp, stance: false, off: false }); };
-  W.snapshot = () => ({ heroes: W.heroes, props: W.props.map(({ id, kind, x, y, taken }) => ({ id, kind, x, y, taken })) });
-  W.load = (id, s) => { W.id = id; W.master = false; W.heroes = {}; for (const h of Object.values(s.heroes)) W.heroes[h.id] = { ...h, hero: W.clean(h.hero) }; W.props = s.props.filter(p => Props.KIND[p.kind]).map(p => ({ ...p, name: Props.KIND[p.kind].name })); };
+  W.begin = (id, hero) => { W.id = id; W.master = true; W.heroes = {}; W.props = Props.make(); W.items = []; done = new Set(); W.add(id, hero); W.turn = { id, round: 1 }; };
+  // Вернувшийся игрок получает своего героя как есть; новый герой с тем же id заменяет только облик и имя.
+  W.add = (id, hero) => {
+    const h = W.heroes[id], c = W.clean(hero), s = Data.side(c); if (h) { h.off = false; if (["race", "gender", "look", "name"].some(k => h.hero[k] !== c[k])) h.hero = { ...c, weapon: h.hero.weapon }; return h; }
+    return (W.heroes[id] = { id, hero: c, ...spot(), dir: 4, hp: s.hp, mp: s.mp, moved: 0, main: false, bonus: false, guard: false, stance: false, off: false, down: false, stuck: 0, arrows: Data.ARROWS, bag: Data.WEAPONS.map(w => w.id), tie: W.rand() });
+  };
+  W.snapshot = () => ({ heroes: W.heroes, props: W.props.map(({ id, kind, x, y, hp }) => ({ id, kind, x, y, hp })), items: W.items, turn: W.turn });
+  W.load = (id, s) => { W.id = id; W.master = false; W.heroes = {}; for (const h of Object.values(s.heroes)) W.heroes[h.id] = { ...h, hero: W.clean(h.hero) }; W.props = s.props.filter(p => Props.KIND[p.kind]).map(p => ({ ...p, name: Props.KIND[p.kind].name })); W.items = s.items; W.turn = s.turn; };
+
+  /* ===== очередь: сначала быстрые, при равной скорости — ловкие, при равной ловкости — по жребию ===== */
+  W.order = () => W.list().filter(h => !h.down && !h.off).sort((a, b) => Data.speed(b.hero) - Data.speed(a.hero) || Data.core(b.hero).dex - Data.core(a.hero).dex || b.tie - a.tie);
+  // Передать ход следующему. Возвращает события.
+  W.pass = () => {
+    if (W.turn.id) done.add(W.turn.id); const all = W.order(); let l = all.filter(h => !done.has(h.id)), round = W.turn.round; if (!l.length) { done.clear(); l = all; round++; }
+    const h = l[0], e = { k: "turn", id: h ? h.id : "", round }; if (h) { const s = Data.side(h.hero); e.hp = r1(Math.min(s.hp, h.hp + s.regen)); e.mp = r1(Math.min(s.mp, h.mp + s.mregen)); } W.take(e); return [e];
+  };
+  // Ход у того, кого уже нет (ушёл, пал, нет связи), переходит дальше.
+  W.settle = () => { const h = W.heroes[W.turn.id]; return h && !h.down && !h.off ? [] : W.order().length ? W.pass() : []; };
+
+  const copy = () => W.items.map(i => ({ ...i })), put = (list, kind, n, c) => { const i = list.find(q => q.kind === kind && q.x === c.x && q.y === c.y); if (i) i.n += n; else list.push({ id: "i" + seq++, kind, n, x: c.x, y: c.y }); };
+  // Клетка перед целью со стороны стрелка; если там предмет — ближайшая к стрелку свободная рядом с целью.
+  const front = (t, from) => { const l = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = { x: t.x + i, y: t.y + j }; if ((i || j) && GameMap.inside(c.x, c.y) && !stone(c.x, c.y)) l.push(c); } const d = c => Math.hypot(c.x - from.x, c.y - from.y); return l.sort((a, b) => d(a) - d(b))[0] || { x: from.x, y: from.y }; };
+  // Промах: пролетает на клетку дальше, если там не стена и не предмет.
+  const beyond = (t, from) => { const c = { x: t.x + Math.sign(t.x - from.x), y: t.y + Math.sign(t.y - from.y) }; return GameMap.inside(c.x, c.y) && !stone(c.x, c.y) ? c : { x: t.x, y: t.y }; };
+  const needBonus = h => { if (h.bonus) fail("Доп. действие в этом ходу уже потрачено."); };
 
   const RULE = {
     walk(h, { to, dash }) {
-      if (dash && h.mp < Data.DASH.mp) fail("Не хватает маны."); const path = to && GameMap.reach(h, dash ? Data.DASH.cells : Data.MOVE, (x, y) => W.busy(x, y, h.id)).get(to.x + "," + to.y); if (!path) fail("Туда не пройти.");
-      return { from: { x: h.x, y: h.y }, path, dash: !!dash, mp: h.mp - (dash ? Data.DASH.mp : 0) };
+      const max = dash ? Data.dash(h.hero) : Data.speed(h.hero); if (dash) { needBonus(h); if (h.mp < Data.DASH.mp) fail("Не хватает маны."); }
+      const path = to && GameMap.reach(h, max - h.moved, (x, y) => W.busy(x, y, h.id)).get(to.x + "," + to.y); if (!path) fail("Туда не пройти.");
+      return { from: { x: h.x, y: h.y }, path, dash: !!dash, me: { x: to.x, y: to.y, moved: dash ? 99 : h.moved + path.length, mp: r1(h.mp - (dash ? Data.DASH.mp : 0)), bonus: h.bonus || !!dash, stance: false } };
     },
-    blow(h, { prop }) { const p = W.props.find(q => q.id === prop); if (!p || far(h, p) > Data.reach(h.hero.weapon)) fail("Не достать."); const dmg = Data.roll(h.hero.weapon); return { prop, dmg, taken: p.taken + dmg, dir: Figure.aimOf(p.x - h.x, p.y - h.y) }; },
-    gear(h, { weapon }) { if (!Data.weapon(weapon)) fail("Нет такого оружия."); return { weapon }; },
-    stance(h, { on, dir }) { return { on: !!on, dir: Number.isFinite(dir) ? ((dir % 8) + 8) % 8 : h.dir }; },
-    rest(h) { const s = Data.side(h.hero); return { hp: s.hp, mp: s.mp }; },
+    blow(h, { prop, hero, toss }) {
+      const H = h.hero, W0 = H.weapon, bow = Data.isBow(W0), foe = hero != null && Object.hasOwn(W.heroes, hero) ? W.heroes[hero] : null, t = foe || W.props.find(q => q.id === prop); toss = !!toss;
+      if (!t || t === h || t.down) fail("Цели больше нет."); if (toss && W0 !== "spear") fail("Нужно копьё в руках."); if (bow && h.arrows < 1) fail("Стрелы кончились."); if (far(h, t) > Data.reach(H, toss)) fail("Не достать.");
+      const my = Data.side(H), foeS = foe && Data.side(foe.hero), miss = !!foe && W.rand() * 100 < foeS.dodge, crit = !miss && W.rand() * 100 < my.crit, l = Data.dmg(H), raw = l[Math.floor(W.rand() * l.length)] * (crit ? 1 + my.critd / 100 : 1);
+      const dmg = miss ? 0 : r1(Math.max(1, raw - (foe ? foeS.armor * (foe.guard ? 1 + Data.GUARD : 1) : 0))), hp = r1(Math.max(0, t.hp - dmg)), e = { t: foe ? { hero: foe.id } : { prop: t.id }, x: t.x, y: t.y, kind: t.kind, stuck0: t.stuck || 0, name: foe ? foe.hero.name : t.name, was: t.hp, hp, dmg, miss, crit, toss, weapon: W0, me: { dir: Figure.aimOf(t.x - h.x, t.y - h.y), main: true, stance: false } };
+      const items = copy(); let stuck = foe ? foe.stuck : 0;
+      const land = kind => put(items, kind, 1, miss ? beyond(t, h) : !foe && !hp ? t : front(t, h));
+      if (bow) { e.me.arrows = h.arrows - 1; if (miss || W.rand() >= Data.BREAK) { if (foe && !miss) stuck++; else land("arrow"); } else e.broke = true; }                 // целая стрела застревает в герое, а от предмета падает на землю
+      if (toss) { land("spear"); const bag = h.bag.slice(); bag.splice(bag.indexOf("spear"), 1); e.me.bag = bag; e.me.weapon = bag.includes("spear") ? "spear" : "gloves"; }
+      if (foe && !hp && stuck) { put(items, "arrow", stuck, t); stuck = 0; }                                                                                               // герой пал: стрелы выпадают
+      e.stuck = stuck; e.items = items; return e;
+    },
+    guard: () => ({ me: { main: true, guard: true, stance: true } }),
+    rest(h) { const s = Data.side(h.hero); return { me: { hp: s.hp, mp: s.mp, main: true, stance: false } }; },
+    gear(h, { weapon }) { if (!h.bag.includes(weapon)) fail("Этого оружия нет в рюкзаке."); if (weapon === h.hero.weapon) fail("Уже в руках."); needBonus(h); return { me: { weapon, bonus: true } }; },
+    pick(h, { item }) {
+      const i = W.items.find(q => q.id === item); if (!i || far(h, i) > 1) fail("Предмет слишком далеко."); needBonus(h); const me = { bonus: true };
+      if (i.kind === "arrow") me.arrows = h.arrows + i.n; else { me.bag = [...h.bag, ...Array(i.n).fill(i.kind)]; if (h.hero.weapon === "gloves") me.weapon = i.kind; } return { name: GOODS[i.kind](i.n), me, items: copy().filter(q => q.id !== item) };
+    },
+    stance(h, { on, dir }) { return { me: { stance: !!on, dir: Number.isFinite(dir) ? ((dir % 8) + 8) % 8 : h.dir } }; },
+    end: () => ({ me: { stance: false } }),
+    rise(h) { const s = Data.side(h.hero); return { me: { ...spot(), hp: s.hp, mp: s.mp, down: false, dir: 4 } }; },
   };
-  W.act = (id, c) => { const h = W.heroes[id]; if (!h) fail("Героя нет на карте."); if (!c || !Object.hasOwn(RULE, c.k)) fail("Неизвестное действие."); const e = { k: c.k, id, ...RULE[c.k](h, c) }; W.take(e); return e; };
-  // Событие уже решено ведущим: просто записываем итог.
+  W.act = (id, c) => {
+    const h = W.heroes[id]; if (!h) fail("Героя нет на карте."); if (!c || !Object.hasOwn(RULE, c.k)) fail("Неизвестное действие.");
+    if (c.k === "rise") { if (!h.down) fail("Герой и так на ногах."); } else if (h.down) fail("Герой пал."); else if (W.turn.id !== id) fail("Сейчас не твой ход.");
+    const e = { k: c.k, id, ...RULE[c.k](h, c) }; W.take(e); if (c.k === "rise") { done.add(id); return [e, ...W.settle()]; } return h.main || c.k === "end" ? [e, ...W.pass()] : [e];
+  };
+  // Событие уже решено ведущим: просто записываем итог. me — что изменилось у того, кто действовал.
   W.take = e => {
     if (e.k === "join") { W.heroes[e.h.id] = { ...e.h, hero: W.clean(e.h.hero) }; return; } if (e.k === "leave") { delete W.heroes[e.id]; return; }
-    const h = W.heroes[e.id]; if (!h) return;
-    if (e.k === "walk") { const l = e.path[e.path.length - 1]; h.x = l.x; h.y = l.y; h.mp = e.mp; h.stance = false; } else if (e.k === "blow") { const p = W.props.find(q => q.id === e.prop); if (p) p.taken = e.taken; h.dir = e.dir; }
-    else if (e.k === "gear") h.hero.weapon = e.weapon; else if (e.k === "stance") { h.stance = e.on; h.dir = e.dir; } else if (e.k === "rest") { h.hp = e.hp; h.mp = e.mp; } else if (e.k === "off") h.off = e.off;
+    if (e.k === "turn") W.turn = { id: e.id, round: e.round }; const h = W.heroes[e.id]; if (!h) return;
+    if (e.k === "off") h.off = e.off; if (e.k === "turn") Object.assign(h, { hp: e.hp, mp: e.mp, moved: 0, main: false, bonus: false, guard: false, stance: false });
+    if (e.me) { const { weapon, ...o } = e.me; Object.assign(h, o); if (weapon) h.hero.weapon = weapon; } if (e.items) W.items = e.items;
+    if (e.k === "blow") { if (e.t.hero != null) { const f = W.heroes[e.t.hero]; if (f) { f.hp = e.hp; f.stuck = e.stuck; if (!e.hp) { f.down = true; f.guard = f.stance = false; } } } else { const p = W.props.find(q => q.id === e.t.prop); if (p) { p.hp = e.hp; if (!e.hp) W.props = W.props.filter(q => q !== p); } } }
   };
 })();

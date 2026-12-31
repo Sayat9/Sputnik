@@ -46,6 +46,7 @@
     spell: { ready: () => ({ r: [12, -17], ang: -6, k: 15, tw: 6 }), wind: w => ({ r: [w, -6], ang: 26, k: 15, tw: 22 }), hit: () => ({ r: [4, -27], ang: 0, k: 14, tw: -8, dy: -7 }), end: () => ({ r: [5, -24], ang: 0, k: 14, tw: -4, dy: -4 }) },
     shoot: { ready: () => ({ g: [0, -33], l: [-5, -31], r: [2.4, -19], sy: 13, tw: 6 }), wind: () => ({ g: [0, -34], l: [-5, -32], r: [2.4, -9], sy: 24, tw: 12 }), hit: () => ({ g: [0, -34], l: [-5, -32], r: [9, -6], sy: 5, tw: 12 }), end: () => ({ g: [0, -34], l: [-5, -32], r: [15, -8], sy: 5, tw: 10 }) },
     punch: { ready: () => ({ r: [11, -23], l: [-9, -29], tw: 10 }), wind: w => ({ r: [w + 2, -8], l: [-8, -28], tw: 28 }), hit: () => ({ r: [3, -45], l: [-13, -19], tw: -26, dy: -13 }), end: () => ({ r: [5, -36], l: [-12, -22], tw: -14, dy: -7 }) },
+    toss: { ready: w => ({ r: [w + 3, -7], ang: -4, l: [-10, -27], tw: 16 }), wind: w => ({ r: [w + 7, 9], ang: -3, l: [-7, -33], tw: 36 }), hit: () => ({ r: [5, -40], ang: -2, l: [-18, -4], tw: -20, dy: -13 }), end: () => ({ r: [-2, -36], ang: -20, l: [-19, -2], tw: -28, dy: -9 }) },
     bash: { ready: () => ({ g: [0, -27], r: [9, -24], l: [-9, -24], tw: 0 }), wind: () => ({ g: [0, -19], r: [9, -15], l: [-9, -15], tw: 0, dy: 7 }), hit: () => ({ g: [0, -36], r: [9, -33], l: [-9, -33], tw: 0, dy: -17 }), end: () => ({ g: [0, -32], r: [9, -29], l: [-9, -29], tw: 0, dy: -9 }) },
   };
   // Кадр → точки рук: локти подбираются сами.
@@ -96,7 +97,7 @@
 
   // Рисует фигурку на текущем холсте Art. s: { p — фаза шага 0..1, w — идёт ли 0/1, t — время }.
   function draw(h, s) {
-    const act = ACTS[(GEAR[h.weapon] || GEAR.gloves).act];
+    const act = ACTS[s.toss ? "toss" : (GEAR[h.weapon] || GEAR.gloves).act];
     const o = lookOf(h), g = GEAR[h.weapon] || GEAR.gloves, wd = o.wd || 18, dp = o.dp || 11, aw = o.aw || 5.2, st = sin(s.p * TAU) * s.w, b = s.b, sh2 = wd * .86;
     const calm = { tw: 0, dy: 0, sy: 7, ...POSES[g.pose].at({ lx: wd - 1.4, y0: -15, wd }, st, b) }, skin = o.sk, glove = g.hands || skin, r = s.r || 0;
     // Обычная поза плавно переходит в готовность (r), удар (a) начинается и кончается в готовности.
@@ -105,14 +106,14 @@
     s.sy = q.sy; s.loose = s.a > IMPACT - .02 && s.a < .9;
     G(0, 0, 0, () => {
       two(m => E(m * wd * (.45 + r * .12), 3 + m * (st * 21 - r * 9) + q.dy * (m < 0 ? .9 : 0), 5, 7.8, "#3a2618", O, 1.5));                                   // ноги: шаг вперёд и назад
-      if (g.len && s.a) trail(act, g.len, wd, s.a);
+      if (g.len && s.a && !s.toss) trail(act, g.len, wd, s.a);
       G(0, q.dy, 0, () => {
       if (o.cape) cape(o.cape, wd * .92, st, s);
       if (o.wing) Art.wings(s, o.wing);
       G(0, 0, st * 4 + q.tw, () => {
         if (g.back) g.back(s);
         arm([-sh2, 2], q.le, q.lh); arm([sh2, 2], q.re, q.rh);
-        const weapon = () => G(q.grip[0], q.grip[1], q.grip[2], () => g.draw(s));                                 // ← слой оружия
+        const weapon = () => G(q.grip[0], q.grip[1], q.grip[2], () => { if (!(s.toss && s.a > IMPACT)) g.draw(s); });                                 // ← слой оружия
         if (!g.over) weapon();
         for (const p of [q.lh, q.rh]) E(p[0], p[1], aw * (g.hands ? 1.05 : .8), aw * (g.hands ? 1.05 : .8), glove, O, 1.4);
         if (g.over) weapon();
@@ -156,10 +157,10 @@
      cell — размер клетки в пикселях рисунка. Возвращает квадратный холст, центр фигурки — в его середине. */
   function sprite(h, dir, state, cell) {
     const r = Math.round((state.ready || 0) * 4) / 4, hit = state.hit != null ? Math.max(1, Math.round(state.hit * HITS)) : 0, walking = state.walk != null, f = hit ? 0 : walking ? Math.floor(state.walk * WALK) % WALK : Math.floor((state.idle || 0) * 2.5) % IDLE;
-    const key = [h.race, h.gender, h.look, h.weapon, dir, walking ? (state.run ? "r" : "w") : "i", f, r, hit, cell].join(); let cv = cache.get(key); if (cv) return cv;
+    const key = [h.race, h.gender, h.look, h.weapon, dir, state.toss ? "t" : "", walking ? (state.run ? "r" : "w") : "i", f, r, hit, cell].join(); let cv = cache.get(key); if (cv) return cv;
     const n = Math.round(cell * SPAN / 2) * 2, k = cell * SIZE / 100, x = (cv = Object.assign(document.createElement("canvas"), { width: n, height: n })).getContext("2d", { willReadFrequently: true });
     x.setTransform(k, 0, 0, k, n / 2, n / 2); x.rotate(dir * 45 * RAD); Art.use(x);
-    const t = f / IDLE * TAU / 2.2; draw(h, { p: walking ? f / WALK : 0, w: walking ? (state.run ? 1.4 : 1) : 0, run: walking && state.run, t: walking ? 0 : t, b: walking ? 0 : sin(t * 2.2), k: 0, kk: 0, a: hit / HITS, r: hit ? 1 : r, g: 0, h: 0 });
+    const t = f / IDLE * TAU / 2.2; draw(h, { p: walking ? f / WALK : 0, w: walking ? (state.run ? 1.4 : 1) : 0, run: walking && state.run, toss: state.toss, t: walking ? 0 : t, b: walking ? 0 : sin(t * 2.2), k: 0, kk: 0, a: hit / HITS, r: hit ? 1 : r, g: 0, h: 0 });
     x.setTransform(1, 0, 0, 1, 0, 0); pixelate(x, n); if (cache.size > 700) cache.clear(); cache.set(key, cv); return cv;
   }
   const poseOf = w => (GEAR[w] ? GEAR[w].pose : "guard");
