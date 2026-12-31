@@ -1,7 +1,11 @@
 package rf.labyrinth;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -15,17 +19,26 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-// Обёртка: игра — это index.html из assets/www во встроенном браузере. Интернет нужен только для обновления (Updater).
+// Обёртка: игра — это index.html из assets/www во встроенном браузере. Интернет нужен для обновления (Updater) и сетевой игры.
 // Файлы отдаются с постоянного адреса https://game.invalid, чтобы сохранения (localStorage) не терялись.
 public class MainActivity extends Activity {
     private static final String HOST = "game.invalid";
     private WebView web;
     private Updater updater;
     private Updater.Manifest found;
-    private volatile boolean busy;
+    private volatile boolean busy, online;
 
     // Мост для страницы: window.LabApp. Ответы приходят в window.appUpdate(статус, текст).
     private class Bridge {
+        // Идёт сетевая игра: держим приложение живым в фоне (KeepAliveService).
+        @JavascriptInterface public void keepAlive(boolean on) {
+            runOnUiThread(() -> {
+                online = on; Intent i = new Intent(MainActivity.this, KeepAliveService.class);
+                if (!on) { stopService(i); return; }
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 11);
+                try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); } catch (Exception e) { /* связь держится, только пока игра на экране */ }
+            });
+        }
         @JavascriptInterface public void ready() { updater.started(); }
         @JavascriptInterface public void check() {
             work(() -> { found = updater.look(); if (found == null) tell("latest", ""); else tell("available", found.date + "|" + found.notes); });
@@ -88,7 +101,7 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onPause() { super.onPause(); if (!online) web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
 
     // «Назад» закрывает открытое окно в игре, в главном меню — выходит.

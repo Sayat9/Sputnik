@@ -100,7 +100,8 @@
     const o = lookOf(h), g = GEAR[h.weapon] || GEAR.gloves, wd = o.wd || 18, dp = o.dp || 11, aw = o.aw || 5.2, st = sin(s.p * TAU) * s.w, b = s.b, sh2 = wd * .86;
     const calm = { tw: 0, dy: 0, sy: 7, ...POSES[g.pose].at({ lx: wd - 1.4, y0: -15, wd }, st, b) }, skin = o.sk, glove = g.hands || skin, r = s.r || 0;
     // Обычная поза плавно переходит в готовность (r), удар (a) начинается и кончается в готовности.
-    const q = s.a ? strike(act, wd, s.a) : r ? lerp(calm, solve(act.ready(wd), wd), r) : calm; if (r && !s.a) q.lh = [q.lh[0], q.lh[1] + b * .7];
+    let q = s.a ? strike(act, wd, s.a) : r ? lerp(calm, solve(act.ready(wd), wd), r) : calm; if (r && !s.a) q.lh = [q.lh[0], q.lh[1] + b * .7];
+    if (s.run) q = { ...q, dy: q.dy - 5 - Math.abs(st) * 2, tw: q.tw + sin(s.p * TAU * 2 + 1) * 5 };                                     // бег: корпус подан вперёд и трясётся
     s.sy = q.sy; s.loose = s.a > IMPACT - .02 && s.a < .9;
     G(0, 0, 0, () => {
       two(m => E(m * wd * (.45 + r * .12), 3 + m * (st * 21 - r * 9) + q.dy * (m < 0 ? .9 : 0), 5, 7.8, "#3a2618", O, 1.5));                                   // ноги: шаг вперёд и назад
@@ -155,11 +156,11 @@
      cell — размер клетки в пикселях рисунка. Возвращает квадратный холст, центр фигурки — в его середине. */
   function sprite(h, dir, state, cell) {
     const r = Math.round((state.ready || 0) * 4) / 4, hit = state.hit != null ? Math.max(1, Math.round(state.hit * HITS)) : 0, walking = state.walk != null, f = hit ? 0 : walking ? Math.floor(state.walk * WALK) % WALK : Math.floor((state.idle || 0) * 2.5) % IDLE;
-    const key = [h.race, h.gender, h.look, h.weapon, dir, walking ? "w" : "i", f, r, hit, cell].join(); let cv = cache.get(key); if (cv) return cv;
+    const key = [h.race, h.gender, h.look, h.weapon, dir, walking ? (state.run ? "r" : "w") : "i", f, r, hit, cell].join(); let cv = cache.get(key); if (cv) return cv;
     const n = Math.round(cell * SPAN / 2) * 2, k = cell * SIZE / 100, x = (cv = Object.assign(document.createElement("canvas"), { width: n, height: n })).getContext("2d", { willReadFrequently: true });
     x.setTransform(k, 0, 0, k, n / 2, n / 2); x.rotate(dir * 45 * RAD); Art.use(x);
-    const t = f / IDLE * TAU / 2.2; draw(h, { p: walking ? f / WALK : 0, w: walking ? 1 : 0, t: walking ? 0 : t, b: walking ? 0 : sin(t * 2.2), k: 0, kk: 0, a: hit / HITS, r: hit ? 1 : r, g: 0, h: 0 });
-    x.setTransform(1, 0, 0, 1, 0, 0); pixelate(x, n); if (cache.size > 400) cache.clear(); cache.set(key, cv); return cv;
+    const t = f / IDLE * TAU / 2.2; draw(h, { p: walking ? f / WALK : 0, w: walking ? (state.run ? 1.4 : 1) : 0, run: walking && state.run, t: walking ? 0 : t, b: walking ? 0 : sin(t * 2.2), k: 0, kk: 0, a: hit / HITS, r: hit ? 1 : r, g: 0, h: 0 });
+    x.setTransform(1, 0, 0, 1, 0, 0); pixelate(x, n); if (cache.size > 700) cache.clear(); cache.set(key, cv); return cv;
   }
   const poseOf = w => (GEAR[w] ? GEAR[w].pose : "guard");
   // Предмет карты в тех же пикселях.

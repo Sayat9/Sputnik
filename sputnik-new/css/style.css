@@ -66,8 +66,9 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; } img { display: block; } button, input {
 /* ---- игра: 70% карта, 30% кнопки ---- */
 #app > .game { display: grid; grid-template-rows: minmax(0, 7fr) minmax(0, 3fr); overflow: hidden; font-family: var(--pix); background: #0d0a08; }
 .stage { position: relative; overflow: hidden; } .stage canvas { position: absolute; left: 0; top: 0; width: var(--w, 100%); height: var(--h, 100%); image-rendering: pixelated; touch-action: manipulation; }
-.hud { position: absolute; left: 8px; right: 8px; top: 6px; display: flex; align-items: center; gap: 10px; pointer-events: none; text-shadow: 0 2px 0 #000; } .hud button { pointer-events: auto; margin-left: auto; }
-.hud img { width: 40px; height: 40px; object-fit: cover; object-position: 50% 12%; border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0d0a08; } .hud b { display: block; font-size: 23px; line-height: 1.1; font-weight: 500; } .hud span { color: var(--hi); font-size: 19px; line-height: 1.1; }
+.hud { position: absolute; left: 8px; right: 8px; top: 6px; display: flex; align-items: center; gap: 10px; pointer-events: none; text-shadow: 0 2px 0 #000; } .hud button { pointer-events: auto; } #chip { margin-left: auto; }
+.mug { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; text-align: left; text-shadow: inherit; font-family: var(--pix); min-height: 44px; } .mug i { display: block; font-style: normal; color: var(--hi); font-size: 19px; line-height: 1.1; }
+.hud img { width: 40px; height: 40px; object-fit: cover; object-position: 50% 12%; border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0d0a08; } .mug b { display: block; font-size: 23px; line-height: 1.1; font-weight: 500; }
 .deck { padding: 8px; background: #1a130d; border-top: 4px solid #0d0a08; box-shadow: inset 0 4px 0 #6e5634; display: flex; flex-direction: column; gap: 6px; }
 .say { padding: 4px 6px 0; font-size: 20px; line-height: 1.2; color: var(--hi); }
 .acts { flex: 1; min-height: 0; display: grid; grid-template: 1fr 1fr / repeat(6, 1fr); gap: 6px; width: min(720px, 100%); margin: 0 auto; }
@@ -114,3 +115,16 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; } img { display: block; } button, input {
 .bagsel { position: sticky; top: -4px; z-index: 1; display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 4px 0 10px; background: #241a12; } .bagsel img { width: 64px; height: 64px; border: 2px solid var(--gold); } .bagsel b { font: 500 23px/1.1 var(--pix); } .bagsel div b { color: var(--hi); display: block; } .bagsel span { display: block; font-size: 18px; line-height: 1.15; } .bagsel .pbtn { min-height: 48px; }
 .baggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; } .baggrid .slot.full { box-shadow: inset 0 0 0 2px #6e5634; } .baggrid .slot[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--hi); background: #5a4320; } .baggrid .worn::after { content: ""; position: absolute; right: 5px; top: 5px; width: 10px; height: 10px; background: #7ec06a; box-shadow: 0 0 0 2px #0d0a08; }
 .blank { height: 100%; min-height: 200px; display: grid; place-items: center; background: #17100b; box-shadow: inset 0 0 0 2px #4a3724; color: var(--muted); }
+
+/* ---- имя, здоровье и мана у героя ---- */
+.plate { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 1px; opacity: .78; font: 500 16px/1 var(--pix); color: #fff6dc; text-shadow: 1px 0 #0d0a08, -1px 0 #0d0a08, 0 1px #0d0a08, 0 -1px #0d0a08; white-space: nowrap; } .plate.off { opacity: .45; } .plate b { font-weight: 500; }
+.plate i { display: block; width: 44px; height: 6px; padding: 1px; background: #0d0a08; } .plate .mp { height: 5px; margin-top: -1px; } .plate u { display: block; height: 100%; background: #5fce4c; box-shadow: inset 0 1px 0 #a8f08c; } .plate .mp u { background: #3f8fe8; box-shadow: inset 0 1px 0 #93c8ff; }
+
+/* ---- навыки, показатели, комната ---- */
+.pbtn.skill { width: calc(100% - 8px); justify-content: flex-start; text-align: left; min-height: 56px; } .skill span { flex: 1; } .skill b, .skill small { display: block; } .skill small { font-size: 18px; color: var(--muted); } .skill em { font-style: normal; color: #93c8ff; } .have { margin: 8px 4px 0; }
+.scroll .side { grid-template-columns: 1fr auto; gap: 0; } .side dt, .side dd { padding: 5px 4px; border-bottom: 2px solid #35291c; } .side dd { color: var(--hi); text-align: right; }
+.dot { display: inline-block; flex: none; width: 10px; height: 10px; background: #a0483a; box-shadow: 0 0 0 2px #0d0a08; } .dot.on { background: #7ec06a; }
+.codecap { text-align: center; color: var(--muted); } .code { text-align: center; font: 500 52px/1.1 var(--pix); letter-spacing: .14em; margin-right: -.14em; color: var(--hi); user-select: text; -webkit-user-select: text; } .roomsay { text-align: center; text-wrap: balance; margin: 6px 0; }
+.wbox .crew li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 2px 8px; background: #17100b; } .crew span { flex: 1; font-size: 22px; } .crew small { display: block; font-size: 17px; color: var(--muted); }
+details { margin-top: 14px; color: var(--muted); } pre { white-space: pre-wrap; font: 14px/1.3 monospace; }
+.codebox { display: grid; gap: 6px; } .codebox label { font: 400 18px/1 var(--title); color: var(--hi); } .codebox input { min-height: 56px; text-align: center; text-transform: uppercase; font: 500 32px/1 var(--pix); letter-spacing: .14em; background: #0e0b08; border: 1px solid var(--line); border-radius: 4px; } .codebox input::placeholder { color: #8f7f64; letter-spacing: 0; text-transform: none; font-size: 24px; }

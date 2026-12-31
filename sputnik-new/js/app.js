@@ -1,22 +1,23 @@
-/* Экраны и состояние. Один клиент: кто он в партии, решает status — solo (один), host (ведущий) или player (игрок). */
+/* Экраны и состояние. Один клиент: кто он в партии, решает status — solo (один), host (ведущий) или player (игрок). Мир — world.js, сеть — party.js. */
 (function () {
   const $ = id => document.getElementById(id), app = $("app"), { WEAPONS, RACES, GENDERS } = Data;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const STATUS = { solo: ["Одиночная", "Играешь сам, без сети."], host: ["Ведущий", "Ведёт партию и управляет миром."], player: ["Игрок", "Управляет своим героем."] };
+  const STATUS = { solo: ["Одиночная", "Играешь сам, без сети."], host: ["Ведущий", "Создаёт комнату и зовёт друзей."], player: ["Игрок", "Входит в комнату по коду ведущего."] };
   const KEY = "sputnik-new.v1", load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ settings: S.settings, net: S.net, draft: S.draft })); } catch (e) { /* хранилище недоступно — играем без него */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ settings: S.settings, net: S.net, code: S.code, draft: S.draft })); } catch (e) { /* хранилище недоступно — играем без него */ } };
   const old = load(), calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const S = {
     screen: "menu", status: "solo", net: STATUS[old.net] && old.net !== "solo" ? old.net : "host",
     settings: { anim: !calm, grid: false, ...old.settings },
     draft: { race: "human", gender: "m", look: 1, name: "", weapon: "sword", ...old.draft },
-    hero: null, pos: { x: 4, y: 5 }, panel: "",
+    code: String(old.code || ""), panel: "", note: "", get hero() { return World.me && World.me.hero; }, get pos() { const m = World.me; return { x: m.x, y: m.y }; }, get props() { return World.props; },
   };
   if (!Data.race(S.draft.race)) S.draft.race = "human"; if (!Data.weapon(S.draft.weapon)) S.draft.weapon = "sword"; if (!GENDERS[S.draft.gender]) S.draft.gender = "m"; if (!Data.looks(S.draft.race, S.draft.gender).includes(S.draft.look)) S.draft.look = 1;
   let map = null, timer = 0; const APP = window.LabApp;
 
   /* ===== пиксельные значки 12×12 ===== */
   const ICON = {
+    dash: ["......####..", ".....#oooo#.", "++...#oooo#.", ".....#ooo##.", "+++.##oooo#.", "...#oo#oo#..", "++.##.#oo##.", ".....##ooo#.", "+++.#oo##oo#", "...#oo#..##.", "++.#o#......", "...##......."],
     move: ["....####....", "....#oo#....", "....#oo#....", "....#oo#....", "....#oo#....", "....#oo##...", "....#oooo##.", "....#oooooo#", "....#oooooo#", "....########", "....#++#+++#", "....########"],
     attack: [".........###", "........#oo#", ".......#oo#.", "......#oo#..", ".....#oo#...", "....#oo#....", "##.#oo#.....", "#+#oo#......", ".#++#.......", "..#++#......", ".#+##+#.....", "##...##....."],
     bag: ["....####....", "...#....#...", "..########..", ".#oooooooo#.", ".#o######o#.", ".#oooo++oo#.", "#+#ooooooo##", "#o#oooooo#o#", "#o########o#", "#o#oo++oo#o#", ".##oooooo##.", "..########.."],
@@ -42,26 +43,48 @@
 
   /* ===== окна поверх игры ===== */
   const WIN = {
-    status: ["Статус", () => { const h = S.hero, r = Data.race(h.race), w = Data.weapon(h.weapon), li = a => a.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join(""), con = Math.floor((Data.stat(h.race, "con") - 10) / 2);
+    status: ["Статус", () => { const h = S.hero, r = Data.race(h.race), w = Data.weapon(h.weapon), core = Data.core(h), side = Data.side(h), me = World.me;
       return `<section class="outfit"><div>${SLOTS.l.map(slot).join("")}</div><figure><img src="${Data.portrait(h)}" alt="Портрет героя"><figcaption>${esc(h.name)}</figcaption></figure><div>${SLOTS.r.map(slot).join("")}</div></section>
-      <h3>О персонаже</h3><dl><dt>Раса</dt><dd>${esc(r.name)}</dd><dt>Пол</dt><dd>${GENDERS[h.gender]}</dd><dt>Здоровье</dt><dd>${10 + Math.floor(1.5 * con)}</dd><dt>Движение</dt><dd>${cells(Data.MOVE)}</dd><dt>Оружие</dt><dd>${esc(w.name)}</dd><dt>Урон</dt><dd>${Data.dmgText(w.id)}, ${w.type}</dd><dt>Дальность удара</dt><dd>${cells(Data.reach(w.id))}</dd></dl>
-      <h3>Характеристики</h3><div class="stats">${Object.entries(Data.STAT).map(([k, n]) => { const v = Data.stat(h.race, k), m = Math.floor((v - 10) / 2); return `<div><small>${n}</small><b>${v}</b><span>${m < 0 ? "−" : "+"}${Math.abs(m)}</span></div>`; }).join("")}</div>
-      <h3>Черты расы</h3><ul>${li(r.plus)}${li(r.minus)}</ul>
-      <h3>Роль в партии</h3><div class="roles">${Object.entries(STATUS).map(([k, v]) => `<button class="pbtn${S.status === k ? " on" : ""}" data-status="${k}" aria-pressed="${S.status === k}"><b>${v[0]}</b></button>`).join("")}</div><button class="pbtn wide" data-act="quit"><b>Выйти в главное меню</b></button>`; }],
+      <h3>О персонаже</h3><dl><dt>Раса</dt><dd>${esc(r.name)}</dd><dt>Пол</dt><dd>${GENDERS[h.gender]}</dd><dt>Оружие</dt><dd>${esc(w.name)}</dd><dt>Урон</dt><dd>${Data.dmgText(w.id)}, ${w.type}</dd><dt>Дальность удара</dt><dd>${cells(Data.reach(w.id))}</dd></dl>
+      <h3>Характеристики</h3><div class="stats">${Object.entries(Data.CORE).map(([k, n]) => `<div><small>${n}</small><b>${core[k]}</b></div>`).join("")}</div>
+      <h3>Показатели</h3><dl class="side">${Object.entries(Data.SIDE).map(([k, [n, , u]]) => `<dt>${n}</dt><dd>${k === "hp" || k === "mp" ? me[k] + " из " : ""}${side[k]}${u || ""}</dd>`).join("")}<dt>Скорость</dt><dd>${cells(Data.MOVE)}</dd></dl>
+      <button class="pbtn wide" data-act="quit"><b>Выйти в главное меню</b></button>`; }],
+    room: ["Комната", () => { const n = Net, host = S.status === "host", l = World.list(), dot = on => `<i class="dot${on ? " on" : ""}"></i>`;
+      return `${n.code ? `<p class="codecap">Код комнаты</p><p class="code" id="code">${esc(n.code)}</p>` : ""}<p class="roomsay" role="status">${esc(Party.error || (n.status === "starting" ? "Создаю комнату…" : host ? "Отправь код друзьям: они выбирают «Сетевая игра» → «Игрок»." : n.status === "online" ? "Ты в комнате ведущего." : "Связь пропала. Подключаюсь снова…"))}</p>
+      ${host && n.code ? `<button class="pbtn wide" data-act="copy"><b>${S.copied ? "Скопировано" : "Скопировать код"}</b></button>` : ""}${host && !n.code && n.status === "off" ? `<button class="pbtn wide gold" data-act="room"><b>Попробовать ещё раз</b></button>` : ""}
+      <h3>Герои: ${l.length} из ${Party.MAX}</h3><ul class="crew">${l.map(h => `<li>${dot(!h.off)}<span>${esc(h.hero.name)}<small>${h.id === "host" ? "ведущий" : h.off ? "нет связи" : "игрок"}${h.id === World.id ? ", это ты" : ""}</small></span>${host && h.id !== World.id ? `<button class="pbtn small" data-kick="${h.id}"><b>${S.kick === h.id ? "Точно?" : "Убрать"}</b></button>` : ""}</li>`).join("")}</ul>
+      ${n.logs.length ? `<details><summary>Журнал связи</summary><pre>${esc(n.logs.slice(-20).join("\n"))}</pre></details>` : ""}
+      <button class="pbtn wide" data-act="${host ? "close" : "quit"}"><b>${host ? "Закрыть комнату" : "Выйти из комнаты"}</b></button>`; }],
     bag: ["Рюкзак", () => { const cur = S.hero.weapon, w = Data.weapon(S.pick || cur), on = w.id === cur;
       return `<div class="bagsel"><img src="assets/items/${w.id}.webp" alt=""><div><b>${esc(w.name)}</b><span>Урон ${Data.dmgText(w.id)}, ${w.type}. Дальность: ${cells(Data.reach(w.id))}.</span></div><button class="pbtn${on ? "" : " gold"}" data-swap="${w.id}"${on ? " disabled" : ""}><b>${on ? "В руках" : "Взять"}</b></button></div>
       <div class="baggrid">${WEAPONS.map(q => `<button class="slot full${q.id === cur ? " worn" : ""}" data-pick="${q.id}" aria-pressed="${q.id === w.id}" aria-label="${esc(q.name)}${q.id === cur ? ", в руках" : ""}"><img src="assets/items/${q.id}.webp" alt=""><small>${esc(q.name)}</small></button>`).join("")}${"<div class=\"slot\"></div>".repeat(6)}</div>`; }],
     map: ["Карта", () => `<div class="blank"><p>Карта пока пустая.</p></div>`],
   };
   function win() { const el = $("win"); if (!el) return; const old = el.querySelector(".scroll"), top = old && el.dataset.w === S.win ? old.scrollTop : 0; el.hidden = !S.win; el.dataset.w = S.win; el.innerHTML = S.win ? `<section class="wbox" role="dialog" aria-label="${WIN[S.win][0]}"><header><h2>${WIN[S.win][0]}</h2><button class="pbtn small" data-win="">Закрыть</button></header><div class="scroll">${WIN[S.win][1]()}</div></section>` : ""; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; }
-  function openWin(w) { if (map.walking || map.striking) return; if (map.moving || map.attacking) map.cancel(); S.win = w; S.pick = ""; S.panel = ""; win(); deck(); }
+  function openWin(w) { if (map.walking || map.striking) return; if (map.moving || map.attacking) map.cancel(); S.win = w; S.pick = ""; S.kick = ""; S.panel = ""; win(); deck(); }
 
   /* ===== окошко урона над целью и всплывающие числа ===== */
   const place = (el, p) => { const s = app.querySelector(".stage").getBoundingClientRect(), q = map.toScreen(p), c = map.toScreen({ x: 1, y: 0 }).x - map.toScreen({ x: 0, y: 0 }).x, w = el.offsetWidth / 2 + 6; el.style.left = Math.max(w, Math.min(s.width - w, q.x - s.left)) + "px"; el.style.top = q.y - s.top - c * .55 + "px"; };
   function tip() { const el = $("tip"); if (!el || !map) return; const t = map.target; el.hidden = !t || map.striking; if (el.hidden) return; el.innerHTML = `<b>${Data.dmgText(S.hero.weapon)}</b>`; place(el, t);
     // Герой прямо над целью: окошко снизу, чтобы его не закрывать.
     const m = map.me, under = m.y < t.y && t.y - m.y < 3 && Math.abs(m.x - t.x) < 2; el.classList.toggle("under", under); if (under) el.style.top = map.toScreen({ x: t.x, y: t.y + 1 }).y - app.querySelector(".stage").getBoundingClientRect().top - (map.toScreen({ x: 1, y: 0 }).x - map.toScreen({ x: 0, y: 0 }).x) * .45 + "px"; }
-  function hit(p, dmg) { p.taken += dmg; S.last = `${p.name}: −${dmg}`; const el = Object.assign(document.createElement("b"), { className: "num", textContent: "−" + dmg }); $("fx").append(el); place(el, p); setTimeout(() => el.remove(), 1100); }
+  function hit(p, dmg, h) { if (h.id === World.id) S.last = `${p.name}: −${dmg}`; const el = Object.assign(document.createElement("b"), { className: "num", textContent: "−" + dmg }); $("fx").append(el); place(el, p); setTimeout(() => el.remove(), 1100); }
+
+  /* ===== имя, здоровье и мана у каждого героя =====
+     Табличка стоит над героем или под ним — там, где не закрывает предмет, другого героя, оружие в его руках или окошко урона. */
+  function plates(list) {
+    const fx = $("fx"); if (!fx || !map) return; const st = app.querySelector(".stage"), box = st.getBoundingClientRect(), c = map.cell, t = map.target, tipY = t && ($("tip").classList.contains("under") ? t.y + 1 : t.y - 1), seen = new Set();
+    for (const { x, y, h, v } of list) {
+      seen.add("pl-" + h.id); let el = $("pl-" + h.id); if (!el) { el = Object.assign(document.createElement("div"), { className: "plate", id: "pl-" + h.id, innerHTML: "<b></b><i class=\"hp\"><u></u></i><i class=\"mp\"><u></u></i>" }); fx.prepend(el); }
+      const s = Data.side(h.hero), key = [h.hero.name, h.hp, h.mp, h.off].join(); if (el.dataset.k !== key) { el.dataset.k = key; el.firstChild.textContent = h.hero.name + (h.off ? " (нет связи)" : ""); el.querySelector(".hp u").style.width = Math.max(0, Math.min(1, h.hp / s.hp)) * 100 + "%"; el.querySelector(".mp u").style.width = Math.max(0, Math.min(1, h.mp / s.mp)) * 100 + "%"; el.classList.toggle("off", h.off); }
+      if (!v.walk || !v.side) {
+        const price = m => { const j = h.y + m, look = h.dir % 8, up = look > 6.4 || look < 1.6, down = look > 2.4 && look < 5.6; let k = m < 0 ? (up ? 1 : 0) : (down ? 1 : 0) + .1; for (const [d, w] of [[0, 2], [-1, .6], [1, .6]]) if (World.busy(h.x + d, j, h.id)) k += w; if (h.id === World.id && t && tipY === j && Math.abs(t.x - h.x) < 3) k += 3; if (m > 0 && h.y === map.N - 1 && map.toScreen({ x: h.x, y: h.y + 1 }).y > box.bottom) k += 5; return k; };
+        v.side = price(-1) <= price(1) ? -1 : 1;
+      }
+      const q = map.toScreen({ x, y }), w = el.offsetWidth / 2 + 3, hgt = el.offsetHeight; el.style.transform = `translate(${Math.round(Math.max(w, Math.min(box.width - w, q.x - box.left)) - w + 3)}px, ${Math.round(q.y - box.top + (v.side < 0 ? -c * .67 - hgt : c * .67))}px)`;
+    }
+    for (const el of fx.querySelectorAll(".plate")) if (!seen.has(el.id)) el.remove();
+  }
 
   /* ===== экраны ===== */
   const bar = (title, right = "") => `<header class="bar"><button class="btn" data-go="menu">Назад</button><h1>${title}</h1><div>${right}</div></header>`;
@@ -77,14 +100,16 @@
     net: () => `${bar("Сетевая игра")}<main class="col">
       <p class="sub">Приложение одно для всех. Выбери, кто ты в этой партии.</p>
       <div class="cards" role="group" aria-label="Статус">${["host", "player"].map(k => `<button class="card" data-net="${k}" aria-pressed="${S.net === k}"><b>${STATUS[k][0]}</b><span>${STATUS[k][1]}</span></button>`).join("")}</div>
-      <button class="btn primary big" data-act="net-start">Создать героя</button>
-      <p class="note">Связь между телефонами ещё не подключена. Пока можно пройти тестовую карту с выбранным статусом.</p></main>`,
+      ${S.net === "player" ? `<div class="codebox"><label for="roomcode">Код комнаты</label><input id="roomcode" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(S.code)}" placeholder="5 знаков"><p class="err" id="err" role="alert"></p></div>` : ""}
+      <button class="btn primary big" data-act="net-start"${window.NO_NET ? " disabled" : ""}>Создать героя</button>
+      <p class="note">${window.NO_NET ? "На этой странице сети нет: играть вместе можно в приложении." : S.net === "host" ? "Код комнаты появится, когда герой выйдет на карту." : "Код показывает ведущий: он видит его в своей игре."}</p>${S.bye ? `<p class="err" role="alert">${esc(S.bye)}</p>` : ""}</main>`,
+    join: () => `${bar("Вход в комнату")}<main class="col"><p class="codecap">Код комнаты</p><p class="code">${esc(S.code)}</p><p class="sub" id="joinsay" role="status">Подключаюсь…</p></main>`,
     settings: () => `${bar("Настройки")}<main class="col">${[["anim", "Анимации", "Ходьба, дыхание, огонь факелов"], ["grid", "Сетка на карте", "Чёткие границы клеток"]].map(([k, t, d]) => `<button class="card row" role="switch" aria-checked="${!!S.settings[k]}" data-set="${k}"><span><b>${t}</b><span>${d}</span></span><i class="sw"></i></button>`).join("")}</main>`,
     create: () => { const d = S.draft, r = Data.race(d.race), w = Data.weapon(d.weapon);
-      return `${bar("Новый герой", `<button class="btn primary" data-act="start">Начать</button>`)}<main class="forge">
+      return `${bar("Новый герой", `<button class="btn primary" data-act="start">${S.status === "player" ? "Войти" : "Начать"}</button>`)}<main class="forge">
       <section class="look">
         <div class="pic"><img src="${Data.portrait(d)}" alt="${esc(r.name)}, портрет"><button class="btn arr l" data-look="-1" aria-label="Предыдущий облик">‹</button><button class="btn arr r" data-look="1" aria-label="Следующий облик">›</button></div>
-        <div class="stand"><canvas id="doll" width="88" height="88" aria-label="Моделька героя"></canvas><p><b>${esc(r.name)}</b>${Data.raceMods(r)}</p><p><b>${esc(w.name)}</b>Урон ${Data.dmgText(w.id)}, ${w.type}</p></div>
+        <div class="stand"><canvas id="doll" width="88" height="88" aria-label="Моделька героя"></canvas><p><b>${esc(r.name)}</b></p><p><b>${esc(w.name)}</b>Урон ${Data.dmgText(w.id)}, ${w.type}</p></div>
       </section>
       <section class="who">
         <label for="name">Имя</label><div class="name"><input id="name" maxlength="${Data.NAME_MAX}" autocomplete="off" value="${esc(d.name)}" placeholder="Как зовут героя?"><button class="btn" data-act="rename" aria-label="Случайное имя">Случайное</button></div><p class="err" id="err" role="alert"></p>
@@ -93,7 +118,7 @@
       <section><h2>Раса</h2><div class="grid races">${RACES.map(q => `<button class="tile" data-race="${q.id}" aria-pressed="${d.race === q.id}"><img src="${Data.portrait({ race: q.id, gender: d.gender, look: 1 })}" alt="" loading="lazy"><b>${esc(q.name)}</b></button>`).join("")}</div></section>
       <section><h2>Оружие</h2>${weaponGrid(d.weapon)}</section></main>`; },
     game: () => { const h = S.hero; return `<main class="game"><div class="stage"><canvas id="map" aria-label="Карта 10 на 10"></canvas><div class="fx" id="fx"><div class="tip" id="tip" hidden></div></div>
-      <div class="hud"><img src="${Data.portrait(h)}" alt=""><div><b>${esc(h.name)}</b><span>${esc(Data.race(h.race).name)}</span></div><button class="pbtn small" data-win="status">Статус</button></div>
+      <div class="hud"><button class="mug" data-win="status" aria-label="${esc(h.name)}: статус персонажа"><img src="${Data.portrait(h)}" alt=""><span><b>${esc(h.name)}</b><i>${esc(Data.race(h.race).name)}</i></span></button>${S.status === "solo" ? "" : `<button class="pbtn small" id="chip" data-win="room"></button>`}</div>
       <div class="round"><button data-win="bag" aria-label="Рюкзак">${icon("bag", "#a8703c", "#f4d48e")}</button><button data-win="map" aria-label="Карта">${icon("map", "#e2cf9c", "#b8412c")}</button></div></div>
       <div class="deck" id="deck"></div><div class="win" id="win" hidden></div></main>`; },
   };
@@ -102,16 +127,16 @@
   /* ===== нижняя часть игрового экрана: кнопки или открытое окно ===== */
   const box = (title, body) => `<section class="pbox"><header><h2>${title}</h2><button class="pbtn small" data-panel="">Закрыть</button></header><div class="scroll">${body}</div></section>`;
   const DECK = {
-    "": () => { const m = map && map.moving, a = map && map.attacking, w = map && (map.walking || map.striking), t = a && map.target, wn = Data.weapon(S.hero.weapon);
-      return `<p class="say" role="status">${map && map.walking ? "Герой идёт…" : w ? "Удар!" : a ? (S.last && t ? `${S.last}. Можно ударить ещё.` : t ? `${t.name}. Нажми ещё раз, чтобы ударить.` : `${esc(wn.name)}: выбери цель.`) : m ? `Выбери подсвеченную клетку. Дальность: ${Data.MOVE}.` : `${esc(S.hero.name)} ждёт приказа.`}</p><div class="acts">
+    "": () => { const m = map && map.moving, a = map && map.attacking, w = map && (map.walking || map.striking || map.waiting), dash = m && map.dashing, t = a && map.target, wn = Data.weapon(S.hero.weapon);
+      return `<p class="say" role="status">${S.note ? esc(S.note) : map && map.walking ? "Герой в пути…" : map && map.waiting ? "Жду ответа ведущего…" : w ? "Удар!" : a ? (S.last && t ? `${S.last}. Можно ударить ещё.` : t ? `${t.name}. Нажми ещё раз, чтобы ударить.` : `${esc(wn.name)}: выбери цель.`) : dash ? `Рывок: выбери клетку. Дальность: ${Data.DASH.cells}, мана: −${Data.DASH.mp}.` : m ? `Выбери подсвеченную клетку. Дальность: ${Data.MOVE}.` : `${esc(S.hero.name)} ждёт приказа.`}</p><div class="acts">
       <button class="pbtn${m ? " on" : ""}" data-act="move" aria-pressed="${!!m}"${w ? " disabled" : ""}>${icon("move")}<b>${m ? "Отмена" : "Движение"}</b></button>
       <button class="pbtn${a ? " war" : ""}" data-act="attack" aria-pressed="${!!a}"${w ? " disabled" : ""}>${icon("attack", "#dfe7ea", "#d6a64c")}<b>${a ? "Отмена" : "Атака"}</b></button>
       <button class="pbtn" data-panel="skills"${w ? " disabled" : ""}>${icon("skill", "#fff0b0", "#6fb7e8")}<b>Навыки</b></button>
       <button class="pbtn" data-panel="extra"${w ? " disabled" : ""}>${icon("extra", "#d9e6ea", "#d6a64c")}<b>Доп. действия</b></button>
       <button class="pbtn" data-panel="info"${w ? " disabled" : ""}>${icon("info", "#3f6f8f", "#f4ead0")}<b>Информация</b></button></div>`; },
-    skills: () => box("Навыки", `<p>Навыков пока нет: они появятся в следующей части.</p>`),
-    extra: () => box("Доп. действия", `<button class="pbtn wide" data-win="bag"><b>Сменить оружие</b></button>`),
-    info: () => { const w = Data.weapon(S.hero.weapon); return box("Информация", `<h3>${esc(w.name)}</h3><p>Урон ${Data.dmgText(w.id)}, ${w.type}. Дальность: ${cells(Data.reach(w.id))}. ${w.props.map(esc).join(". ")}.</p><h3>Предметы рядом</h3><dl>${S.props.map(p => [p, Math.max(Math.abs(p.x - S.pos.x), Math.abs(p.y - S.pos.y))]).sort((a, b) => a[1] - b[1]).slice(0, 5).map(([p, d]) => `<dt>${p.name}</dt><dd>${cells(d)}${p.taken ? `, получено урона: ${p.taken}` : ""}</dd>`).join("")}</dl>`); },
+    skills: () => { const D = Data.DASH, no = World.me.mp < D.mp; return box("Навыки", `<button class="pbtn skill" data-act="dash"${no ? " disabled" : ""}>${icon("dash", "#c98a4a", "#8fd0ff")}<span><b>Рывок</b><small>Бегом до ${D.cells} клеток</small></span><em>${D.mp} мана</em></button><p class="have">${no ? "Не хватает маны. " : ""}Мана: ${World.me.mp} из ${Data.side(S.hero).mp}</p>`); },
+    extra: () => box("Доп. действия", `<button class="pbtn wide" data-win="bag"><b>Сменить оружие</b></button><button class="pbtn wide" data-act="rest"><b>Отдых: вернуть здоровье и ману</b></button>`),
+    info: () => { const w = Data.weapon(S.hero.weapon); return box("Информация", `<h3>${esc(w.name)}</h3><p>Урон ${Data.dmgText(w.id)}, ${w.type}. Дальность: ${cells(Data.reach(w.id))}.</p><h3>Предметы рядом</h3><dl>${S.props.map(p => [p, Math.max(Math.abs(p.x - S.pos.x), Math.abs(p.y - S.pos.y))]).sort((a, b) => a[1] - b[1]).slice(0, 5).map(([p, d]) => `<dt>${p.name}</dt><dd>${cells(d)}${p.taken ? `, получено урона: ${p.taken}` : ""}</dd>`).join("")}</dl>`); },
   };
   function deck() { const el = $("deck"); if (!el) return; const sc = el.querySelector(".scroll"), top = sc && el.dataset.p === S.panel ? sc.scrollTop : 0; el.innerHTML = DECK[S.panel](); el.dataset.p = S.panel; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; }
 
@@ -120,8 +145,19 @@
     app.className = S.screen; app.innerHTML = VIEW[S.screen](); const m = app.querySelector("main"); if (top) m.scrollTop = top;
     if (S.screen === "menu") upd();
     if (S.screen === "create") doll();
-    if (S.screen === "game") { map = GameMap.create($("map"), { hero: () => S.hero, pos: S.pos, props: S.props, settings: () => S.settings, onArrive: p => { S.pos = p; }, onState: () => { deck(); tip(); }, onHit: hit }); deck(); }
+    if (S.screen === "game") { map = GameMap.create($("map"), { settings: () => S.settings, send, onState: () => { deck(); tip(); }, onHit: hit, onDraw: plates }); deck(); chip(); win(); }
   }
+  /* ===== сеть ===== */
+  const send = c => Party.send(c).catch(e => { S.note = e.message || "Не получилось."; if (map) deck(); throw e; });
+  function chip() { const el = $("chip"); if (el) { const s = Net.status, ok = s === "hosting" || s === "online"; el.innerHTML = `<i class="dot${ok ? " on" : ""}"></i><b>${ok ? esc(Net.code) : s === "starting" ? "Создаю…" : "Нет связи"}</b>`; el.setAttribute("aria-label", "Комната: " + el.textContent); } const j = $("joinsay"); if (j) j.textContent = Party.error || "Подключаюсь…"; if (S.win === "room") win(); }
+  Party.on = {
+    net: chip,
+    event: e => { if (S.screen !== "game" || !map) return; map.play(e); if (e.id === World.id && S.win) win(); },
+    in: () => { if (S.screen === "join") return go("game"); if (S.screen === "game" && map) { map.reset(); if (S.win) win(); } },
+    out: why => { if (S.screen !== "game" && S.screen !== "join") return; go("net"); S.bye = why; render(); S.bye = ""; },
+  };
+  function leave() { Party.stop(); S.status = "solo"; }
+
   /* ===== обновление: работает только в приложении для Android (мост window.LabApp) ===== */
   const U = { st: "", text: "" };
   function upd() {
@@ -135,29 +171,35 @@
     const cv = $("doll"), x = cv.getContext("2d"), t0 = performance.now(), paint = () => { const t = (performance.now() - t0) / 1000, a = S.settings.anim, s = Figure.sprite(S.draft, a ? [4, 3, 2, 1, 0, 7, 6, 5][Math.floor(t / 1.6) % 8] : 4, a ? { walk: (t * 1.6) % 1 } : { idle: 0 }, 34); x.clearRect(0, 0, 88, 88); x.drawImage(s, 44 - s.width / 2, 44 - s.height / 2); };
     paint(); if (S.settings.anim) timer = setInterval(paint, 80);
   }
-  const go = s => { S.screen = s; S.panel = ""; S.win = ""; S.last = ""; render(); };
+  const go = s => { if (S.screen === "join" && s !== "game") leave(); if (S.screen === "create" && s === "menu") S.status = "solo"; S.screen = s; S.panel = ""; S.win = ""; S.last = ""; S.note = ""; render(); };
 
   const ACT = {
     update: () => { const go = U.st === "available"; window.appUpdate(go ? "progress" : "checking", "0"); if (go) APP.install(); else APP.check(); },
     new: () => { S.status = "solo"; go("create"); },
-    "net-start": () => { S.status = S.net; go("create"); },
+    "net-start": () => { if (S.net === "player" && !/^[A-Z2-9]{5}$/.test(S.code)) { $("err").textContent = "Введи код из 5 букв и цифр."; $("roomcode").focus(); return; } S.status = S.net; go("create"); },
     rename: () => { const l = Data.NAMES[S.draft.gender].filter(n => n !== S.draft.name); S.draft.name = l[Math.floor(Math.random() * l.length)]; $("name").value = S.draft.name; $("err").textContent = ""; save(); },
-    start: () => { const n = S.draft.name.trim(); if (!n) { $("err").textContent = "Введи имя или нажми «Случайное»."; $("name").focus(); return; } S.hero = { ...S.draft, name: n }; S.pos = { x: 4, y: 5 }; S.props = Props.make(); go("game"); },
-    attack: () => { S.last = ""; if (map.attacking) map.cancel(); else map.startAttack(Data.reach(S.hero.weapon), () => Data.roll(S.hero.weapon)); },
-    move: () => (map.moving ? map.cancel() : map.startMove(Data.MOVE)),
-    quit: () => { S.hero = null; go("menu"); },
+    start: () => { const n = S.draft.name.trim(); if (!n) { $("err").textContent = "Введи имя или нажми «Случайное»."; $("name").focus(); return; } const hero = { ...S.draft, name: n };
+      if (S.status === "player") { go("join"); Party.join(S.code, hero); return; } World.begin("host", hero); go("game"); if (S.status === "host") { ACT.room(); openWin("room"); } },
+    room: () => { Party.host(); },
+    close: () => { leave(); S.win = ""; render(); },
+    copy: async () => { let ok = true; try { await navigator.clipboard.writeText(Net.code); } catch (e) { const r = document.createRange(), s = getSelection(); r.selectNodeContents($("code")); s.removeAllRanges(); s.addRange(r); ok = document.execCommand("copy"); s.removeAllRanges(); } S.copied = ok; win(); setTimeout(() => { S.copied = false; if (S.win === "room") win(); }, 1500); },
+    dash: () => { S.panel = ""; map.startMove(true); deck(); },
+    rest: () => { S.panel = ""; deck(); send({ k: "rest" }).catch(() => {}); },
+    attack: () => { S.last = ""; if (map.attacking) map.cancel(); else map.startAttack(Data.reach(S.hero.weapon)); },
+    move: () => (map.moving ? map.cancel() : map.startMove()),
+    quit: () => { leave(); go("menu"); },
   };
   app.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset, f = S.draft;
-    if (d.act) return ACT[d.act](); if (d.go) return go(d.go);
+    S.note = ""; if (d.act) return ACT[d.act](); if (d.go) return go(d.go);
     if (d.win != null) return openWin(d.win); if (d.pick) { S.pick = d.pick; win(); const n = app.querySelector(`[data-pick="${d.pick}"]`); if (n) n.focus({ preventScroll: true }); return; }
     if (d.panel != null) { if (map.walking || map.striking) return; S.panel = d.panel; if (map.moving || map.attacking) map.cancel(); else deck(); return; }
-    if (d.swap) { S.hero.weapon = d.swap; map.redraw(); deck(); return win(); } if (d.status) { S.status = d.status; return win(); }
+    if (d.swap) { send({ k: "gear", weapon: d.swap }).then(deck, () => {}); return; } if (d.kick) { if (S.kick === d.kick) { S.kick = ""; Party.kick(d.kick); } else S.kick = d.kick; return win(); }
     if (d.net) S.net = d.net; else if (d.set) S.settings[d.set] = !S.settings[d.set]; else if (d.race) { f.race = d.race; f.look = 1; } else if (d.gender) { f.gender = d.gender; f.look = 1; } else if (d.weapon) f.weapon = d.weapon;
     else if (d.look) { const l = Data.looks(f.race, f.gender); f.look = l[(l.indexOf(f.look) + +d.look + l.length) % l.length]; } else return;
     save(); const sel = Object.keys(d).map(k => `[data-${k}="${d[k]}"]`).join(""); render(true); const again = app.querySelector("button" + sel); if (again) again.focus({ preventScroll: true });
   });
-  app.addEventListener("input", e => { if (e.target.id === "name") { S.draft.name = e.target.value; $("err").textContent = ""; save(); } });
+  app.addEventListener("input", e => { if (e.target.id === "roomcode") { S.code = e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); $("err").textContent = ""; save(); } if (e.target.id === "name") { S.draft.name = e.target.value; $("err").textContent = ""; save(); } });
   // Шаг назад: закрыть открытое. false — закрывать нечего (в приложении — выйти).
   function back() {
     if (S.screen === "menu") return false; if (S.screen !== "game") { go("menu"); return true; }
