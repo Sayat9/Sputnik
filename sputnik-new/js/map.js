@@ -18,8 +18,8 @@
     const x = canvas.getContext("2d"), me = new Proxy({}, { get: (o, k) => World.me[k], set: (o, k, v) => { World.me[k] = v; return true; } }), vis = new Map(), shakes = new Map(), ghosts = new Map(), veiled = new Set(); let raf = 0, last = 0, base = null, C = 32, ox = 0, oy = 0, S = 1, dpr = 1, move = null, dash = false, wait = false, dead = false, atk = null, bits = [];
     // ghosts — разрушенные предметы, пока удар не дошёл; veiled — лежащее, которое ещё не упало.
     const V = id => vis.get(id) || (vis.set(id, { walk: null, blow: null, ready: 0, side: 0, hold: null }), vis.get(id)), mine = () => V(World.id);                 // что показывает карта: ходьба, удар, стойка каждого героя
-    const town = () => !!World.me && World.me.at === "town", props = () => (town() ? [] : World.props), chunks = new Map(), cam = { x: 0, y: 0, free: false, chase: false }; let again = false, drag = null, cw = 0, ch = 0;
-    const propAt = p => props().find(q => q.x === p.x && q.y === p.y) || World.here().find(h => h.id !== World.id && !h.down && h.x === p.x && h.y === p.y), far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    const town = () => !!World.me && World.me.at === "town", props = () => World.things(World.me ? World.me.at : "hall"), chunks = new Map(), cam = { x: 0, y: 0, free: false, chase: false }; let drag = null, cw = 0, ch = 0;
+    const propAt = p => props().find(q => q.x === p.x && q.y === p.y) || !town() && World.here().find(h => h.id !== World.id && !h.down && h.x === p.x && h.y === p.y), far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
     function layout() {
       const r = canvas.parentElement.getBoundingClientRect(); if (!r.width || !r.height) return; dpr = window.devicePixelRatio || 1;
@@ -58,7 +58,7 @@
       x.fillStyle = col[0]; x.globalAlpha = .16 + k * .16; x.fillRect(a + 1, b + 1, C - 2, C - 2); x.globalAlpha = 1; for (const [c, d] of [["#17100b", w], [col[1], 0]]) for (const [u, v, m, n] of [[0, 0, z, w], [0, z - w, z, w], [0, 0, w, z], [z - w, 0, w, z]]) { x.fillStyle = c; x.fillRect(a + o + u + d, b + o + v + d, m, n); }
       const c = Math.round(C / 2), l = Math.round(C * (.1 + k * .05)); x.fillStyle = col[1]; x.globalAlpha = .55 + k * .45; for (let d = -l; d <= l; d++) x.fillRect(a + c - (l - Math.abs(d)), b + c + d, (l - Math.abs(d)) * 2 + 1, 1); x.globalAlpha = 1;
     }
-    const SITE = ["#ffcf6a", "#ffe08a"], GATE = ["#6fc3ff", "#bfe6ff"];
+    const SITE = ["#ffcf6a", "#ffe08a"], SHUT = ["#8a7a5c", "#c4b08a"], GATE = ["#6fc3ff", "#bfe6ff"];
 
     // Пол и стены рисуются один раз на размер экрана.
     function ground() {
@@ -89,10 +89,10 @@
 
     function frame(now) {
       raf = 0; if (dead || !World.me) return; const city = town(), all = World.here(), gap = (city && (cam.chase || drag)) || shakes.size || bits.length || all.some(h => { const v = V(h.id); return v.walk || v.blow || (h.stance ? v.ready < 1 : v.ready > 0); }) ? 16 : 110, dt = Math.min(.1, (now - last) / 1000); if (now - last < gap && last) return kick(); last = now; if (!base) { layout(); if (!base) return kick(); }
-      const t = now / 1000; x.imageSmoothingEnabled = false; if (city) { look(dt, now); ground2(); for (const s of Town.sites) pad(s, t, SITE); } else { x.drawImage(base, 0, 0); torch(2.5, t); torch(7.5, t); pad(Places.hall.gate, t, GATE); }
+      const t = now / 1000; x.imageSmoothingEnabled = false; if (city) { look(dt, now); ground2(); for (const s of Town.sites) pad(s, t, Town.TALKS.includes(s.id) ? SITE : SHUT); } else { x.drawImage(base, 0, 0); torch(2.5, t); torch(7.5, t); pad(Places.hall.gate, t, GATE); }
       if (settings().grid) { const n = city ? Town.N : N; x.fillStyle = "rgba(20,12,6,.55)"; for (let i = 0; i <= n; i++) { x.fillRect(ox + i * C - (i ? 1 : 0), oy, 1, C * n); x.fillRect(ox, oy + i * C - (i ? 1 : 0), C * n, 1); } }
       if (move) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const k of move.keys()) { const [i, j] = k.split(",").map(Number); mark(ox + i * C, oy + j * C, city ? 0 : on, city ? SOFT : BLUE); } }
-      if (atk) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const p of atk.cells) if (!propAt(p)) mark(ox + p.x * C, oy + p.y * C, 0, RED); for (const p of [...World.props, ...all.filter(h => h.id !== World.id && !h.down)]) if (inReach(p)) mark(ox + p.x * C, oy + p.y * C, on || p === atk.target, p === atk.target ? GOLD : HOT); }
+      if (atk) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const p of atk.cells) if (!propAt(p)) mark(ox + p.x * C, oy + p.y * C, 0, RED); for (const p of [...props(), ...(city ? [] : all.filter(h => h.id !== World.id && !h.down))]) if (inReach(p)) mark(ox + p.x * C, oy + p.y * C, on || p === atk.target, p === atk.target ? GOLD : HOT); }
       if (all.length > 1) for (const h of all) { const v = V(h.id); if (World.goes(h) && !v.walk) mark(ox + h.x * C, oy + h.y * C, 0, TURN); }
       for (const h of all) if (h.guard && !V(h.id).blow) mark(ox + h.x * C, oy + h.y * C, 0, GUARD);
       for (const p of props()) drawProp(p, now); for (const p of ghosts.values()) drawProp(p, now); if (!city) for (const i of World.items) if (!veiled.has(i.id)) star(i, t);
@@ -103,7 +103,7 @@
       let px = h.x, py = h.y, st = { idle: settings().anim ? t : 0, ready: v.ready }, jx = 0, jy = 0; const walk = v.walk;
       if (walk) {
         const u = Math.max(0, now - walk.t0) / PACE(walk), i = Math.floor(u);
-        if (i >= walk.path.length) { v.walk = null; if (h.id === World.id && again && town()) api.startMove(); else onState(api); }
+        if (i >= walk.path.length) { v.walk = null; onState(api); }
         else { const a = i ? walk.path[i - 1] : walk.from, b = walk.path[i], k = u - i; h.dir = Figure.dirOf(b.x - a.x, b.y - a.y); px = a.x + (b.x - a.x) * k; py = a.y + (b.y - a.y) * k; st = { walk: (u * (walk.run ? .75 : .5)) % 1, run: walk.run };
           if (walk.run) { const s = Math.floor(now / 35), q = Math.max(1, C / 26); jx = Math.round((noise(s, 1) - .5) * 2 * q); jy = Math.round((noise(s, 2) - .5) * 2 * q); if (s !== walk.s) { walk.s = s; bits.push({ x: px + .5 - (b.x - a.x) * .3 + jx / C, y: py + .5 - (b.y - a.y) * .3 + .1, vx: -(b.x - a.x) * .8, vy: -(b.y - a.y) * .8, t: .28, c: s % 2 ? "#b9a684" : "#8a7a60" }); } } }
       }
@@ -111,7 +111,7 @@
       x.fillStyle = "rgba(0,0,0,.34)"; for (let v = -3; v <= 3; v++) { const w = Math.round(C * .4 * Math.sqrt(1 - v * v / 12)); x.fillRect(cx - w, cy + Math.round(C * .12) + v * Math.round(C / 14), w * 2, Math.round(C / 14)); }
       if (v.blow) { const toss = v.blow.toss; st = { hit: blowStep(h, v, now), toss }; if (st.hit == null) st = { idle: t, ready: v.ready }; }
       const down = h.down && !(v.hold && !v.hold.down), key = "h" + h.id; if (shakes.has(key)) { const k = (now - shakes.get(key)) / 320; if (k >= 1) shakes.delete(key); else jx += Math.round(Math.sin(k * 26) * (1 - k) * C * .1); }
-      if (h.off || down) x.globalAlpha = .55; if (down) x.filter = "grayscale(1) brightness(.6)"; const s = Figure.sprite(v.blow ? { ...h.hero, weapon: v.blow.weapon } : h.at === "town" ? { ...h.hero, weapon: "none" } : h.hero, h.dir, down ? { idle: 0 } : st, C); x.drawImage(s, cx - s.width / 2 + jx, cy - s.height / 2 + jy); x.globalAlpha = 1; x.filter = "none"; if (!down) quills(v.hold ? v.hold.stuck : h.stuck, cx + jx, cy + jy, h.dir); return { x: px, y: py };
+      if (h.off || down) x.globalAlpha = .55; if (down) x.filter = "grayscale(1) brightness(.6)"; const s = Figure.sprite(v.blow ? { ...h.hero, weapon: v.blow.weapon } : h.at === "town" && !Town.yard({ x: px, y: py }) ? { ...h.hero, weapon: "none" } : h.hero, h.dir, down ? { idle: 0 } : st, C); x.drawImage(s, cx - s.width / 2 + jx, cy - s.height / 2 + jy); x.globalAlpha = 1; x.filter = "none"; if (!down) quills(v.hold ? v.hold.stuck : h.stuck, cx + jx, cy + jy, h.dir); return { x: px, y: py };
     }
     // Стрелы, застрявшие в герое (рисуются не больше пяти), и блёклая звёздочка над тем, что лежит на земле.
     function quills(n, cx, cy, dir) { const u = Math.max(1, Math.round(C / 26)); for (let i = 0; i < Math.min(5, n); i++) { const a = (i * 137 + 25 + dir * 45) * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a); for (const [w, o] of [[2, 1], [0, 0]]) for (let k = 0; k <= 10; k++) { const r = C * (.12 + k * .042); x.fillStyle = o ? "#1a0f08" : k > 7 ? "#e2603f" : "#ecd09a"; x.fillRect(Math.round(cx + dx * r) - o, Math.round(cy + dy * r) - o, u + w, u + w); } } }
@@ -167,7 +167,7 @@
     // Приказ ушёл — ждём ответа (по сети он идёт к ведущему), второй раз не шлём.
     const order = c => { wait = true; onState(api); return send(c).catch(() => {}).finally(() => { wait = false; if (!dead) { last = 0; onState(api); kick(); } }); };
     const idle = () => { const v = mine(); return !wait && !v.walk && !v.blow; };
-    function go(p) { if (!move || !move.has(p.x + "," + p.y) || !idle()) return false; const run = dash; move = null; dash = false; if (town()) { again = true; cam.free = false; cam.chase = true; } order({ k: "walk", to: { x: p.x, y: p.y }, dash: run }); return true; }
+    function go(p) { if (!move || !move.has(p.x + "," + p.y) || !idle()) return false; const run = dash; move = null; dash = false; if (town()) { cam.free = false; cam.chase = true; } order({ k: "walk", to: { x: p.x, y: p.y }, dash: run }); return true; }
     const stance = on => { if (me.dir % 1 && !on) me.dir = Math.round(me.dir) % 8; if (on || me.stance) { me.stance = on; send({ k: "stance", on, dir: me.dir }).catch(() => {}); } };
     // Режим атаки: первое нажатие выбирает цель и поворачивает героя, второе по той же цели — удар.
     const mayWalk = () => town() || World.mine;
@@ -181,12 +181,12 @@
     let lying = new Set(World.items.map(i => i.id));
     function play(e) {
       const v = e.id && V(e.id), t0 = settings().anim ? performance.now() : -1e9, own = e.id === World.id;
-      if (e.k === "go") { vis.delete(e.id); if (own) { vis.clear(); ghosts.clear(); veiled.clear(); shakes.clear(); bits = []; atk = move = null; again = cam.free = cam.chase = false; base = null; layout(); } last = 0; onState(api); return kick(); }
+      if (e.k === "go") { vis.delete(e.id); if (own) { vis.clear(); ghosts.clear(); veiled.clear(); shakes.clear(); bits = []; atk = move = null; cam.free = cam.chase = false; base = null; layout(); } last = 0; onState(api); return kick(); }
       const far = World.heroes[e.id]; if (["walk", "blow"].includes(e.k) && far && far.at !== World.me.at) { if (e.items) lying = new Set(e.items.map(i => i.id)); return; }                 // это случилось в другом месте
       if (v && v.blow && !v.blow.done && (e.k === "leave" || e.k === "blow")) land(World.heroes[e.id] || { id: e.id }, v.blow);
       if (e.k === "leave") vis.delete(e.id); else if (e.k === "walk") v.walk = { path: e.path, from: e.from, run: e.dash, town: town(), t0 };
       else if (e.k === "blow") {
-        const fresh = e.items.filter(i => !lying.has(i.id)).map(i => i.id); fresh.forEach(i => veiled.add(i)); v.blow = { p: { x: e.x, y: e.y }, e, fresh, weapon: e.weapon, toss: e.toss, t0 };
+        const fresh = (e.items || []).filter(i => !lying.has(i.id)).map(i => i.id); fresh.forEach(i => veiled.add(i)); v.blow = { p: { x: e.x, y: e.y }, e, fresh, weapon: e.weapon, toss: e.toss, t0 };
         if (e.t.hero != null) V(e.t.hero).hold = { hp: e.was, stuck: e.stuck0, down: false }; else if (!e.hp) ghosts.set(e.t.prop, { id: e.t.prop, kind: e.kind, x: e.x, y: e.y });
       }
       if (e.items) lying = new Set(e.items.map(i => i.id));
@@ -203,10 +203,10 @@
     const ro = new ResizeObserver(() => { layout(); kick(); }); ro.observe(canvas.parentElement);
     const api = {
       N, me, go, play, get moving() { return !!move; }, get dashing() { return !!move && dash; }, get waiting() { return wait; }, get walking() { return !!mine().walk; }, get attacking() { return !!atk; }, get striking() { return !!mine().blow; }, get risk() { return atk && atk.target && atk.shot ? World.sight(me, atk.target).part : []; }, get tossing() { return !!atk && atk.toss; }, get target() { return atk && atk.target; }, aim,
-      startAttack(range, toss) { if (!idle()) return; move = null; const cells = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = far(me, { x: i, y: j }); if (d > 0 && d <= range && !World.sight(me, { x: i, y: j }).full) cells.push({ x: i, y: j }); } atk = { toss: !!toss, shot: Data.shot(World.me.hero, toss), cells, keys: new Set(cells.map(c => c.x + "," + c.y)), target: null }; stance(true); last = 0; kick(); onState(api); }, cells: () => (move ? [...move.keys()] : []),
-      startMove(run) { if (!idle() || !mayWalk()) return; stop(); dash = !!run; move = World.routes(World.me, dash); last = 0; onState(api); }, cancel() { move = null; again = false; stop(); last = 0; onState(api); },
+      startAttack(range, toss) { if (!idle()) return; move = null; const cells = [], [x0, y0, w, h] = town() ? Town.yardRect : [0, 0, N, N]; if (town()) { cam.free = false; cam.chase = true; } for (let j = y0; j < y0 + h; j++) for (let i = x0; i < x0 + w; i++) { const d = far(me, { x: i, y: j }); if (d > 0 && d <= range && !World.sight(me, { x: i, y: j }).full) cells.push({ x: i, y: j }); } atk = { toss: !!toss, shot: Data.shot(World.me.hero, toss), cells, keys: new Set(cells.map(c => c.x + "," + c.y)), target: null }; stance(true); last = 0; kick(); onState(api); }, cells: () => (move ? [...move.keys()] : []),
+      startMove(run) { if (!idle() || !mayWalk()) return; stop(); dash = !!run; move = World.routes(World.me, dash); last = 0; onState(api); }, cancel() { move = null; stop(); last = 0; onState(api); },
       toScreen: p => { const r = canvas.getBoundingClientRect(); return { x: r.left + (ox + (p.x + .5) * C) * S / dpr, y: r.top + (oy + (p.y + .5) * C) * S / dpr }; },
-      get where() { return where(World.me); }, get panned() { return cam.free; }, relayout() { layout(); kick(); }, get cell() { return C * S / dpr; }, reset() { base = null; again = false; vis.clear(); ghosts.clear(); veiled.clear(); move = atk = null; last = 0; onState(api); kick(); },
+      get where() { return where(World.me); }, get panned() { return cam.free; }, relayout() { layout(); kick(); }, get cell() { return C * S / dpr; }, reset() { base = null; vis.clear(); ghosts.clear(); veiled.clear(); move = atk = null; last = 0; onState(api); kick(); },
       redraw() { last = 0; kick(); }, destroy() { dead = true; ro.disconnect(); cancelAnimationFrame(raf); },
     };
     layout(); kick(); return api;

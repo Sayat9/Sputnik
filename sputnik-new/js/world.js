@@ -2,7 +2,7 @@
    Правила считает только тот, у кого master = true (одиночная игра или ведущий): act(кто, приказ) проверяет приказ, меняет мир и возвращает список событий.
    Игрок получает те же события по сети и повторяет их через take(событие). Картинка (карта) играет событие и сама ничего не решает.
    Ход: шаги (по скорости), одно доп. действие (рывок, смена оружия, подбор) и одно основное (атака, бросок, защита, отдых). Основное завершает ход.
-   Каждый герой — в своём месте (at: hall — зал с ходами и боем, town — мирный город без ходов). Предметы, лежащее и очередь есть только в зале.
+   Каждый герой — в своём месте (at: hall — зал с ходами и боем, town — мирный город без ходов; на его тренировочной площадке можно бить манекены и менять оружие, стрелы и копьё там не тратятся). Предметы, лежащее и очередь есть только в зале.
    Приказы: go {to} (перейти в другое место), walk {to, dash}, blow {prop | hero, toss}, guard, rest, gear {weapon}, pick {item}, end, stance {on, dir}, rise. */
 (function () {
   const W = window.World = { id: "", master: true, heroes: {}, props: [], items: [], turn: { id: "", round: 1 }, rand: Math.random, get me() { return W.heroes[W.id] || null; }, list: () => Object.values(W.heroes), get mine() { return !!W.me && W.goes(W.me) && !W.me.down; } };
@@ -37,9 +37,10 @@
      Прямая между центрами клеток. Если она идёт через занятую клетку насквозь (отрезок внутри клетки длиннее CORE), путь закрыт: full — ближайшая преграда.
      Если цепляет только угол — part: выстрел с шансом Data.GRAZE попадёт в эту преграду. Преграды — предметы и стоящие герои. */
   const CORE = .6;
+  const things = W.things = at => (at === "town" ? Town.dummies : W.props);
   W.sight = (a, b) => {
     const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), l = [];
-    for (const o of [...W.props, ...W.list().filter(h => h.at === "hall" && !h.down)]) {
+    for (const o of a.at === "town" ? Town.dummies : [...W.props, ...W.list().filter(h => h.at === "hall" && !h.down)]) {
       if ((o.x === a.x && o.y === a.y) || (o.x === b.x && o.y === b.y)) continue; let t0 = 0, t1 = 1;
       for (const [s, d, c] of [[a.x, dx, o.x], [a.y, dy, o.y]]) { if (!d) { if (Math.abs(s - c) >= .5) t1 = -1; continue; } const p = (c - .5 - s) / d, q = (c + .5 - s) / d; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
       const chord = (t1 - t0) * len; if (chord > .01) l.push({ o, t: t0, chord });
@@ -67,7 +68,7 @@
   const RULE = {
     walk(h, { to, dash }) {
       const town = h.at === "town"; if (dash) { if (town) fail("В городе можно только ходить."); needBonus(h); if (h.mp < Data.DASH.mp) fail("Не хватает маны."); }
-      const path = to && W.routes(h, dash).get(to.x + "," + to.y); if (!path) fail("Туда не пройти."); if (town) return { from: { x: h.x, y: h.y }, path, dash: false, me: { x: to.x, y: to.y } };
+      const path = to && W.routes(h, dash).get(to.x + "," + to.y); if (!path) fail("Туда не пройти."); if (town) return { from: { x: h.x, y: h.y }, path, dash: false, me: { x: to.x, y: to.y, stance: false } };
       return { from: { x: h.x, y: h.y }, path, dash: !!dash, me: { x: to.x, y: to.y, moved: dash ? 99 : h.moved + path.length, mp: r1(h.mp - (dash ? Data.DASH.mp : 0)), bonus: h.bonus || !!dash, stance: false } };
     },
     // Вход в город — с особой плитки зала в свой ход; обратно — в любой момент. Ушедший из зала ход теряет.
@@ -76,11 +77,12 @@
       return { from: h.at, me: { at: to, ...spot(to, to === "hall" ? g : undefined), dir: 0, moved: 0, main: false, bonus: false, guard: false, stance: false } };
     },
     blow(h, { prop, hero, toss }) {
-      const H = h.hero, W0 = H.weapon, bow = Data.isBow(W0), aimed = hero != null && Object.hasOwn(W.heroes, hero) ? W.heroes[hero] : null; let foe = aimed, t = foe || W.props.find(q => q.id === prop); toss = !!toss;
-      if (!t || t === h || t.down || (foe && foe.at !== "hall")) fail("Цели больше нет."); if (toss && W0 !== "spear") fail("Нужно копьё в руках."); if (bow && h.arrows < 1) fail("Стрелы кончились."); if (far(h, t) > Data.reach(H, toss)) fail("Не достать."); const way = W.sight(h, t); if (way.full) fail("Путь закрыт преградой.");
+      const H = h.hero, W0 = H.weapon, bow = Data.isBow(W0), aimed = hero != null && Object.hasOwn(W.heroes, hero) ? W.heroes[hero] : null, yard = h.at === "town"; let foe = aimed, t = foe || things(h.at).find(q => q.id === prop); toss = !!toss;
+      if (!t || t === h || t.down || (foe && foe.at !== "hall")) fail("Цели больше нет."); if (toss && W0 !== "spear") fail("Нужно копьё в руках."); if (bow && !yard && h.arrows < 1) fail("Стрелы кончились."); if (far(h, t) > Data.reach(H, toss)) fail("Не достать."); const way = W.sight(h, t); if (way.full) fail("Путь закрыт преградой.");
       const graze = Data.shot(H, toss) && way.part.find(() => W.rand() < Data.GRAZE); if (graze) { t = graze; foe = graze.hero ? graze : null; }                 // задел преграду: удар достаётся ей
       const my = Data.side(H), foeS = foe && Data.side(foe.hero), miss = !!foe && W.rand() * 100 < foeS.dodge, crit = !miss && W.rand() * 100 < my.crit, l = Data.dmg(H), raw = l[Math.floor(W.rand() * l.length)] * (crit ? 1 + my.critd / 100 : 1);
       const dmg = miss ? 0 : r1(Math.max(1, raw - (foe ? foeS.armor * (foe.guard ? 1 + Data.GUARD : 1) : 0))), hp = r1(Math.max(0, t.hp - dmg)), e = { t: foe ? { hero: foe.id } : { prop: t.id }, x: t.x, y: t.y, kind: t.kind, stuck0: t.stuck || 0, name: foe ? foe.hero.name : t.name, was: t.hp, hp, dmg, miss, crit, toss, graze: !!graze, weapon: W0, me: { dir: Figure.aimOf(t.x - h.x, t.y - h.y), main: true, stance: false } };
+      if (yard) { e.hp = t.hp; delete e.me.main; return e; }                                   // манекен цел, стрелы и копьё остаются у героя
       const items = copy(); let stuck = foe ? foe.stuck : 0;
       const land = kind => put(items, kind, 1, miss ? beyond(t, h) : !foe && !hp ? t : front(t, h));
       if (bow) { e.me.arrows = h.arrows - 1; if (miss || W.rand() >= Data.BREAK) { if (foe && !miss) stuck++; else land("arrow"); } else e.broke = true; }                 // целая стрела застревает в герое, а от предмета падает на землю
@@ -90,7 +92,7 @@
     },
     guard: () => ({ me: { main: true, guard: true, stance: true } }),
     rest(h) { const s = Data.side(h.hero); return { me: { hp: s.hp, mp: s.mp, main: true, stance: false } }; },
-    gear(h, { weapon }) { if (!h.bag.includes(weapon)) fail("Этого оружия нет в рюкзаке."); if (weapon === h.hero.weapon) fail("Уже в руках."); needBonus(h); return { me: { weapon, bonus: true } }; },
+    gear(h, { weapon }) { if (!h.bag.includes(weapon)) fail("Этого оружия нет в рюкзаке."); if (weapon === h.hero.weapon) fail("Уже в руках."); needBonus(h); return { me: { weapon, bonus: h.at === "hall" } }; },
     pick(h, { item }) {
       const i = W.items.find(q => q.id === item); if (!i || far(h, i) > 1) fail("Предмет слишком далеко."); needBonus(h); const me = { bonus: true };
       if (i.kind === "arrow") me.arrows = h.arrows + i.n; else { me.bag = [...h.bag, ...Array(i.n).fill(i.kind)]; if (h.hero.weapon === "gloves") me.weapon = i.kind; } return { name: GOODS[i.kind](i.n), me, items: copy().filter(q => q.id !== item) };
@@ -101,7 +103,7 @@
   };
   W.act = (id, c) => {
     const h = W.heroes[id]; if (!h) fail("Героя нет на карте."); if (!c || !Object.hasOwn(RULE, c.k)) fail("Неизвестное действие.");
-    if (c.k === "rise") { if (!h.down) fail("Герой и так на ногах."); } else if (h.down) fail("Герой пал."); else if (h.at !== "hall") { if (c.k !== "walk" && c.k !== "go") fail("В городе можно только ходить."); } else if (W.turn.id !== id) fail("Сейчас не твой ход.");
+    if (c.k === "rise") { if (!h.down) fail("Герой и так на ногах."); } else if (h.down) fail("Герой пал."); else if (h.at !== "hall") { if (c.k !== "walk" && c.k !== "go" && !(["blow", "gear", "stance"].includes(c.k) && Town.yard(h))) fail("В городе можно только ходить."); } else if (W.turn.id !== id) fail("Сейчас не твой ход.");
     const e = { k: c.k, id, ...RULE[c.k](h, c) }; W.take(e); if (c.k === "rise") { done.add(id); return [e, ...W.settle()]; } if (c.k === "go") return [e, ...W.settle()]; if (h.at !== "hall") return [e]; return h.main || c.k === "end" ? [e, ...W.pass()] : [e];
   };
   // Событие уже решено ведущим: просто записываем итог. me — что изменилось у того, кто действовал.
