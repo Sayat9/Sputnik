@@ -1,32 +1,64 @@
-/* Карта: поле 10×10, стены вокруг, предметы, фигурки героев, подсветка хода, ходьба, рывок и удары. Правила — в world.js: карта шлёт приказы (send) и играет события (play).
+/* Карта. Зал: поле 10×10, стены вокруг, предметы, фигурки героев, подсветка хода, ходьба, рывок и удары. Правила — в world.js: карта шлёт приказы (send) и играет события (play).
+   Город (town.js) больше экрана: камера идёт за героем, пальцем её можно сдвинуть, масштаб тот же, что в зале.
    Рисуется в пикселях рисунка (art px): один такой пиксель — целое число пикселей экрана, поэтому картинка чёткая. */
 (function () {
   const N = 10, TOP = 54, LOW = 108, SIDE = 58;                                  // клеток по стороне; место под имя сверху и под круглые кнопки (снизу или слева), css px
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
   const noise = (x, y, k = 0) => { let h = (x * 7919 + y * 104729 + k * 31337 + 17) | 0; h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+  const inside = (x, y, n = N) => x >= 0 && y >= 0 && x < n && y < n;
   // Клетки, куда можно дойти за steps шагов (диагональ — тоже один шаг, как в бою Sputnik), и путь к каждой.
-  function reach(from, steps, blocked) {
+  // n — размер места; tight — не срезать углы.
+  function reach(from, steps, blocked, n = N, tight = false) {
     const seen = new Map([[from.x + "," + from.y, []]]); let edge = [from];
-    for (let i = 0; i < steps; i++) { const next = []; for (const p of edge) for (const [dx, dy] of DIRS) { const x = p.x + dx, y = p.y + dy, k = x + "," + y; if (!inside(x, y) || blocked(x, y) || seen.has(k)) continue; seen.set(k, [...seen.get(p.x + "," + p.y), { x, y }]); next.push({ x, y }); } edge = next; }
+    for (let i = 0; i < steps; i++) { const next = []; for (const p of edge) for (const [dx, dy] of DIRS) { const x = p.x + dx, y = p.y + dy, k = x + "," + y; if (!inside(x, y, n) || seen.has(k) || blocked(x, y) || (tight && dx && dy && (blocked(p.x + dx, p.y) || blocked(p.x, p.y + dy)))) continue; seen.set(k, [...seen.get(p.x + "," + p.y), { x, y }]); next.push({ x, y }); } edge = next; }
     seen.delete(from.x + "," + from.y); return seen;
   }
 
-  function create(canvas, { settings, send, onState, onHit, onDraw }) {
+  function create(canvas, { settings, send, onState, onHit, onDraw, room = () => 0 }) {
     const x = canvas.getContext("2d"), me = new Proxy({}, { get: (o, k) => World.me[k], set: (o, k, v) => { World.me[k] = v; return true; } }), vis = new Map(), shakes = new Map(), ghosts = new Map(), veiled = new Set(); let raf = 0, last = 0, base = null, C = 32, ox = 0, oy = 0, S = 1, dpr = 1, move = null, dash = false, wait = false, dead = false, atk = null, bits = [];
     // ghosts — разрушенные предметы, пока удар не дошёл; veiled — лежащее, которое ещё не упало.
     const V = id => vis.get(id) || (vis.set(id, { walk: null, blow: null, ready: 0, side: 0, hold: null }), vis.get(id)), mine = () => V(World.id);                 // что показывает карта: ходьба, удар, стойка каждого героя
-    const blocked = (x, y) => World.busy(x, y, World.id), propAt = p => World.props.find(q => q.x === p.x && q.y === p.y) || World.list().find(h => h.id !== World.id && !h.down && h.x === p.x && h.y === p.y), far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    const town = () => !!World.me && World.me.at === "town", props = () => (town() ? [] : World.props), chunks = new Map(), cam = { x: 0, y: 0, free: false, chase: false }; let again = false, drag = null, cw = 0, ch = 0;
+    const propAt = p => props().find(q => q.x === p.x && q.y === p.y) || World.here().find(h => h.id !== World.id && !h.down && h.x === p.x && h.y === p.y), far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
     function layout() {
       const r = canvas.parentElement.getBoundingClientRect(); if (!r.width || !r.height) return; dpr = window.devicePixelRatio || 1;
-      const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr), top = TOP * dpr, low = LOW * dpr, side = SIDE * dpr;
+      const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr), top = TOP * dpr, low = LOW * dpr, side = SIDE * dpr, high = town() ? top : Math.max(top, room() * dpr);                 // room — место под круглую карту сверху
       // Круглые кнопки не должны закрывать клетки: место под них — снизу или слева, где зал выйдет крупнее.
-      const under = Math.min(W / (N + .5), (H - top - low) / (N + .4)), beside = Math.min((W - side) / (N + .5), (H - top) / (N + 1)), left = beside > under, cell = Math.max(under, beside);
+      const under = Math.min(W / (N + .5), (H - high - low) / (N + .4)), beside = Math.min((W - side) / (N + .5), (H - top) / (N + 1)), left = beside > under, cell = Math.max(under, beside);
       S = Math.max(1, Math.round(cell / 38)); C = Math.max(12, Math.floor(cell / S)); canvas.width = Math.ceil(W / S); canvas.height = Math.ceil(H / S);
       canvas.style.setProperty("--w", canvas.width * S / dpr + "px"); canvas.style.setProperty("--h", canvas.height * S / dpr + "px");
-      ox = Math.max(Math.round((canvas.width - C * N) / 2), left ? Math.ceil(side / S) : 0); const free = canvas.height - (top + (left ? 0 : low)) / S; oy = Math.round(top / S + (free - C * N) / 2); base = ground(); last = 0;
+      cw = canvas.width; ch = canvas.height; canvas.style.touchAction = town() ? "none" : ""; if (town()) { base = true; chunks.clear(); look(0, performance.now()); last = 0; return; }
+      ox = Math.max(Math.round((canvas.width - C * N) / 2), left ? Math.ceil(side / S) : 0); const up = left ? top : high, free = canvas.height - (up + (left ? 0 : low)) / S; oy = Math.round(up / S + (free - C * N) / 2); base = ground(); last = 0;
     }
+
+    // Где герой на экране: в пути — между клетками.
+    const PACE = v => (v.run ? 140 : v.town ? 210 : 300);
+    function where(h, now = performance.now()) { const w = V(h.id).walk; if (!w) return { x: h.x, y: h.y }; const u = Math.max(0, now - w.t0) / PACE(w), i = Math.floor(u); if (i >= w.path.length) return { x: h.x, y: h.y }; const a = i ? w.path[i - 1] : w.from, b = w.path[i], k = u - i; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; }
+    // Камера города: за героем, а после сдвига пальцем — где оставили. Чуть заходит за край, чтобы имя и кнопки не закрывали клетки.
+    function look(dt, now) {
+      const p = where(World.me, now), T = TOP * dpr / S, L = LOW * dpr / S, z = Town.N * C;
+      if (!cam.free) { const d = Math.hypot(p.x - cam.x, p.y - cam.y); if (cam.chase && settings().anim && d > .12 && d < 40) { const k = Math.min(1, dt * 9 + .02); cam.x += (p.x - cam.x) * k; cam.y += (p.y - cam.y) * k; } else { cam.x = p.x; cam.y = p.y; cam.chase = false; } }
+      const fit = (c, size, a, b) => (z + a + b <= size ? (size - z) / 2 : Math.max(size - z - b, Math.min(a, c))), my = (T + ch - L * .5) / 2; ox = Math.round(fit(cw / 2 - (cam.x + .5) * C, cw, C * .5, C * .5)); oy = Math.round(fit(my - (cam.y + .5) * C, ch, T, L));
+      if (cam.free) held();
+    }
+    // Камера встаёт ровно туда, что сейчас на экране (у края города она упирается).
+    const held = () => { const T = TOP * dpr / S, L = LOW * dpr / S; cam.x = (cw / 2 - ox) / C - .5; cam.y = ((T + ch - L * .5) / 2 - oy) / C - .5; };
+    // Город рисуется кусками 10×10 клеток, каждый — один раз.
+    const PART = 10;
+    function ground2() {
+      x.fillStyle = "#0d0a08"; x.fillRect(0, 0, cw, ch); const m = Math.ceil(Town.N / PART);
+      for (let j = Math.max(0, Math.floor(-oy / C / PART)); j < Math.min(m, (ch - oy) / C / PART); j++) for (let i = Math.max(0, Math.floor(-ox / C / PART)); i < Math.min(m, (cw - ox) / C / PART); i++) {
+        const k = i + "," + j; let cv = chunks.get(k); if (!cv) { cv = Object.assign(document.createElement("canvas"), { width: PART * C, height: PART * C }); Town.paint(cv.getContext("2d"), C, i * PART, j * PART, i * PART + PART, j * PART + PART); chunks.set(k, cv); } x.drawImage(cv, ox + i * PART * C, oy + j * PART * C);
+      }
+    }
+    // Светящаяся плитка: вход в город и двери десяти мест.
+    function pad(p, t, col) {
+      const a = ox + p.x * C, b = oy + p.y * C; if (a < -C || b < -C || a > cw || b > ch) return; const k = settings().anim ? (Math.sin(t * 2.4 + p.x) + 1) / 2 : .5, w = Math.max(1, Math.round(C / 18)), o = Math.round(C * .12), z = C - o * 2;
+      x.fillStyle = col[0]; x.globalAlpha = .16 + k * .16; x.fillRect(a + 1, b + 1, C - 2, C - 2); x.globalAlpha = 1; for (const [c, d] of [["#17100b", w], [col[1], 0]]) for (const [u, v, m, n] of [[0, 0, z, w], [0, z - w, z, w], [0, 0, w, z], [z - w, 0, w, z]]) { x.fillStyle = c; x.fillRect(a + o + u + d, b + o + v + d, m, n); }
+      const c = Math.round(C / 2), l = Math.round(C * (.1 + k * .05)); x.fillStyle = col[1]; x.globalAlpha = .55 + k * .45; for (let d = -l; d <= l; d++) x.fillRect(a + c - (l - Math.abs(d)), b + c + d, (l - Math.abs(d)) * 2 + 1, 1); x.globalAlpha = 1;
+    }
+    const SITE = ["#ffcf6a", "#ffe08a"], GATE = ["#6fc3ff", "#bfe6ff"];
 
     // Пол и стены рисуются один раз на размер экрана.
     function ground() {
@@ -56,22 +88,22 @@
     }
 
     function frame(now) {
-      raf = 0; if (dead) return; const all = World.list(), gap = shakes.size || bits.length || all.some(h => { const v = V(h.id); return v.walk || v.blow || (h.stance ? v.ready < 1 : v.ready > 0); }) ? 16 : 110, dt = Math.min(.1, (now - last) / 1000); if (now - last < gap && last) return kick(); last = now; if (!base) { layout(); if (!base) return kick(); }
-      const t = now / 1000; x.imageSmoothingEnabled = false; x.drawImage(base, 0, 0); torch(2.5, t); torch(7.5, t);
-      if (settings().grid) { x.fillStyle = "rgba(20,12,6,.55)"; for (let i = 0; i <= N; i++) { x.fillRect(ox + i * C - (i ? 1 : 0), oy, 1, C * N); x.fillRect(ox, oy + i * C - (i ? 1 : 0), C * N, 1); } }
-      if (move) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const k of move.keys()) { const [i, j] = k.split(",").map(Number); mark(ox + i * C, oy + j * C, on, BLUE); } }
-      if (atk) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const p of atk.cells) if (!propAt(p)) mark(ox + p.x * C, oy + p.y * C, 0, RED); for (const p of [...World.props, ...World.list().filter(h => h.id !== World.id && !h.down)]) if (inReach(p)) mark(ox + p.x * C, oy + p.y * C, on || p === atk.target, p === atk.target ? GOLD : HOT); }
-      if (all.length > 1) for (const h of all) { const v = V(h.id); if (h.id === World.turn.id && !v.walk) mark(ox + h.x * C, oy + h.y * C, 0, TURN); }
+      raf = 0; if (dead || !World.me) return; const city = town(), all = World.here(), gap = (city && (cam.chase || drag)) || shakes.size || bits.length || all.some(h => { const v = V(h.id); return v.walk || v.blow || (h.stance ? v.ready < 1 : v.ready > 0); }) ? 16 : 110, dt = Math.min(.1, (now - last) / 1000); if (now - last < gap && last) return kick(); last = now; if (!base) { layout(); if (!base) return kick(); }
+      const t = now / 1000; x.imageSmoothingEnabled = false; if (city) { look(dt, now); ground2(); for (const s of Town.sites) pad(s, t, SITE); } else { x.drawImage(base, 0, 0); torch(2.5, t); torch(7.5, t); pad(Places.hall.gate, t, GATE); }
+      if (settings().grid) { const n = city ? Town.N : N; x.fillStyle = "rgba(20,12,6,.55)"; for (let i = 0; i <= n; i++) { x.fillRect(ox + i * C - (i ? 1 : 0), oy, 1, C * n); x.fillRect(ox, oy + i * C - (i ? 1 : 0), C * n, 1); } }
+      if (move) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const k of move.keys()) { const [i, j] = k.split(",").map(Number); mark(ox + i * C, oy + j * C, city ? 0 : on, city ? SOFT : BLUE); } }
+      if (atk) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const p of atk.cells) if (!propAt(p)) mark(ox + p.x * C, oy + p.y * C, 0, RED); for (const p of [...World.props, ...all.filter(h => h.id !== World.id && !h.down)]) if (inReach(p)) mark(ox + p.x * C, oy + p.y * C, on || p === atk.target, p === atk.target ? GOLD : HOT); }
+      if (all.length > 1) for (const h of all) { const v = V(h.id); if (World.goes(h) && !v.walk) mark(ox + h.x * C, oy + h.y * C, 0, TURN); }
       for (const h of all) if (h.guard && !V(h.id).blow) mark(ox + h.x * C, oy + h.y * C, 0, GUARD);
-      for (const p of World.props) drawProp(p, now); for (const p of ghosts.values()) drawProp(p, now); for (const i of World.items) if (!veiled.has(i.id)) star(i, t);
+      for (const p of props()) drawProp(p, now); for (const p of ghosts.values()) drawProp(p, now); if (!city) for (const i of World.items) if (!veiled.has(i.id)) star(i, t);
       all.sort((a, b) => b.down - a.down); const at = all.map(h => [h, V(h.id), now, t, dt]).map(a => drawHero(...a)); if (atk && atk.target && atk.shot && !mine().blow) lane(atk.target, t); effects(now, dt); onDraw(at.map((p, i) => ({ ...p, h: all[i], v: V(all[i].id) }))); kick();
     }
     function drawHero(h, v, now, t, dt) {
       v.ready = settings().anim ? Math.max(0, Math.min(1, v.ready + (h.stance ? dt : -dt) * 6)) : h.stance ? 1 : 0;
       let px = h.x, py = h.y, st = { idle: settings().anim ? t : 0, ready: v.ready }, jx = 0, jy = 0; const walk = v.walk;
       if (walk) {
-        const u = Math.max(0, now - walk.t0) / (walk.run ? 140 : 300), i = Math.floor(u);
-        if (i >= walk.path.length) { v.walk = null; onState(api); }
+        const u = Math.max(0, now - walk.t0) / PACE(walk), i = Math.floor(u);
+        if (i >= walk.path.length) { v.walk = null; if (h.id === World.id && again && town()) api.startMove(); else onState(api); }
         else { const a = i ? walk.path[i - 1] : walk.from, b = walk.path[i], k = u - i; h.dir = Figure.dirOf(b.x - a.x, b.y - a.y); px = a.x + (b.x - a.x) * k; py = a.y + (b.y - a.y) * k; st = { walk: (u * (walk.run ? .75 : .5)) % 1, run: walk.run };
           if (walk.run) { const s = Math.floor(now / 35), q = Math.max(1, C / 26); jx = Math.round((noise(s, 1) - .5) * 2 * q); jy = Math.round((noise(s, 2) - .5) * 2 * q); if (s !== walk.s) { walk.s = s; bits.push({ x: px + .5 - (b.x - a.x) * .3 + jx / C, y: py + .5 - (b.y - a.y) * .3 + .1, vx: -(b.x - a.x) * .8, vy: -(b.y - a.y) * .8, t: .28, c: s % 2 ? "#b9a684" : "#8a7a60" }); } } }
       }
@@ -79,7 +111,7 @@
       x.fillStyle = "rgba(0,0,0,.34)"; for (let v = -3; v <= 3; v++) { const w = Math.round(C * .4 * Math.sqrt(1 - v * v / 12)); x.fillRect(cx - w, cy + Math.round(C * .12) + v * Math.round(C / 14), w * 2, Math.round(C / 14)); }
       if (v.blow) { const toss = v.blow.toss; st = { hit: blowStep(h, v, now), toss }; if (st.hit == null) st = { idle: t, ready: v.ready }; }
       const down = h.down && !(v.hold && !v.hold.down), key = "h" + h.id; if (shakes.has(key)) { const k = (now - shakes.get(key)) / 320; if (k >= 1) shakes.delete(key); else jx += Math.round(Math.sin(k * 26) * (1 - k) * C * .1); }
-      if (h.off || down) x.globalAlpha = .55; if (down) x.filter = "grayscale(1) brightness(.6)"; const s = Figure.sprite(v.blow ? { ...h.hero, weapon: v.blow.weapon } : h.hero, h.dir, down ? { idle: 0 } : st, C); x.drawImage(s, cx - s.width / 2 + jx, cy - s.height / 2 + jy); x.globalAlpha = 1; x.filter = "none"; if (!down) quills(v.hold ? v.hold.stuck : h.stuck, cx + jx, cy + jy, h.dir); return { x: px, y: py };
+      if (h.off || down) x.globalAlpha = .55; if (down) x.filter = "grayscale(1) brightness(.6)"; const s = Figure.sprite(v.blow ? { ...h.hero, weapon: v.blow.weapon } : h.at === "town" ? { ...h.hero, weapon: "none" } : h.hero, h.dir, down ? { idle: 0 } : st, C); x.drawImage(s, cx - s.width / 2 + jx, cy - s.height / 2 + jy); x.globalAlpha = 1; x.filter = "none"; if (!down) quills(v.hold ? v.hold.stuck : h.stuck, cx + jx, cy + jy, h.dir); return { x: px, y: py };
     }
     // Стрелы, застрявшие в герое (рисуются не больше пяти), и блёклая звёздочка над тем, что лежит на земле.
     function quills(n, cx, cy, dir) { const u = Math.max(1, Math.round(C / 26)); for (let i = 0; i < Math.min(5, n); i++) { const a = (i * 137 + 25 + dir * 45) * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a); for (const [w, o] of [[2, 1], [0, 0]]) for (let k = 0; k <= 10; k++) { const r = C * (.12 + k * .042); x.fillStyle = o ? "#1a0f08" : k > 7 ? "#e2603f" : "#ecd09a"; x.fillRect(Math.round(cx + dx * r) - o, Math.round(cy + dy * r) - o, u + w, u + w); } } }
@@ -87,7 +119,7 @@
       const u = Math.max(1, Math.round(C / 19)), on = World.busy(i.x, i.y), a = Math.round(ox + (i.x + (on ? .82 : .5)) * C), b = Math.round(oy + (i.y + (on ? .82 : .5)) * C), k = settings().anim ? (Math.sin(t * 2.6 + i.x * 1.7 + i.y) + 1) / 2 : .6, l = k > .55 ? 3 : 2;
       x.fillStyle = "#fff2c4"; x.globalAlpha = .1 + k * .12; x.fillRect(a - 2 * u, b - 2 * u, 5 * u, 5 * u); x.globalAlpha = .4 + k * .4; x.fillRect(a - l * u, b, (l * 2 + 1) * u, u); x.fillRect(a, b - l * u, u, (l * 2 + 1) * u); x.globalAlpha = .3 + k * .3; x.fillRect(a - u, b - u, 3 * u, 3 * u); x.globalAlpha = 1;
     }
-    const GRAZE = ["rgba(255,150,40,.28)", "", "#ffb04a", ""], TURN = ["rgba(244,212,142,.12)", "", "#f4d48e", ""], GUARD = ["rgba(120,170,210,.2)", "", "#a9cfe8", ""], BLUE = ["rgba(98,190,255,.32)", "rgba(98,190,255,.42)", "#8fd0ff", "#dff4ff"], RED = ["rgba(214,64,44,.24)", "rgba(214,64,44,.24)", "#b8503c", "#b8503c"], HOT = ["rgba(236,72,44,.5)", "rgba(236,72,44,.62)", "#ff9a7a", "#ffd9c8"], GOLD = ["rgba(255,190,60,.55)", "rgba(255,190,60,.55)", "#ffe08a", "#fff6dc"];
+    const GRAZE = ["rgba(255,150,40,.28)", "", "#ffb04a", ""], TURN = ["rgba(244,212,142,.12)", "", "#f4d48e", ""], GUARD = ["rgba(120,170,210,.2)", "", "#a9cfe8", ""], SOFT = ["rgba(98,190,255,.27)", "", "", ""], BLUE = ["rgba(98,190,255,.32)", "rgba(98,190,255,.42)", "#8fd0ff", "#dff4ff"], RED = ["rgba(214,64,44,.24)", "rgba(214,64,44,.24)", "#b8503c", "#b8503c"], HOT = ["rgba(236,72,44,.5)", "rgba(236,72,44,.62)", "#ff9a7a", "#ffd9c8"], GOLD = ["rgba(255,190,60,.55)", "rgba(255,190,60,.55)", "#ffe08a", "#fff6dc"];
     const inReach = p => atk.keys.has(p.x + "," + p.y);
     // Траектория: пунктир от героя к цели; преграды, которые она цепляет углом, обведены оранжевым.
     function lane(o, t) {
@@ -117,7 +149,7 @@
     }
     function effects(now, dt) {
       const u = Math.max(1, Math.round(C / 24)), dot = (c, a, b, w) => { x.fillStyle = c; x.fillRect(Math.round(ox + a * C - w / 2), Math.round(oy + b * C - w / 2), w, w); };
-      for (const h of World.list()) { const blow = V(h.id).blow; if (!blow || !blow.fly || blow.done) continue;
+      for (const h of World.here()) { const blow = V(h.id).blow; if (!blow || !blow.fly || blow.done) continue;
         const g = blow.toss ? { shot: "spear" } : Figure.GEAR[blow.weapon], k = Math.min(1, (now - blow.fly) / blow.time), dx = blow.p.x - h.x, dy = blow.p.y - h.y, l = Math.hypot(dx, dy), q = (.6 + (l - .9) * k) / l;
         if (blow.toss) for (let i = 0; i < 18; i++) { const v = q + (.3 - i * .06) / l; dot(i < 3 ? "#eef3f5" : "#8a6238", h.x + .5 + dx * v, h.y + .5 + dy * v, i === 1 || i === 2 ? u * 2 : u); }
         else for (let i = 0; i < 7; i++) { const v = q - i * .07 / l; dot(g.shot === "arrow" ? (i ? (i > 4 ? "#b8412c" : "#d8b67c") : "#eef3f5") : i < 2 ? "#ffffff" : g.col, h.x + .5 + dx * v, h.y + .5 + dy * v, g.shot === "arrow" ? u * (i ? 1 : 2) : u * Math.max(1, 5 - i)); }
@@ -125,7 +157,8 @@
       bits = bits.filter(b => (b.t -= dt) > 0); for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; dot(b.c, b.x, b.y, u * 2); }
     }
     function mark(a, b, on, col) {
-      x.fillStyle = col[on ? 1 : 0]; x.fillRect(a + 1, b + 1, C - 2, C - 2); x.fillStyle = col[on ? 3 : 2]; const l = Math.round(C / 4), w = Math.max(1, Math.round(C / 24)), z = C - 1;
+      if (a <= -C || b <= -C || a >= cw || b >= ch) return;
+      x.fillStyle = col[on ? 1 : 0]; x.fillRect(a + 1, b + 1, C - 2, C - 2); if (!col[on ? 3 : 2]) return; x.fillStyle = col[on ? 3 : 2]; const l = Math.round(C / 4), w = Math.max(1, Math.round(C / 24)), z = C - 1;
       for (const [u, v, m, n] of [[1, 1, l, w], [1, 1, w, l], [z - l, 1, l, w], [z - w, 1, w, l], [1, z - w, l, w], [1, z - l, w, l], [z - l, z - w, l, w], [z - w, z - l, w, l]]) x.fillRect(a + u, b + v, m, n);
     }
     const kick = () => { if (!raf && !dead) raf = requestAnimationFrame(frame); };
@@ -134,10 +167,10 @@
     // Приказ ушёл — ждём ответа (по сети он идёт к ведущему), второй раз не шлём.
     const order = c => { wait = true; onState(api); return send(c).catch(() => {}).finally(() => { wait = false; if (!dead) { last = 0; onState(api); kick(); } }); };
     const idle = () => { const v = mine(); return !wait && !v.walk && !v.blow; };
-    function go(p) { if (!move || !move.has(p.x + "," + p.y) || !idle()) return false; const run = dash; move = null; dash = false; order({ k: "walk", to: { x: p.x, y: p.y }, dash: run }); return true; }
+    function go(p) { if (!move || !move.has(p.x + "," + p.y) || !idle()) return false; const run = dash; move = null; dash = false; if (town()) { again = true; cam.free = false; cam.chase = true; } order({ k: "walk", to: { x: p.x, y: p.y }, dash: run }); return true; }
     const stance = on => { if (me.dir % 1 && !on) me.dir = Math.round(me.dir) % 8; if (on || me.stance) { me.stance = on; send({ k: "stance", on, dir: me.dir }).catch(() => {}); } };
     // Режим атаки: первое нажатие выбирает цель и поворачивает героя, второе по той же цели — удар.
-    const left = () => (dash ? Data.dash(World.me.hero) : Data.speed(World.me.hero)) - World.me.moved;
+    const mayWalk = () => town() || World.mine;
     const stop = () => { if (atk) stance(false); atk = null; };
     function aim(p) {
       if (!atk || !idle()) return false; const o = propAt(p); if (!o || !inReach(o)) return false;
@@ -148,25 +181,32 @@
     let lying = new Set(World.items.map(i => i.id));
     function play(e) {
       const v = e.id && V(e.id), t0 = settings().anim ? performance.now() : -1e9, own = e.id === World.id;
+      if (e.k === "go") { vis.delete(e.id); if (own) { vis.clear(); ghosts.clear(); veiled.clear(); shakes.clear(); bits = []; atk = move = null; again = cam.free = cam.chase = false; base = null; layout(); } last = 0; onState(api); return kick(); }
+      const far = World.heroes[e.id]; if (["walk", "blow"].includes(e.k) && far && far.at !== World.me.at) { if (e.items) lying = new Set(e.items.map(i => i.id)); return; }                 // это случилось в другом месте
       if (v && v.blow && !v.blow.done && (e.k === "leave" || e.k === "blow")) land(World.heroes[e.id] || { id: e.id }, v.blow);
-      if (e.k === "leave") vis.delete(e.id); else if (e.k === "walk") v.walk = { path: e.path, from: e.from, run: e.dash, t0 };
+      if (e.k === "leave") vis.delete(e.id); else if (e.k === "walk") v.walk = { path: e.path, from: e.from, run: e.dash, town: town(), t0 };
       else if (e.k === "blow") {
         const fresh = e.items.filter(i => !lying.has(i.id)).map(i => i.id); fresh.forEach(i => veiled.add(i)); v.blow = { p: { x: e.x, y: e.y }, e, fresh, weapon: e.weapon, toss: e.toss, t0 };
         if (e.t.hero != null) V(e.t.hero).hold = { hp: e.was, stuck: e.stuck0, down: false }; else if (!e.hp) ghosts.set(e.t.prop, { id: e.t.prop, kind: e.kind, x: e.x, y: e.y });
       }
       if (e.items) lying = new Set(e.items.map(i => i.id));
-      if (own && ["blow", "guard", "rest", "end"].includes(e.k)) { atk = move = null; if (me.dir % 1 && e.k !== "blow") me.dir = Math.round(me.dir) % 8; } if (e.k === "turn" && !own) atk = move = null;
-      if (move && !own && World.mine) move = reach(me, left(), blocked);
+      if (own && ["blow", "guard", "rest", "end"].includes(e.k)) { atk = move = null; if (me.dir % 1 && e.k !== "blow") me.dir = Math.round(me.dir) % 8; } if (e.k === "turn" && !own && !town()) atk = move = null;
+      if (move && !own && mayWalk()) move = World.routes(World.me, dash);
       last = 0; onState(api); kick();
     }
-    canvas.addEventListener("click", e => { const p = cellAt(e); if (atk) aim(p); else go(p); });
+    // Город двигается пальцем; после сдвига нажатие не считается выбором клетки.
+    let slid = false;
+    canvas.addEventListener("pointerdown", e => { slid = false; if (town() && e.isPrimary) drag = { x: e.clientX, y: e.clientY, on: false }; });
+    canvas.addEventListener("pointermove", e => { if (!drag || !e.isPrimary) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.on) { if (Math.hypot(dx, dy) < 9) return; drag.on = slid = true; held(); canvas.setPointerCapture(e.pointerId); } cam.free = true; cam.chase = false; cam.x -= dx * dpr / S / C; cam.y -= dy * dpr / S / C; drag.x = e.clientX; drag.y = e.clientY; last = 0; kick(); });
+    for (const k of ["pointerup", "pointercancel"]) canvas.addEventListener(k, () => { drag = null; });
+    canvas.addEventListener("click", e => { if (slid) return; const p = cellAt(e); if (atk) aim(p); else go(p); });
     const ro = new ResizeObserver(() => { layout(); kick(); }); ro.observe(canvas.parentElement);
     const api = {
       N, me, go, play, get moving() { return !!move; }, get dashing() { return !!move && dash; }, get waiting() { return wait; }, get walking() { return !!mine().walk; }, get attacking() { return !!atk; }, get striking() { return !!mine().blow; }, get risk() { return atk && atk.target && atk.shot ? World.sight(me, atk.target).part : []; }, get tossing() { return !!atk && atk.toss; }, get target() { return atk && atk.target; }, aim,
       startAttack(range, toss) { if (!idle()) return; move = null; const cells = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = far(me, { x: i, y: j }); if (d > 0 && d <= range && !World.sight(me, { x: i, y: j }).full) cells.push({ x: i, y: j }); } atk = { toss: !!toss, shot: Data.shot(World.me.hero, toss), cells, keys: new Set(cells.map(c => c.x + "," + c.y)), target: null }; stance(true); last = 0; kick(); onState(api); }, cells: () => (move ? [...move.keys()] : []),
-      startMove(run) { if (!idle()) return; stop(); dash = !!run; move = reach(me, left(), blocked); last = 0; onState(api); }, cancel() { move = null; stop(); last = 0; onState(api); },
+      startMove(run) { if (!idle() || !mayWalk()) return; stop(); dash = !!run; move = World.routes(World.me, dash); last = 0; onState(api); }, cancel() { move = null; again = false; stop(); last = 0; onState(api); },
       toScreen: p => { const r = canvas.getBoundingClientRect(); return { x: r.left + (ox + (p.x + .5) * C) * S / dpr, y: r.top + (oy + (p.y + .5) * C) * S / dpr }; },
-      get cell() { return C * S / dpr; }, reset() { vis.clear(); ghosts.clear(); veiled.clear(); move = atk = null; last = 0; onState(api); kick(); },
+      get where() { return where(World.me); }, get panned() { return cam.free; }, relayout() { layout(); kick(); }, get cell() { return C * S / dpr; }, reset() { base = null; again = false; vis.clear(); ghosts.clear(); veiled.clear(); move = atk = null; last = 0; onState(api); kick(); },
       redraw() { last = 0; kick(); }, destroy() { dead = true; ro.disconnect(); cancelAnimationFrame(raf); },
     };
     layout(); kick(); return api;

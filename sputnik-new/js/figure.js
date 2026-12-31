@@ -32,6 +32,9 @@
     } },
   };
 
+  // Шестая, мирная поза: руки пусты, опущены по бокам. Только для города, оружия в ней не бывает.
+  const FREE = { at: ({ wd }, st, b) => ({ rh: [wd + 3, -3 + st * 9 - b * .5], re: [wd + 5, 3], lh: [-(wd + 3), -3 - st * 9 + b * .5], le: [-(wd + 5), 3], grip: [0, 0, 0] }) };
+
   /* ===== готовность и удар =====
      Кадр: r — правая кисть, ang — угол оружия, l — левая кисть (или k — левая держит то же древко на расстоянии k от правой),
      tw — разворот корпуса, dy — шаг телом вперёд, g — точка хвата, если оружие не в правой кисти, sy — где тетива.
@@ -85,6 +88,7 @@
     shortbow: { pose: "bow", back: Art.quiver(), act: "shoot", shot: "arrow", draw: s => bow(s, 0) },
     longbow: { pose: "bow", back: Art.quiver(), act: "shoot", shot: "arrow", draw: s => bow(s, 1) },
     gloves: { pose: "guard", act: "punch", hands: "#7a5436", draw: () => {} },
+    none: { free: 1, act: "punch", draw: () => {} },
     "tower-shield": { pose: "guard", act: "bash", over: 1, draw: () => G(0, -4, 0, () => Art.shieldF(["tower", "#6d4a2e", "#a8a49c"]), 1.3, 1.25) },
   };
 
@@ -99,7 +103,7 @@
   function draw(h, s) {
     const act = ACTS[s.toss ? "toss" : (GEAR[h.weapon] || GEAR.gloves).act];
     const o = lookOf(h), g = GEAR[h.weapon] || GEAR.gloves, wd = o.wd || 18, dp = o.dp || 11, aw = o.aw || 5.2, st = sin(s.p * TAU) * s.w, b = s.b, sh2 = wd * .86;
-    const calm = { tw: 0, dy: 0, sy: 7, ...POSES[g.pose].at({ lx: wd - 1.4, y0: -15, wd }, st, b) }, skin = o.sk, glove = g.hands || skin, r = s.r || 0;
+    const calm = { tw: 0, dy: 0, sy: 7, ...(g.free ? FREE : POSES[g.pose]).at({ lx: wd - 1.4, y0: -15, wd }, st, b) }, skin = o.sk, glove = g.hands || skin, r = s.r || 0;
     // Обычная поза плавно переходит в готовность (r), удар (a) начинается и кончается в готовности.
     let q = s.a ? strike(act, wd, s.a) : r ? lerp(calm, solve(act.ready(wd), wd), r) : calm; if (r && !s.a) q.lh = [q.lh[0], q.lh[1] + b * .7];
     if (s.run) q = { ...q, dy: q.dy - 5 - Math.abs(st) * 2, tw: q.tw + sin(s.p * TAU * 2 + 1) * 5 };                                     // бег: корпус подан вперёд и трясётся

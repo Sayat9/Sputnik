@@ -2,26 +2,33 @@
    Правила считает только тот, у кого master = true (одиночная игра или ведущий): act(кто, приказ) проверяет приказ, меняет мир и возвращает список событий.
    Игрок получает те же события по сети и повторяет их через take(событие). Картинка (карта) играет событие и сама ничего не решает.
    Ход: шаги (по скорости), одно доп. действие (рывок, смена оружия, подбор) и одно основное (атака, бросок, защита, отдых). Основное завершает ход.
-   Приказы: walk {to, dash}, blow {prop | hero, toss}, guard, rest, gear {weapon}, pick {item}, end, stance {on, dir}, rise. */
+   Каждый герой — в своём месте (at: hall — зал с ходами и боем, town — мирный город без ходов). Предметы, лежащее и очередь есть только в зале.
+   Приказы: go {to} (перейти в другое место), walk {to, dash}, blow {prop | hero, toss}, guard, rest, gear {weapon}, pick {item}, end, stance {on, dir}, rise. */
 (function () {
-  const W = window.World = { id: "", master: true, heroes: {}, props: [], items: [], turn: { id: "", round: 1 }, rand: Math.random, get me() { return W.heroes[W.id] || null; }, list: () => Object.values(W.heroes), get mine() { return !!W.me && W.turn.id === W.id && !W.me.down; } };
+  const W = window.World = { id: "", master: true, heroes: {}, props: [], items: [], turn: { id: "", round: 1 }, rand: Math.random, get me() { return W.heroes[W.id] || null; }, list: () => Object.values(W.heroes), get mine() { return !!W.me && W.goes(W.me) && !W.me.down; } };
+  W.goes = h => h.at === "hall" && h.id === W.turn.id; W.here = () => W.list().filter(h => W.me && h.at === W.me.at);                 // чей ход; кто рядом со мной
   const far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)), fail = t => { throw new Error(t); }, { r1 } = Data; let done = new Set(), seq = 1;
   const GOODS = W.GOODS = { arrow: n => (n === 1 ? "стрела" : `стрелы ×${n}`), spear: () => "копьё" };
-  const stone = (x, y) => W.props.some(p => p.x === x && p.y === y);
-  W.busy = (x, y, but) => stone(x, y) || W.list().some(h => h.id !== but && !h.down && h.x === x && h.y === y);
+  const stone = (x, y, at = "hall") => (at === "town" ? Town.solid(x, y) : W.props.some(p => p.x === x && p.y === y));
+  W.busy = (x, y, but, at = W.me ? W.me.at : "hall") => stone(x, y, at) || W.list().some(h => h.id !== but && h.at === at && !h.down && h.x === x && h.y === y);
+  // Куда герой может дойти сейчас: клетка → путь. В городе — на Town.STEPS клеток; других обходить не надо, но встать на занятую клетку нельзя, и углы домов не срезаются.
+  W.routes = (h, dash) => {
+    if (h.at === "town") { const m = GameMap.reach(h, Town.STEPS, Town.solid, Town.N, true); for (const o of W.list()) if (o.at === "town" && o.id !== h.id) m.delete(o.x + "," + o.y); return m; }
+    return GameMap.reach(h, (dash ? Data.dash(h.hero) : Data.speed(h.hero)) - h.moved, (x, y) => W.busy(x, y, h.id, "hall"));
+  };
   // Герой из чужих рук: берём только известные поля и только допустимые значения.
   W.clean = h => {
     h = h || {}; const race = Data.race(h.race) ? h.race : "human", gender = h.gender === "f" ? "f" : "m", l = Data.looks(race, gender);
     return { race, gender, look: l.includes(h.look) ? h.look : 1, weapon: Data.weapon(h.weapon) ? h.weapon : "sword", name: String(h.name || "").replace(/\s+/g, " ").trim().slice(0, Data.NAME_MAX) || "Игрок" };
   };
-  // Свободная клетка, ближайшая к началу зала.
-  const spot = () => { const c = { x: 4, y: 5 }, l = []; for (let y = 0; y < GameMap.N; y++) for (let x = 0; x < GameMap.N; x++) if (!W.busy(x, y)) l.push({ x, y }); return l.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]; };
+  // Свободная клетка места at, ближайшая к c (по умолчанию — к началу).
+  const spot = (at = "hall", c = Places[at].start) => { const n = Places[at].n, l = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!W.busy(x, y, "", at)) l.push({ x, y }); return l.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]; };
 
   W.begin = (id, hero) => { W.id = id; W.master = true; W.heroes = {}; W.props = Props.make(); W.items = []; done = new Set(); W.add(id, hero); W.turn = { id, round: 1 }; };
   // Вернувшийся игрок получает своего героя как есть; новый герой с тем же id заменяет только облик и имя.
   W.add = (id, hero) => {
     const h = W.heroes[id], c = W.clean(hero), s = Data.side(c); if (h) { h.off = false; if (["race", "gender", "look", "name"].some(k => h.hero[k] !== c[k])) h.hero = { ...c, weapon: h.hero.weapon }; return h; }
-    return (W.heroes[id] = { id, hero: c, ...spot(), dir: 4, hp: s.hp, mp: s.mp, moved: 0, main: false, bonus: false, guard: false, stance: false, off: false, down: false, stuck: 0, arrows: Data.ARROWS, bag: Data.WEAPONS.map(w => w.id), tie: W.rand() });
+    return (W.heroes[id] = { id, hero: c, at: "hall", ...spot(), dir: 4, hp: s.hp, mp: s.mp, moved: 0, main: false, bonus: false, guard: false, stance: false, off: false, down: false, stuck: 0, arrows: Data.ARROWS, bag: Data.WEAPONS.map(w => w.id), tie: W.rand() });
   };
   W.snapshot = () => ({ heroes: W.heroes, props: W.props.map(({ id, kind, x, y, hp }) => ({ id, kind, x, y, hp })), items: W.items, turn: W.turn });
   W.load = (id, s) => { W.id = id; W.master = false; W.heroes = {}; for (const h of Object.values(s.heroes)) W.heroes[h.id] = { ...h, hero: W.clean(h.hero) }; W.props = s.props.filter(p => Props.KIND[p.kind]).map(p => ({ ...p, name: Props.KIND[p.kind].name })); W.items = s.items; W.turn = s.turn; };
@@ -32,7 +39,7 @@
   const CORE = .6;
   W.sight = (a, b) => {
     const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), l = [];
-    for (const o of [...W.props, ...W.list().filter(h => !h.down)]) {
+    for (const o of [...W.props, ...W.list().filter(h => h.at === "hall" && !h.down)]) {
       if ((o.x === a.x && o.y === a.y) || (o.x === b.x && o.y === b.y)) continue; let t0 = 0, t1 = 1;
       for (const [s, d, c] of [[a.x, dx, o.x], [a.y, dy, o.y]]) { if (!d) { if (Math.abs(s - c) >= .5) t1 = -1; continue; } const p = (c - .5 - s) / d, q = (c + .5 - s) / d; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
       const chord = (t1 - t0) * len; if (chord > .01) l.push({ o, t: t0, chord });
@@ -41,14 +48,14 @@
   };
 
   /* ===== очередь: сначала быстрые, при равной скорости — ловкие, при равной ловкости — по жребию ===== */
-  W.order = () => W.list().filter(h => !h.down && !h.off).sort((a, b) => Data.speed(b.hero) - Data.speed(a.hero) || Data.core(b.hero).dex - Data.core(a.hero).dex || b.tie - a.tie);
+  W.order = () => W.list().filter(h => h.at === "hall" && !h.down && !h.off).sort((a, b) => Data.speed(b.hero) - Data.speed(a.hero) || Data.core(b.hero).dex - Data.core(a.hero).dex || b.tie - a.tie);
   // Передать ход следующему. Возвращает события.
   W.pass = () => {
     if (W.turn.id) done.add(W.turn.id); const all = W.order(); let l = all.filter(h => !done.has(h.id)), round = W.turn.round; if (!l.length) { done.clear(); l = all; round++; }
     const h = l[0], e = { k: "turn", id: h ? h.id : "", round }; if (h) { const s = Data.side(h.hero); e.hp = r1(Math.min(s.hp, h.hp + s.regen)); e.mp = r1(Math.min(s.mp, h.mp + s.mregen)); } W.take(e); return [e];
   };
   // Ход у того, кого уже нет (ушёл, пал, нет связи), переходит дальше.
-  W.settle = () => { const h = W.heroes[W.turn.id]; return h && !h.down && !h.off ? [] : W.order().length ? W.pass() : []; };
+  W.settle = () => { const h = W.heroes[W.turn.id]; return h && h.at === "hall" && !h.down && !h.off ? [] : W.order().length ? W.pass() : []; };
 
   const copy = () => W.items.map(i => ({ ...i })), put = (list, kind, n, c) => { const i = list.find(q => q.kind === kind && q.x === c.x && q.y === c.y); if (i) i.n += n; else list.push({ id: "i" + seq++, kind, n, x: c.x, y: c.y }); };
   // Клетка перед целью со стороны стрелка; если там предмет — ближайшая к стрелку свободная рядом с целью.
@@ -59,13 +66,18 @@
 
   const RULE = {
     walk(h, { to, dash }) {
-      const max = dash ? Data.dash(h.hero) : Data.speed(h.hero); if (dash) { needBonus(h); if (h.mp < Data.DASH.mp) fail("Не хватает маны."); }
-      const path = to && GameMap.reach(h, max - h.moved, (x, y) => W.busy(x, y, h.id)).get(to.x + "," + to.y); if (!path) fail("Туда не пройти.");
+      const town = h.at === "town"; if (dash) { if (town) fail("В городе можно только ходить."); needBonus(h); if (h.mp < Data.DASH.mp) fail("Не хватает маны."); }
+      const path = to && W.routes(h, dash).get(to.x + "," + to.y); if (!path) fail("Туда не пройти."); if (town) return { from: { x: h.x, y: h.y }, path, dash: false, me: { x: to.x, y: to.y } };
       return { from: { x: h.x, y: h.y }, path, dash: !!dash, me: { x: to.x, y: to.y, moved: dash ? 99 : h.moved + path.length, mp: r1(h.mp - (dash ? Data.DASH.mp : 0)), bonus: h.bonus || !!dash, stance: false } };
+    },
+    // Вход в город — с особой плитки зала в свой ход; обратно — в любой момент. Ушедший из зала ход теряет.
+    go(h, { to }) {
+      if (to === h.at || !Object.hasOwn(Places, to)) fail("Туда не попасть."); const g = Places.hall.gate; if (h.at === "hall" && (h.x !== g.x || h.y !== g.y)) fail("Сначала встань на плитку входа.");
+      return { from: h.at, me: { at: to, ...spot(to, to === "hall" ? g : undefined), dir: 0, moved: 0, main: false, bonus: false, guard: false, stance: false } };
     },
     blow(h, { prop, hero, toss }) {
       const H = h.hero, W0 = H.weapon, bow = Data.isBow(W0), aimed = hero != null && Object.hasOwn(W.heroes, hero) ? W.heroes[hero] : null; let foe = aimed, t = foe || W.props.find(q => q.id === prop); toss = !!toss;
-      if (!t || t === h || t.down) fail("Цели больше нет."); if (toss && W0 !== "spear") fail("Нужно копьё в руках."); if (bow && h.arrows < 1) fail("Стрелы кончились."); if (far(h, t) > Data.reach(H, toss)) fail("Не достать."); const way = W.sight(h, t); if (way.full) fail("Путь закрыт преградой.");
+      if (!t || t === h || t.down || (foe && foe.at !== "hall")) fail("Цели больше нет."); if (toss && W0 !== "spear") fail("Нужно копьё в руках."); if (bow && h.arrows < 1) fail("Стрелы кончились."); if (far(h, t) > Data.reach(H, toss)) fail("Не достать."); const way = W.sight(h, t); if (way.full) fail("Путь закрыт преградой.");
       const graze = Data.shot(H, toss) && way.part.find(() => W.rand() < Data.GRAZE); if (graze) { t = graze; foe = graze.hero ? graze : null; }                 // задел преграду: удар достаётся ей
       const my = Data.side(H), foeS = foe && Data.side(foe.hero), miss = !!foe && W.rand() * 100 < foeS.dodge, crit = !miss && W.rand() * 100 < my.crit, l = Data.dmg(H), raw = l[Math.floor(W.rand() * l.length)] * (crit ? 1 + my.critd / 100 : 1);
       const dmg = miss ? 0 : r1(Math.max(1, raw - (foe ? foeS.armor * (foe.guard ? 1 + Data.GUARD : 1) : 0))), hp = r1(Math.max(0, t.hp - dmg)), e = { t: foe ? { hero: foe.id } : { prop: t.id }, x: t.x, y: t.y, kind: t.kind, stuck0: t.stuck || 0, name: foe ? foe.hero.name : t.name, was: t.hp, hp, dmg, miss, crit, toss, graze: !!graze, weapon: W0, me: { dir: Figure.aimOf(t.x - h.x, t.y - h.y), main: true, stance: false } };
@@ -89,8 +101,8 @@
   };
   W.act = (id, c) => {
     const h = W.heroes[id]; if (!h) fail("Героя нет на карте."); if (!c || !Object.hasOwn(RULE, c.k)) fail("Неизвестное действие.");
-    if (c.k === "rise") { if (!h.down) fail("Герой и так на ногах."); } else if (h.down) fail("Герой пал."); else if (W.turn.id !== id) fail("Сейчас не твой ход.");
-    const e = { k: c.k, id, ...RULE[c.k](h, c) }; W.take(e); if (c.k === "rise") { done.add(id); return [e, ...W.settle()]; } return h.main || c.k === "end" ? [e, ...W.pass()] : [e];
+    if (c.k === "rise") { if (!h.down) fail("Герой и так на ногах."); } else if (h.down) fail("Герой пал."); else if (h.at !== "hall") { if (c.k !== "walk" && c.k !== "go") fail("В городе можно только ходить."); } else if (W.turn.id !== id) fail("Сейчас не твой ход.");
+    const e = { k: c.k, id, ...RULE[c.k](h, c) }; W.take(e); if (c.k === "rise") { done.add(id); return [e, ...W.settle()]; } if (c.k === "go") return [e, ...W.settle()]; if (h.at !== "hall") return [e]; return h.main || c.k === "end" ? [e, ...W.pass()] : [e];
   };
   // Событие уже решено ведущим: просто записываем итог. me — что изменилось у того, кто действовал.
   W.take = e => {
