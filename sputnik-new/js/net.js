@@ -1,7 +1,7 @@
 /* Онлайн-режим: связь ведущего (host) и игроков (client). Транспорт — WebRTC через PeerJS (по коду комнаты, своего сервера нет) или BroadcastChannel (для проверок).
    Здесь только связь: комнаты, ссылки (Link) с кусочками сообщений, пульс, запросы-ответы (RPC), переподключение. Перенесено из Sputnik (app/assets/js/net.js). Игровая часть — party.js. */
 (function () {
-  const N = window.Net = { ver: 5, role: null, code: null, status: "off", players: {}, transport: "peer", handlers: {}, listeners: [] };
+  const N = window.Net = { ver: 6, role: null, code: null, status: "off", players: {}, transport: "peer", handlers: {}, listeners: [] };
   const PREFIX = "labirint-rf-", ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const rid = n => Array.from({ length: n }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join("");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -197,6 +197,8 @@
     setTimeout(() => { for (const l of ls) l.close(); if (h) h.close(); }, 300);
   };
   N.link = () => link;
+  // Страницу закрывают или перезагружают: рвём связь сразу, чтобы другая сторона не ждала DEAD_MS, а начала подключаться заново.
+  try { window.addEventListener("pagehide", () => { for (const l of [...Object.values(N.players).map(p => p.link), link].filter(Boolean)) { l.onclose = null; l.close(); } }); } catch (e) {}
   N.callHost = (t, d, ms) => { if (!(link && link.alive)) return Promise.reject(new Error("нет связи с ведущим")); return link.call(t, d, ms); };
   N.toHost = (t, d) => !!(link && link.alive && link.send(t, d));
   async function connectLoop(my) {

@@ -12,14 +12,14 @@
   P.send = async c => { if (World.master) { all(World.act(World.id, c)); return; } await N.callHost("cmd", c, 8000); };
 
   let turn = 0;
-  P.host = async () => { const my = ++turn; P.error = ""; tell("net"); awake(true); try { const code = await N.startHost({ code: mem().host }); keep({ host: code }); } catch (e) { if (my !== turn) return; P.error = "Не получилось создать комнату. Проверь интернет."; awake(false); } tell("net"); };
+  P.host = async room => { const my = ++turn; P.error = ""; tell("net"); awake(true); try { const code = await N.startHost({ code: room || mem().host }); keep({ host: code }); } catch (e) { if (my !== turn) return; P.error = "Не получилось создать комнату. Проверь интернет."; awake(false); } tell("net"); };
   P.join = (code, hero) => { P.error = ""; World.master = true; World.heroes = {}; keep({ code }); awake(true); N.join(code, hero.name, mem().code === code ? mem().pid : null, () => ({ hero: World.master || !World.me ? hero : World.me.hero })); };
   P.stop = () => {
     const role = N.role; turn++; if (!role && N.status === "off") return; awake(false);
     if (role === "host") { N.broadcast("closed"); for (const h of World.list()) if (h.id !== World.id) { World.take({ k: "leave", id: h.id }); tell("event", { k: "leave", id: h.id }); } World.settle().forEach(e => tell("event", e)); } else if (role === "client") N.toHost("bye");
     N.stopSoon(); tell("net");
   };
-  P.kick = pid => { const p = N.players[pid]; if (!p || N.role !== "host") return; banned[pid] = 1; if (p.link) { const l = p.link; l.onclose = null; l.send("kicked"); setTimeout(() => l.close(), 300); } drop(pid); };
+  P.kick = pid => { const p = N.players[pid]; if (N.role !== "host" || !World.heroes[pid]) return; banned[pid] = 1; if (p && p.link) { const l = p.link; l.onclose = null; l.send("kicked"); setTimeout(() => l.close(), 300); } drop(pid); };
   const drop = pid => { delete N.players[pid]; if (World.heroes[pid]) { const e = { k: "leave", id: pid }; World.take(e); share(e); all(World.settle()); } tell("net"); };
   P.skip = pid => { if (N.role === "host" && World.turn.id === pid) all(World.pass()); };                 // ведущий пропускает ход того, кто задумался
 

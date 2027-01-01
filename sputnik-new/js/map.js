@@ -5,6 +5,7 @@
   const N = 10, TOP = 54, LOW = 108, SIDE = 58;                                  // клеток по стороне; место под имя сверху и под круглые кнопки (снизу или слева), css px
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
   const noise = (x, y, k = 0) => { let h = (x * 7919 + y * 104729 + k * 31337 + 17) | 0; h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const WIND = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];                 // стороны света по часовой, с севера
   const inside = (x, y, n = N) => x >= 0 && y >= 0 && x < n && y < n;
   // Клетки, куда можно дойти за steps шагов (диагональ — тоже один шаг, как в бою Sputnik), и путь к каждой.
   // n — размер места; tight — не срезать углы.
@@ -33,7 +34,7 @@
     }
 
     // Где герой на экране: в пути — между клетками.
-    const PACE = v => (v.run ? 140 : v.town ? 210 : 300);
+    const PACE = v => (v.run ? 140 : v.town ? 210 : 300), GAIT = v => (v.run ? .75 : .5), ends = w => (w ? w.t0 + w.path.length * PACE(w) : 0);                 // миллисекунд на клетку; шагов ногами на клетку; когда дойдёт
     function where(h, now = performance.now()) { const w = V(h.id).walk; if (!w) return { x: h.x, y: h.y }; const u = Math.max(0, now - w.t0) / PACE(w), i = Math.floor(u); if (i >= w.path.length) return { x: h.x, y: h.y }; const a = i ? w.path[i - 1] : w.from, b = w.path[i], k = u - i; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; }
     // Камера города: за героем, а после сдвига пальцем — где оставили. Чуть заходит за край, чтобы имя и кнопки не закрывали клетки.
     function look(dt, now) {
@@ -88,8 +89,8 @@
     }
 
     function frame(now) {
-      raf = 0; if (dead || !World.me) return; const city = town(), all = World.here(), gap = (city && (cam.chase || drag)) || shakes.size || bits.length || all.some(h => { const v = V(h.id); return v.walk || v.blow || (h.stance ? v.ready < 1 : v.ready > 0); }) ? 16 : 110, dt = Math.min(.1, (now - last) / 1000); if (now - last < gap && last) return kick(); last = now; if (!base) { layout(); if (!base) return kick(); }
-      const t = now / 1000; x.imageSmoothingEnabled = false; if (city) { look(dt, now); ground2(); for (const s of Town.sites) pad(s, t, Town.TALKS.includes(s.id) ? SITE : SHUT); } else { x.drawImage(base, 0, 0); torch(2.5, t); torch(7.5, t); pad(Places.hall.gate, t, GATE); }
+      raf = 0; if (dead || !World.me) return; const city = town(), all = World.here(), gap = (city && (cam.chase || drag || steer || nudge)) || shakes.size || bits.length || all.some(h => { const v = V(h.id); return v.walk || v.blow || (h.stance ? v.ready < 1 : v.ready > 0); }) ? 16 : 110, dt = Math.min(.1, (now - last) / 1000); if (now - last < gap && last) return kick(); last = now; if (!base) { layout(); if (!base) return kick(); }
+      const t = now / 1000; x.imageSmoothingEnabled = false; if (city) { drive(now); look(dt, now); ground2(); for (const s of Town.sites) pad(s, t, Town.TALKS.includes(s.id) ? SITE : SHUT); } else { x.drawImage(base, 0, 0); torch(2.5, t); torch(7.5, t); pad(Places.hall.gate, t, GATE); }
       if (settings().grid) { const n = city ? Town.N : N; x.fillStyle = "rgba(20,12,6,.55)"; for (let i = 0; i <= n; i++) { x.fillRect(ox + i * C - (i ? 1 : 0), oy, 1, C * n); x.fillRect(ox, oy + i * C - (i ? 1 : 0), C * n, 1); } }
       if (move) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const k of move.keys()) { const [i, j] = k.split(",").map(Number); mark(ox + i * C, oy + j * C, city ? 0 : on, city ? SOFT : BLUE); } }
       if (atk) { const on = settings().anim ? Math.floor(t * 2.5) % 2 : 0; for (const p of atk.cells) if (!propAt(p)) mark(ox + p.x * C, oy + p.y * C, 0, RED); for (const p of [...props(), ...(city ? [] : all.filter(h => h.id !== World.id && !h.down))]) if (inReach(p)) mark(ox + p.x * C, oy + p.y * C, on || p === atk.target, p === atk.target ? GOLD : HOT); }
@@ -104,7 +105,7 @@
       if (walk) {
         const u = Math.max(0, now - walk.t0) / PACE(walk), i = Math.floor(u);
         if (i >= walk.path.length) { v.walk = null; onState(api); }
-        else { const a = i ? walk.path[i - 1] : walk.from, b = walk.path[i], k = u - i; h.dir = Figure.dirOf(b.x - a.x, b.y - a.y); px = a.x + (b.x - a.x) * k; py = a.y + (b.y - a.y) * k; st = { walk: (u * (walk.run ? .75 : .5)) % 1, run: walk.run };
+        else { const a = i ? walk.path[i - 1] : walk.from, b = walk.path[i], k = u - i; h.dir = Figure.dirOf(b.x - a.x, b.y - a.y); px = a.x + (b.x - a.x) * k; py = a.y + (b.y - a.y) * k; st = { walk: (((walk.ph || 0) + u * GAIT(walk)) % 1 + 1) % 1, run: walk.run };
           if (walk.run) { const s = Math.floor(now / 35), q = Math.max(1, C / 26); jx = Math.round((noise(s, 1) - .5) * 2 * q); jy = Math.round((noise(s, 2) - .5) * 2 * q); if (s !== walk.s) { walk.s = s; bits.push({ x: px + .5 - (b.x - a.x) * .3 + jx / C, y: py + .5 - (b.y - a.y) * .3 + .1, vx: -(b.x - a.x) * .8, vy: -(b.y - a.y) * .8, t: .28, c: s % 2 ? "#b9a684" : "#8a7a60" }); } } }
       }
       const cx = Math.round(ox + (px + .5) * C), cy = Math.round(oy + (py + .5) * C);
@@ -168,6 +169,25 @@
     const order = c => { wait = true; onState(api); return send(c).catch(() => {}).finally(() => { wait = false; if (!dead) { last = 0; onState(api); kick(); } }); };
     const idle = () => { const v = mine(); return !wait && !v.walk && !v.blow; };
     function go(p) { if (!move || !move.has(p.x + "," + p.y) || !idle()) return false; const run = dash; move = null; dash = false; if (town()) { cam.free = false; cam.chase = true; } order({ k: "walk", to: { x: p.x, y: p.y }, dash: run }); return true; }
+    /* Свободная ходьба (город вне площадки): steer — куда тянут джойстик или держат стрелку, nudge — одна клетка. Приказы идут по клетке, следующий — чуть раньше, чем герой дошёл, чтобы он не спотыкался;
+       на медленной связи (rtt — сколько ждём ответа) — сразу по две-три клетки. Упёрся — скользит вдоль стены в ближайшую открытую сторону. */
+    let steer = null, nudge = null, sent = false, rtt = 0, due = 0, rest = 0; const roam = () => town() && !me.down && !Town.yard(me);
+    const open = (px, py, [dx, dy]) => !World.busy(px + dx, py + dy, World.id, "town") && !(dx && dy && (Town.solid(px + dx, py) || Town.solid(px, py + dy)));
+    const course = a => WIND.map((d, i) => [Math.abs(((i - a) % 8 + 12) % 8 - 4), d]).filter(q => q[0] < 1.7).sort((p, q) => p[0] - q[0]).map(q => q[1]).find(d => open(me.x, me.y, d));
+    function drive(now) {
+      const w = nudge || steer; if (!w || sent || wait || now < rest) return; if (!roam()) { steer = nudge = null; return; }
+      if ((settings().anim ? ends(mine().walk) : due) - now > Math.min(400, rtt * 1.2 + 40)) return;
+      const d = course(w.a), run = !nudge && w.run, far = nudge ? 1 : Math.min(3, Math.ceil((rtt + 40) / PACE({ run, town: true }))); nudge = null; if (!d) { if (!mine().walk) me.dir = Math.round(w.a) % 8; return; }
+      const c = { x: me.x + d[0], y: me.y + d[1] }; for (let n = 1; n < far && !Town.yard(c) && open(c.x, c.y, d); n++) { c.x += d[0]; c.y += d[1]; }
+      cam.free = false; cam.chase = true; sent = true; const t = performance.now(); send({ k: "walk", to: c, run }, true).then(() => { rtt = rtt * .6 + (performance.now() - t) * .4; }, () => { rest = performance.now() + 250; }).finally(() => { sent = false; kick(); });
+    }
+    // Новый отрезок пути: идущий герой продолжает без остановки, даже если сменил шаг на бег.
+    function stride(v, e, t0) {
+      const w = v.walk, run = !!(e.dash || e.run), now = performance.now(), end = w && w.path[w.path.length - 1]; if (e.id === World.id) due = now + e.path.length * PACE({ run, town: town() });
+      if (!w || !town() || t0 < 0 || now > ends(w) + 60 || end.x !== e.from.x || end.y !== e.from.y) { v.walk = { path: [...e.path], from: e.from, run, town: town(), t0, ph: 0 }; return; }
+      if (w.run !== run) { const u = (now - w.t0) / PACE(w), i = Math.min(w.path.length, Math.floor(u)), k = u - i; if (i) w.from = w.path[i - 1]; w.path = w.path.slice(i); w.ph += u * GAIT(w); w.run = run; w.ph -= k * GAIT(w); w.t0 = now - k * PACE(w); }
+      w.path.push(...e.path);
+    }
     const stance = on => { if (me.dir % 1 && !on) me.dir = Math.round(me.dir) % 8; if (on || me.stance) { me.stance = on; send({ k: "stance", on, dir: me.dir }).catch(() => {}); } };
     // Режим атаки: первое нажатие выбирает цель и поворачивает героя, второе по той же цели — удар.
     const mayWalk = () => town() || World.mine;
@@ -184,7 +204,7 @@
       if (e.k === "go") { vis.delete(e.id); if (own) { vis.clear(); ghosts.clear(); veiled.clear(); shakes.clear(); bits = []; atk = move = null; cam.free = cam.chase = false; base = null; layout(); } last = 0; onState(api); return kick(); }
       const far = World.heroes[e.id]; if (["walk", "blow"].includes(e.k) && far && far.at !== World.me.at) { if (e.items) lying = new Set(e.items.map(i => i.id)); return; }                 // это случилось в другом месте
       if (v && v.blow && !v.blow.done && (e.k === "leave" || e.k === "blow")) land(World.heroes[e.id] || { id: e.id }, v.blow);
-      if (e.k === "leave") vis.delete(e.id); else if (e.k === "walk") v.walk = { path: e.path, from: e.from, run: e.dash, town: town(), t0 };
+      if (e.k === "leave") vis.delete(e.id); else if (e.k === "walk") stride(v, e, t0);
       else if (e.k === "blow") {
         const fresh = (e.items || []).filter(i => !lying.has(i.id)).map(i => i.id); fresh.forEach(i => veiled.add(i)); v.blow = { p: { x: e.x, y: e.y }, e, fresh, weapon: e.weapon, toss: e.toss, t0 };
         if (e.t.hero != null) V(e.t.hero).hold = { hp: e.was, stuck: e.stuck0, down: false }; else if (!e.hp) ghosts.set(e.t.prop, { id: e.t.prop, kind: e.kind, x: e.x, y: e.y });
@@ -202,7 +222,7 @@
     canvas.addEventListener("click", e => { if (slid) return; const p = cellAt(e); if (atk) aim(p); else go(p); });
     const ro = new ResizeObserver(() => { layout(); kick(); }); ro.observe(canvas.parentElement);
     const api = {
-      N, me, go, play, get moving() { return !!move; }, get dashing() { return !!move && dash; }, get waiting() { return wait; }, get walking() { return !!mine().walk; }, get attacking() { return !!atk; }, get striking() { return !!mine().blow; }, get risk() { return atk && atk.target && atk.shot ? World.sight(me, atk.target).part : []; }, get tossing() { return !!atk && atk.toss; }, get target() { return atk && atk.target; }, aim,
+      N, me, go, play, steer(s) { steer = s; if (s) last = 0; kick(); }, step(a) { nudge = { a }; last = 0; kick(); }, get moving() { return !!move; }, get dashing() { return !!move && dash; }, get waiting() { return wait; }, get walking() { return !!mine().walk; }, walks: id => !!V(id).walk, get attacking() { return !!atk; }, get striking() { return !!mine().blow; }, get risk() { return atk && atk.target && atk.shot ? World.sight(me, atk.target).part : []; }, get tossing() { return !!atk && atk.toss; }, get target() { return atk && atk.target; }, aim,
       startAttack(range, toss) { if (!idle()) return; move = null; const cells = [], [x0, y0, w, h] = town() ? Town.yardRect : [0, 0, N, N]; if (town()) { cam.free = false; cam.chase = true; } for (let j = y0; j < y0 + h; j++) for (let i = x0; i < x0 + w; i++) { const d = far(me, { x: i, y: j }); if (d > 0 && d <= range && !World.sight(me, { x: i, y: j }).full) cells.push({ x: i, y: j }); } atk = { toss: !!toss, shot: Data.shot(World.me.hero, toss), cells, keys: new Set(cells.map(c => c.x + "," + c.y)), target: null }; stance(true); last = 0; kick(); onState(api); }, cells: () => (move ? [...move.keys()] : []),
       startMove(run) { if (!idle() || !mayWalk()) return; stop(); dash = !!run; move = World.routes(World.me, dash); last = 0; onState(api); }, cancel() { move = null; stop(); last = 0; onState(api); },
       toScreen: p => { const r = canvas.getBoundingClientRect(); return { x: r.left + (ox + (p.x + .5) * C) * S / dpr, y: r.top + (oy + (p.y + .5) * C) * S / dpr }; },

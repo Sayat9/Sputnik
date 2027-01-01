@@ -55,7 +55,7 @@
       <h3>О персонаже</h3><dl><dt>Раса</dt><dd>${esc(r.name)}</dd><dt>Пол</dt><dd>${GENDERS[h.gender]}</dd><dt>Оружие</dt><dd>${esc(w.name)}${town() && !armed() ? ", убрано" : ""}</dd><dt>Урон</dt><dd>${Data.dmgText(h)}, ${w.type}</dd><dt>Дальность</dt><dd>${cells(Data.reach(h))}</dd><dt>Уровень</dt><dd>${Data.level(h)}, множитель прироста ${Data.num(Data.grow(h))}</dd></dl>
       <h3>Характеристики</h3><div class="stats">${Object.entries(Data.CORE).map(([k, n]) => `<div><small>${n}</small><b>${core[k]}</b></div>`).join("")}</div>
       <h3>Показатели</h3><dl class="side">${Object.entries(Data.SIDE).map(([k, [n, , u]]) => `<dt>${n}</dt><dd>${k === "hp" || k === "mp" ? Data.num(me[k]) + " из " : ""}${Data.num(side[k])}${u || ""}</dd>`).join("")}<dt>Скорость</dt><dd>${cells(Data.speed(h))}</dd><dt>Стрелы</dt><dd>${me.arrows}</dd>${me.stuck ? `<dt>Застряло стрел</dt><dd>${me.stuck}</dd>` : ""}</dl>
-      <button class="pbtn wide" data-act="quit"><b>Выйти в главное меню</b></button>`; }],
+      <p class="have">${S.status === "player" ? "Твоего героя хранит ведущий." : Save.failed ? "Сохранить не получилось: нет доступа к памяти устройства." : `Игра сохраняется сама. Последний раз: ${new Date(Save.time).toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}.`}</p><button class="pbtn wide" data-act="quit"><b>Выйти в главное меню</b></button>`; }],
     room: ["Комната", () => { const n = Net, host = S.status === "host", l = [...new Set([...World.order(), ...World.list()])], dot = on => `<i class="dot${on ? " on" : ""}"></i>`;
       return `${n.code ? `<p class="codecap">Код комнаты</p><p class="code" id="code">${esc(n.code)}</p>` : ""}<p class="roomsay" role="status">${esc(Party.error || (n.status === "starting" ? "Создаю комнату…" : host ? "Отправь код друзьям: они выбирают «Сетевая игра» → «Игрок»." : n.status === "online" ? "Ты в комнате ведущего." : "Связь пропала. Подключаюсь снова…"))}</p>
       ${host && n.code ? `<button class="pbtn wide" data-act="copy"><b>${S.copied ? "Скопировано" : "Скопировать код"}</b></button>` : ""}${host && !n.code && n.status === "off" ? `<button class="pbtn wide gold" data-act="room"><b>Попробовать ещё раз</b></button>` : ""}
@@ -68,9 +68,9 @@
     shop: ["Магазин", () => `<p>Товаров пока нет.</p><div class="baggrid shelf">${"<div class=\"slot\"></div>".repeat(12)}</div>`],
     map: ["Карта", () => `<div class="atlas"><canvas id="atlas" aria-label="Карта места: ${Places[World.me.at].name}"></canvas><div class="zoom"><button class="pbtn small" data-zoom="1.6" aria-label="Ближе"><b>+</b></button><button class="pbtn small" data-zoom="0.625" aria-label="Дальше"><b>−</b></button><button class="pbtn small" data-zoom="0"><b>К герою</b></button></div></div>`],
   };
-  const town = () => !!World.me && World.me.at === "town", armed = () => town() && Town.yard(World.me); let atlas = null;
+  const town = () => !!World.me && World.me.at === "town", armed = () => town() && Town.yard(World.me), roaming = () => town() && !armed(); let atlas = null;
   function win() { const el = $("win"); if (!el) return; if (S.win === "map" && atlas && atlas.at === World.me.at && $("atlas")) return atlas.paint(); const old = el.querySelector(".scroll"), top = old && el.dataset.w === S.win ? old.scrollTop : 0; el.hidden = !S.win; el.dataset.w = S.win; el.innerHTML = S.win ? `<section class="wbox" role="dialog" aria-label="${WIN[S.win][0]}"><header><h2>${WIN[S.win][0]}</h2><button class="pbtn small" data-win="">Закрыть</button></header><div class="scroll">${WIN[S.win][1]()}</div></section>` : ""; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; atlas = null; if (S.win === "map") { el.querySelector("h2").textContent = Places[World.me.at].name; atlas = Atlas.big(el); } }
-  function openWin(w) { if (map.walking || map.striking) return; if (map.moving || map.attacking) map.cancel(); if (w !== "shop" && S.win !== "shop") S.panel = ""; S.win = w; S.pick = ""; S.kick = "";                 // из магазина возвращаемся в разговор
+  function openWin(w) { if ((map.walking && !roaming()) || map.striking) return; Stick.drop(); if (map.moving || map.attacking) map.cancel(); if (w !== "shop" && S.win !== "shop") S.panel = ""; S.win = w; S.pick = ""; S.kick = "";                 // из магазина возвращаемся в разговор
     win(); deck(); }
 
   /* ===== окошко урона над целью и всплывающие числа ===== */
@@ -97,7 +97,10 @@
     smith: { text: "Кузнец: «Заходи. Что нужно?»", shop: true, help: "Кузнец торгует оружием и бронёй. Открой «Магазин», чтобы посмотреть товары: пока полки пусты." },
     board: { text: "Объявлений пока нет." },
   };
-  const SAY = { fountain: "Фонтан в центре города.", hatch: "Канализационный люк: закрыт.", yard: "Тренировочная площадка: бей манекены, стрелы не тратятся.", north: "Северный выход: пока закрыт.", west: "Западный выход: пока закрыт.", east: "Восточный выход: пока закрыт.", smith: "Кузница: можно поговорить с кузнецом.", board: "Доска объявлений: можно прочитать." };
+  const SAY = { fountain: "Фонтан в центре города.", hatch: "Канализационный люк: закрыт.", yard: "Площадка: бой с манекенами, стрелы не тратятся. Уйти: «Движение».", north: "Северный выход: пока закрыт.", west: "Западный выход: пока закрыт.", east: "Восточный выход: пока закрыт.", smith: "Кузница: можно поговорить с кузнецом.", board: "Доска объявлений: можно прочитать." };
+  /* ===== вне боя: нижняя панель с джойстиком. Пока герой идёт, она не пересоздаётся — меняются только надпись и кнопка ===== */
+  const canTalk = () => { const s = Town.near(World.me); return !!s && !!TALK[s.id]; }, hands = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const roamSay = () => { const s = Town.near(World.me); return S.note ? esc(S.note) : s ? esc(SAY[s.id] || `${s.name}: пока закрыто.`) : hands ? "Стрелки: нажать – шаг, держать – бег." : "Тяни слегка – шаг, сильно – бег."; };
   function scene() { const el = $("scene"); if (!el) return; const on = S.panel === "talk"; for (const i of el.children) i.hidden = !on || i.dataset.id !== S.talk; el.hidden = !on; app.querySelector(".stage").classList.toggle("talk", on); }
 
   /* ===== круглая карта в углу и названия мест на крышах ===== */
@@ -111,7 +114,7 @@
   /* ===== имя, здоровье и мана у каждого героя =====
      Табличка стоит над героем или под ним — там, где не закрывает предмет, другого героя, оружие в его руках или окошко урона. */
   function plates(list) {
-    const fx = $("fx"); if (!fx || !map) return; signs(); Atlas.seek(); if (S.mini) Atlas.mini($("mini").querySelector("canvas")); if (S.win === "map" && atlas) atlas.paint(); const st = app.querySelector(".stage"), box = st.getBoundingClientRect(), c = map.cell, t = map.target, tipY = t && ($("tip").classList.contains("under") ? t.y + 1 : t.y - 1), seen = new Set();
+    const fx = $("fx"); if (!fx || !map) return; signs(); if (Atlas.seek()) Save.touch(); if (S.mini) Atlas.mini($("mini").querySelector("canvas")); if (S.win === "map" && atlas) atlas.paint(); const st = app.querySelector(".stage"), box = st.getBoundingClientRect(), c = map.cell, t = map.target, tipY = t && ($("tip").classList.contains("under") ? t.y + 1 : t.y - 1), seen = new Set();
     for (const { x, y, h, v } of list) {
       seen.add("pl-" + h.id); let el = $("pl-" + h.id); if (!el) { el = Object.assign(document.createElement("div"), { className: "plate", id: "pl-" + h.id, innerHTML: "<b></b><i class=\"hp\"><u></u></i><i class=\"mp\"><u></u></i>" }); fx.prepend(el); }
       const s = Data.side(h.hero), hp = v.hold ? v.hold.hp : h.hp, down = h.down && !v.hold, now = World.goes(h) && list.length > 1, key = [h.hero.name, hp, h.mp, h.off, down, h.guard, now].join(); if (el.dataset.k !== key) { el.dataset.k = key; el.firstChild.textContent = (now ? "▸ " : "") + h.hero.name + (down ? " (пал)" : h.off ? " (нет связи)" : h.guard ? " (защита)" : ""); el.classList.toggle("now", now); el.classList.toggle("down", down); el.querySelector(".hp u").style.width = Math.max(0, Math.min(1, hp / s.hp)) * 100 + "%"; el.querySelector(".mp u").style.width = Math.max(0, Math.min(1, h.mp / s.mp)) * 100 + "%"; el.classList.toggle("off", h.off); }
@@ -126,15 +129,17 @@
 
   /* ===== экраны ===== */
   const bar = (title, right = "") => `<header class="bar"><button class="btn" data-go="menu">Назад</button><h1>${title}</h1><div>${right}</div></header>`;
+  const heroOf = s => s.world.heroes[s.id].hero;
   const VIEW = {
-    menu: () => `<main class="home">
+    menu: () => { const was = Save.read(); return `<main class="home">
       <img class="logo" src="assets/logo.png" alt="" width="132" height="132">
       <p class="eyebrow">Выживание за варвара</p><h1>Лабиринт Рафдонии</h1><div class="rule"><span></span></div>
       <p class="sub">Раз в месяц открываются врата лабиринта. Спустись за камнями и вернись живым.</p>
-      <button class="btn primary big" data-act="new">Новая игра</button>
+      ${was ? `<button class="btn primary big" data-act="resume">Продолжить<small>${esc(heroOf(was).name)}, ${Places[was.world.heroes[was.id].at].name.toLowerCase()}${was.status === "host" ? ", комната" : ""}</small></button>` : ""}${S.broken ? `<p class="err" role="alert">Сохранение не открылось.</p>` : ""}
+      <button class="btn${was ? "" : " primary"} big" data-act="new">Новая игра</button>
       <button class="btn big" data-go="net">Сетевая игра</button>
       <button class="btn big" data-go="settings">Настройки</button>
-      ${APP ? `<button class="btn" id="upd" data-act="update"></button><p class="note" id="updsay" role="status"></p>` : ""}<p class="ver">Версия ${VERSION.n} от ${VERSION.date}</p></main>`,
+      ${APP ? `<button class="btn" id="upd" data-act="update"></button><p class="note" id="updsay" role="status"></p>` : ""}<p class="ver">Версия ${VERSION.n} от ${VERSION.date}</p></main>`; },
     net: () => `${bar("Сетевая игра")}<main class="col">
       <p class="sub">Приложение одно для всех. Выбери, кто ты в этой партии.</p>
       <div class="cards" role="group" aria-label="Статус">${["host", "player"].map(k => `<button class="card" data-net="${k}" aria-pressed="${S.net === k}"><b>${STATUS[k][0]}</b><span>${STATUS[k][1]}</span></button>`).join("")}</div>
@@ -166,13 +171,16 @@
   const box = (title, body) => `<section class="pbox"><header><h2>${title}</h2><button class="pbtn small" data-panel="">Закрыть</button></header><div class="scroll">${body}</div></section>`;
   const DECK = {
     "": () => {
+      if (roaming()) return `<div class="roam"><p class="say" role="status">${roamSay()}</p>
+        <div class="stick" id="stick" role="img" aria-label="Джойстик: тяни в сторону, куда идти">${[0, 90, 180, 270].map(r => `<i style="--r:${r}deg"></i>`).join("")}<b></b></div>
+        <div class="side"><button class="pbtn" data-act="talk"${canTalk() ? "" : " disabled"}>${icon("talk", "#f0e6d0", "#8a5a2c")}<b>Взаимо&shy;действие</b></button><button class="pbtn" data-act="back">${icon("door", "#8b8177", "#c98a4a")}<b>В тестовую комнату</b></button></div></div>`;
       if (town()) {
-        const m = map && map.moving, a = map && map.attacking, t = a && map.target, w = map && !ready(), yard = armed(), s = Town.near(World.me), can = s && TALK[s.id];
-        const say = S.note ? esc(S.note) : map && map.walking ? "Герой в пути…" : map && map.waiting ? "Жду ответа ведущего…" : map && map.striking ? "Удар!" : t ? `${map.risk.length ? `На пути ещё манекен: попасть ${chance(map.risk)}%.` : "Манекен."} Нажми ещё раз, чтобы ${map.tossing ? "бросить" : "ударить"}.` : a ? "Выбери манекен." : m ? `Выбери клетку: до ${Town.STEPS} шагов. Карту можно двигать пальцем.` : S.last ? esc(S.last) + "." : s ? esc(SAY[s.id] || `${s.name}: пока закрыто.`) : "Город. Оружие убрано.";
-        return `<div class="top"><p class="say" role="status">${say}</p></div><div class="acts ${yard ? "" : "three"}">
+        const m = map && map.moving, a = map && map.attacking, t = a && map.target, w = map && !ready();
+        const say = S.note ? esc(S.note) : map && map.walking ? "Герой в пути…" : map && map.waiting ? "Жду ответа ведущего…" : map && map.striking ? "Удар!" : t ? `${map.risk.length ? `На пути ещё манекен: попасть ${chance(map.risk)}%.` : "Манекен."} Нажми ещё раз, чтобы ${map.tossing ? "бросить" : "ударить"}.` : a ? "Выбери манекен." : m ? `Выбери клетку: до ${Town.STEPS} шагов. Карту можно двигать пальцем.` : S.last ? esc(S.last) + "." : SAY.yard;
+        return `<div class="top"><p class="say" role="status">${say}</p></div><div class="acts four">
         <button class="pbtn${m ? " on" : ""}" data-act="move" aria-pressed="${!!m}"${w ? " disabled" : ""}>${icon("move")}<b>${m ? "Отмена" : "Движение"}</b></button>
-        ${yard ? `<button class="pbtn${a ? " war" : ""}" data-act="attack" aria-pressed="${!!a}"${w ? " disabled" : ""}>${icon("attack", "#dfe7ea", "#d6a64c")}<b>${a ? "Отмена" : "Атака"}</b></button><button class="pbtn" data-panel="skills"${w ? " disabled" : ""}>${icon("skill", "#fff0b0", "#6fb7e8")}<b>Навыки</b></button>` : ""}
-        <button class="pbtn long" data-act="talk"${w || !can ? " disabled" : ""}>${icon("talk", "#f0e6d0", "#8a5a2c")}<b>Взаимо&shy;действие</b></button>
+        <button class="pbtn${a ? " war" : ""}" data-act="attack" aria-pressed="${!!a}"${w ? " disabled" : ""}>${icon("attack", "#dfe7ea", "#d6a64c")}<b>${a ? "Отмена" : "Атака"}</b></button>
+        <button class="pbtn" data-panel="skills"${w ? " disabled" : ""}>${icon("skill", "#fff0b0", "#6fb7e8")}<b>Навыки</b></button>
         <button class="pbtn long" data-act="back"${w ? " disabled" : ""}>${icon("door", "#8b8177", "#c98a4a")}<b>В тестовую комнату</b></button></div>`;
       }
       const m = map && map.moving, a = map && map.attacking, w = map && !ready(), dash = m && map.dashing, t = a && map.target, h = World.me, mine = World.mine, wn = Data.weapon(S.hero.weapon), left = Math.max(0, Data.speed(S.hero) - h.moved), cur = World.heroes[World.turn.id], pick = ready() ? near() : [];
@@ -200,7 +208,9 @@
       return box("Информация", `<h3>Раунд ${World.turn.round}</h3>${o.length > 1 ? `<p>Очередь: ${o.map(q => esc(q.hero.name)).join(", ")}.</p>` : ""}<h3>${esc(w.name)}</h3><p>Урон ${Data.dmgText(h)}, ${w.type}. Дальность: ${cells(Data.reach(h))}.${Data.isBow(w.id) ? ` Стрел: ${World.me.arrows}.` : ""}</p>
       ${World.items.length ? `<h3>Лежит на земле</h3><dl>${rows(World.items).map(([i, d]) => `<dt>${World.GOODS[i.kind](i.n)}</dt><dd>${d ? cells(d) : "под ногами"}</dd>`).join("")}</dl>` : ""}<h3>Предметы рядом</h3><dl>${rows(S.props).slice(0, 5).map(([p, d]) => `<dt>${p.name}</dt><dd>${cells(d)}, прочность ${Data.num(p.hp)} из ${Props.KIND[p.kind].hp}</dd>`).join("")}</dl>`); },
   };
-  function deck() { const el = $("deck"); if (!el) return; const sc = el.querySelector(".scroll"), top = sc && el.dataset.p === S.panel ? sc.scrollTop : 0; el.innerHTML = DECK[S.panel](); el.dataset.p = S.panel; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; scene(); }
+  function deck() { const el = $("deck"); if (!el) return; const free = roaming() && !S.panel;
+    if (free && $("stick")) { const a = el.querySelector(".say"), t = roamSay(); if (a.innerHTML !== t) a.innerHTML = t; el.querySelector("[data-act=talk]").disabled = !canTalk(); return; } if (!free) Stick.drop();
+    const sc = el.querySelector(".scroll"), top = sc && el.dataset.p === S.panel ? sc.scrollTop : 0; el.innerHTML = DECK[S.panel](); el.dataset.p = S.panel; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; scene(); }
 
   function render(keep) {
     const main = app.querySelector("main"), top = keep && main ? main.scrollTop : 0; clearInterval(timer); if (map) { map.destroy(); map = null; }
@@ -210,15 +220,16 @@
     if (S.screen === "game") { map = GameMap.create($("map"), { settings: () => S.settings, send, onState: () => { deck(); tip(); strip(); }, onHit: hit, onDraw: plates, room: () => (S.mini ? MINI() + 14 : 0) }); locale(); deck(); chip(); win(); strip(); }
   }
   /* ===== сеть ===== */
-  const send = c => Party.send(c).catch(e => { S.note = e.message || "Не получилось."; if (map) deck(); throw e; });
+  // quiet — шаг свободной ходьбы: отказ (клетку заняли) ничего не пишет на экран
+  const send = (c, quiet) => Party.send(c).catch(e => { if (!quiet) S.note = e.message || "Не получилось."; if (map) deck(); throw e; });
   function chip() { const el = $("chip"); if (el) { const s = Net.status, ok = s === "hosting" || s === "online"; el.innerHTML = `<i class="dot${ok ? " on" : ""}"></i><b>${ok ? esc(Net.code) : s === "starting" ? "Создаю…" : "Нет связи"}</b>`; el.setAttribute("aria-label", "Комната: " + el.textContent); } const j = $("joinsay"); if (j) j.textContent = Party.error || "Подключаюсь…"; if (S.win === "room") win(); }
   Party.on = {
     net: chip,
-    event: e => { if (S.screen !== "game" || !map) return; if (e.k === "turn" && e.id === World.id) { S.note = ""; S.panel = ""; } map.play(e); if (e.k === "go" && e.id === World.id) { S.panel = S.note = S.last = ""; locale(); deck(); if (S.settings.anim) { const s = app.querySelector(".stage"); s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); } } if (S.win) win(); },
+    event: e => { Save.touch(); if (S.screen !== "game" || !map) return; if (e.k === "turn" && e.id === World.id) { S.note = ""; S.panel = ""; } map.play(e); if (e.k === "go" && e.id === World.id) { S.panel = S.note = S.last = ""; locale(); deck(); if (S.settings.anim) { const s = app.querySelector(".stage"); s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); } } if (S.win) win(); },
     in: () => { if (S.screen === "join") return go("game"); if (S.screen === "game" && map) { map.reset(); map.relayout(); locale(); if (S.win) win(); } },
     out: why => { if (S.screen !== "game" && S.screen !== "join") return; go("net"); S.bye = why; render(); S.bye = ""; },
   };
-  function leave() { Party.stop(); S.status = "solo"; }
+  function leave() { Save.now(); Party.stop(); S.status = "solo"; }
 
   /* ===== обновление: работает только в приложении для Android (мост window.LabApp) ===== */
   const U = { st: "", text: "" };
@@ -233,16 +244,19 @@
     const cv = $("doll"), x = cv.getContext("2d"), t0 = performance.now(), paint = () => { const t = (performance.now() - t0) / 1000, a = S.settings.anim, s = Figure.sprite(S.draft, a ? [4, 3, 2, 1, 0, 7, 6, 5][Math.floor(t / 1.6) % 8] : 4, a ? { walk: (t * 1.6) % 1 } : { idle: 0 }, 34); x.clearRect(0, 0, 88, 88); x.drawImage(s, 44 - s.width / 2, 44 - s.height / 2); };
     paint(); if (S.settings.anim) timer = setInterval(paint, 80);
   }
-  const go = s => { if (S.screen === "join" && s !== "game") leave(); if (S.screen === "create" && s === "menu") S.status = "solo"; S.screen = s; S.panel = ""; S.win = ""; S.last = ""; S.note = ""; render(); };
+  const go = s => { S.sure = S.broken = false; if (S.screen === "join" && s !== "game") leave(); if (S.screen === "create" && s === "menu") S.status = "solo"; S.screen = s; S.panel = ""; S.win = ""; S.last = ""; S.note = ""; render(); };
 
   const ACT = {
     update: () => { const go = U.st === "available"; window.appUpdate(go ? "progress" : "checking", "0"); if (go) APP.install(); else APP.check(); },
     new: () => { S.status = "solo"; go("create"); },
     "net-start": () => { if (S.net === "player" && !/^[A-Z2-9]{5}$/.test(S.code)) { $("err").textContent = "Введи код из 5 букв и цифр."; $("roomcode").focus(); return; } S.status = S.net; go("create"); },
     rename: () => { const l = Data.NAMES[S.draft.gender].filter(n => n !== S.draft.name); S.draft.name = l[Math.floor(Math.random() * l.length)]; $("name").value = S.draft.name; $("err").textContent = ""; save(); },
-    start: () => { const n = S.draft.name.trim(); Atlas.known.clear(); if (!n) { $("err").textContent = "Введи имя или нажми «Случайное»."; $("name").focus(); return; } const hero = { ...S.draft, name: n };
-      if (S.status === "player") { go("join"); Party.join(S.code, hero); return; } World.begin("host", hero); go("game"); if (S.status === "host") { ACT.room(); openWin("room"); } },
-    room: () => { Party.host(); },
+    start: () => { const n = S.draft.name.trim(), was = S.status !== "player" && Save.read(); if (!n) { $("err").textContent = "Введи имя или нажми «Случайное»."; $("name").focus(); return; }
+      if (was && !S.sure) { S.sure = true; $("err").textContent = `Сохранение одно: ${heroOf(was).name} пропадёт. Нажми «Начать» ещё раз, если согласен.`; $("err").scrollIntoView({ block: "center" }); return; } Atlas.known.clear(); S.room = ""; const hero = { ...S.draft, name: n };
+      if (S.status === "player") { go("join"); Party.join(S.code, hero); return; } World.begin("host", hero); go("game"); Save.now(); if (S.status === "host") { ACT.room(); openWin("room"); } },
+    // Продолжить: мир как был; комната ведущего открывается под тем же кодом, и друзья возвращаются к своим героям.
+    resume: () => { const s = Save.read(); try { World.unpack(s.id, s.world); } catch (e) { S.broken = true; return render(); } Atlas.known.clear(); for (const k of s.known || []) Atlas.known.add(k); S.status = s.status === "host" && !window.NO_NET ? "host" : "solo"; go("game"); S.room = s.room; if (S.status === "host") ACT.room(); },
+    room: () => { Party.host(S.room); },
     close: () => { leave(); S.win = ""; render(); },
     copy: async () => { let ok = true; try { await navigator.clipboard.writeText(Net.code); } catch (e) { const r = document.createRange(), s = getSelection(); r.selectNodeContents($("code")); s.removeAllRanges(); s.addRange(r); ok = document.execCommand("copy"); s.removeAllRanges(); } S.copied = ok; win(); setTimeout(() => { S.copied = false; if (S.win === "room") win(); }, 1500); },
     dash: () => { S.panel = ""; map.startMove(true); deck(); },
@@ -263,7 +277,7 @@
     const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset, f = S.draft;
     S.note = ""; if (d.act || d.panel || d.win) S.last = ""; if (d.act) return ACT[d.act](); if (d.zoom) return +d.zoom ? atlas.zoom(+d.zoom) : atlas.home(); if (d.go) return go(d.go);
     if (d.win != null) return openWin(d.win); if (d.pick) { S.pick = d.pick; win(); const n = app.querySelector(`[data-pick="${d.pick}"]`); if (n) n.focus({ preventScroll: true }); return; }
-    if (d.panel != null) { if (map.walking || map.striking) return; S.panel = d.panel; if (map.moving || map.attacking) map.cancel(); else deck(); return; }
+    if (d.panel != null) { if ((map.walking && !roaming()) || map.striking) return; S.panel = d.panel; if (map.moving || map.attacking) map.cancel(); else deck(); return; }
     if (d.swap) { send({ k: "gear", weapon: d.swap }).then(deck, () => {}); return; } if (d.item) return order({ k: "pick", item: d.item }); if (d.skip) return Party.skip(d.skip); if (d.kick) { if (S.kick === d.kick) { S.kick = ""; Party.kick(d.kick); } else S.kick = d.kick; return win(); }
     if (d.net) S.net = d.net; else if (d.set) S.settings[d.set] = !S.settings[d.set]; else if (d.race) { f.race = d.race; f.look = 1; } else if (d.gender) { f.gender = d.gender; f.look = 1; } else if (d.weapon) f.weapon = d.weapon;
     else if (d.look) { const l = Data.looks(f.race, f.gender); f.look = l[(l.indexOf(f.look) + +d.look + l.length) % l.length]; } else return;
@@ -277,6 +291,8 @@
   }
   document.addEventListener("keydown", e => { if (e.key === "Escape") back(); });
   window.addEventListener("resize", () => setTimeout(() => { tip(); locale(); }, 60));
+  Save.auto(() => (S.screen === "game" && S.status !== "player" && World.me ? { status: S.status, room: (S.status === "host" && Net.code) || S.room, id: World.id, known: [...Atlas.known], world: World.pack() } : null));
+  Stick.init({ can: () => S.screen === "game" && !S.win && !S.panel && !!map && roaming(), steer: s => { if (s) S.note = ""; if (map) map.steer(s); }, step: a => { S.note = ""; map.step(a); } });
   window.Game = { S, back, get map() { return map; }, get atlas() { return atlas; } };
   render(); if (APP) APP.ready();
 })();

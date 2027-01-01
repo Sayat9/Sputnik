@@ -1,1 +1,1 @@
-window.VERSION = { n: 9, date: "31.12.2026" };
+window.VERSION = { n: 10, date: "01.01.2027" };

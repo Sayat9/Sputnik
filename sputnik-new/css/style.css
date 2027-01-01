@@ -143,7 +143,7 @@ details { margin-top: 14px; color: var(--muted); } pre { white-space: pre-wrap; 
 .mini:not([hidden]) ~ .mug { align-self: flex-start; margin-left: 6px; }
 .town .hud::before { content: ""; position: absolute; inset: -6px -8px auto; height: 74px; background: linear-gradient(rgb(13 10 8 / .8), transparent); z-index: -1; }
 .sign { position: absolute; left: 0; top: 0; font: 500 19px/1 var(--pix); color: #fff2c4; white-space: nowrap; text-shadow: 1px 0 #0d0a08, -1px 0 #0d0a08, 0 1px #0d0a08, 0 -1px #0d0a08, 1px 1px #0d0a08, -1px -1px #0d0a08, 0 2px #0d0a08; }
-.acts.three { grid-template: 1fr / repeat(3, 1fr); }
+.acts.four { grid-template: 1fr 1fr / 1fr 1fr; }
 .stage.enter { animation: enter .45s ease-out; } @keyframes enter { from { opacity: 0; } }
 .atlas { position: relative; height: 100%; min-height: 220px; } .atlas canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; box-shadow: 0 0 0 2px #4a3724; } .zoom { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; } .zoom .pbtn { min-width: 44px; min-height: 44px; }
 
@@ -154,4 +154,13 @@ details { margin-top: 14px; color: var(--muted); } pre { white-space: pre-wrap; 
 .talkbox .scroll { font-size: 22px; } .picks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .picks .pbtn { min-height: 52px; font-size: 21px; padding: 4px; } .shelf { margin-top: 10px; }
 .acts .long { font-size: 18px; line-height: .95; }
 @media (max-height: 560px) { .picks .pbtn { min-height: 34px; } .talkbox header { display: none; } }
-@media (max-height: 700px) and (max-width: 699px) { .acts:not(.three) .long svg { display: none; } }
+
+/* ---- вне боя: джойстик слева, кнопки справа ---- */
+.roam { flex: 1; min-height: 0; display: grid; grid-template: auto 1fr / auto 1fr; gap: 4px 14px; width: min(720px, 100%); margin: 0 auto; } .roam .say { grid-column: 1 / -1; min-height: 28px; } .roam .side { min-width: 0; display: grid; grid-auto-rows: 1fr; gap: 6px; }
+.roam .side .pbtn { min-height: 0; font-size: 22px; line-height: .95; }
+.stick { --x: 0px; --y: 0px; position: relative; height: 100%; aspect-ratio: 1; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; border-radius: 50%; border: 4px solid #0d0a08; background: #2a1e14; box-shadow: inset 0 0 0 3px #6e5634, inset 0 6px 0 3px #17100b; } .stick:active { cursor: grabbing; }
+.stick::before { content: ""; position: absolute; inset: 25%; border-radius: 50%; border: 3px dotted #6e5634; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 9%; height: 9%; margin: -4.5%; background: #a8875a; clip-path: polygon(50% 0, 100% 100%, 0 100%); transform: rotate(var(--r)) translateY(-430%); }
+.stick b { position: absolute; left: 29%; top: 29%; width: 42%; height: 42%; border-radius: 50%; transform: translate(var(--x), var(--y)); border: 4px solid #0d0a08; background: #7a5a36; box-shadow: inset 0 4px 0 #b98a55, inset 0 -6px 0 #4a3420; } .stick.run b { background: #b9772c; box-shadow: inset 0 4px 0 #ffd27a, inset 0 -6px 0 #7a4415; } .stick.run::before { border-color: var(--gold); }
+@media (max-height: 560px) { .roam { grid-template: auto 1fr / auto 1fr; } .roam .stick { grid-row: 1 / 3; } .roam .say { grid-column: 2; min-height: 0; } .roam .side { grid-column: 2; grid-template: 1fr / 1fr 1fr; } .roam .side .pbtn { font-size: 20px; } .acts.four { grid-template: 1fr / repeat(4, 1fr); } }
+.btn small { display: block; margin-top: 3px; font-size: 16px; opacity: .8; }

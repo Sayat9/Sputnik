@@ -3,7 +3,7 @@
    Игрок получает те же события по сети и повторяет их через take(событие). Картинка (карта) играет событие и сама ничего не решает.
    Ход: шаги (по скорости), одно доп. действие (рывок, смена оружия, подбор) и одно основное (атака, бросок, защита, отдых). Основное завершает ход.
    Каждый герой — в своём месте (at: hall — зал с ходами и боем, town — мирный город без ходов; на его тренировочной площадке можно бить манекены и менять оружие, стрелы и копьё там не тратятся). Предметы, лежащее и очередь есть только в зале.
-   Приказы: go {to} (перейти в другое место), walk {to, dash}, blow {prop | hero, toss}, guard, rest, gear {weapon}, pick {item}, end, stance {on, dir}, rise. */
+   Приказы: go {to} (перейти в другое место), walk {to, dash, run} (run — бегом: в городе, ничего не стоит), blow {prop | hero, toss}, guard, rest, gear {weapon}, pick {item}, end, stance {on, dir}, rise. */
 (function () {
   const W = window.World = { id: "", master: true, heroes: {}, props: [], items: [], turn: { id: "", round: 1 }, rand: Math.random, get me() { return W.heroes[W.id] || null; }, list: () => Object.values(W.heroes), get mine() { return !!W.me && W.goes(W.me) && !W.me.down; } };
   W.goes = h => h.at === "hall" && h.id === W.turn.id; W.here = () => W.list().filter(h => W.me && h.at === W.me.at);                 // чей ход; кто рядом со мной
@@ -12,8 +12,8 @@
   const stone = (x, y, at = "hall") => (at === "town" ? Town.solid(x, y) : W.props.some(p => p.x === x && p.y === y));
   W.busy = (x, y, but, at = W.me ? W.me.at : "hall") => stone(x, y, at) || W.list().some(h => h.id !== but && h.at === at && !h.down && h.x === x && h.y === y);
   // Куда герой может дойти сейчас: клетка → путь. В городе — на Town.STEPS клеток; других обходить не надо, но встать на занятую клетку нельзя, и углы домов не срезаются.
-  W.routes = (h, dash) => {
-    if (h.at === "town") { const m = GameMap.reach(h, Town.STEPS, Town.solid, Town.N, true); for (const o of W.list()) if (o.at === "town" && o.id !== h.id) m.delete(o.x + "," + o.y); return m; }
+  W.routes = (h, dash, steps = Town.STEPS) => {
+    if (h.at === "town") { const m = GameMap.reach(h, steps, Town.solid, Town.N, true); for (const o of W.list()) if (o.at === "town" && o.id !== h.id) m.delete(o.x + "," + o.y); return m; }
     return GameMap.reach(h, (dash ? Data.dash(h.hero) : Data.speed(h.hero)) - h.moved, (x, y) => W.busy(x, y, h.id, "hall"));
   };
   // Герой из чужих рук: берём только известные поля и только допустимые значения.
@@ -32,6 +32,13 @@
   };
   W.snapshot = () => ({ heroes: W.heroes, props: W.props.map(({ id, kind, x, y, hp }) => ({ id, kind, x, y, hp })), items: W.items, turn: W.turn });
   W.load = (id, s) => { W.id = id; W.master = false; W.heroes = {}; for (const h of Object.values(s.heroes)) W.heroes[h.id] = { ...h, hero: W.clean(h.hero) }; W.props = s.props.filter(p => Props.KIND[p.kind]).map(p => ({ ...p, name: Props.KIND[p.kind].name })); W.items = s.items; W.turn = s.turn; };
+
+  // Сохранение: весь мир одним объектом и обратно. Город мог измениться с новой версией — кто оказался в стене, встаёт рядом. Остальные герои ждут своих игроков.
+  W.pack = () => ({ ...W.snapshot(), done: [...done], seq });
+  W.unpack = (id, s) => {
+    W.load(id, JSON.parse(JSON.stringify(s))); W.master = true; done = new Set(s.done); seq = s.seq;
+    for (const h of W.list()) { if (!Object.hasOwn(Places, h.at)) h.at = "hall"; h.off = h.id !== id; h.stance = false; h.bag = h.bag.filter(k => Data.weapon(k)); if (!h.down && W.busy(h.x, h.y, h.id, h.at)) Object.assign(h, spot(h.at, { x: h.x, y: h.y })); } W.settle();
+  };
 
   /* ===== линия атаки =====
      Прямая между центрами клеток. Если она идёт через занятую клетку насквозь (отрезок внутри клетки длиннее CORE), путь закрыт: full — ближайшая преграда.
@@ -66,9 +73,9 @@
   const needBonus = h => { if (h.bonus) fail("Доп. действие в этом ходу уже потрачено."); };
 
   const RULE = {
-    walk(h, { to, dash }) {
+    walk(h, { to, dash, run }) {
       const town = h.at === "town"; if (dash) { if (town) fail("В городе можно только ходить."); needBonus(h); if (h.mp < Data.DASH.mp) fail("Не хватает маны."); }
-      const path = to && W.routes(h, dash).get(to.x + "," + to.y); if (!path) fail("Туда не пройти."); if (town) return { from: { x: h.x, y: h.y }, path, dash: false, me: { x: to.x, y: to.y, stance: false } };
+      const key = to && to.x + "," + to.y, path = to && ((town && far(h, to) === 1 && W.routes(h, false, 1).get(key)) || W.routes(h, dash).get(key)); if (!path) fail("Туда не пройти."); if (town) return { from: { x: h.x, y: h.y }, path, dash: false, run: !!run, me: { x: to.x, y: to.y, stance: false } };
       return { from: { x: h.x, y: h.y }, path, dash: !!dash, me: { x: to.x, y: to.y, moved: dash ? 99 : h.moved + path.length, mp: r1(h.mp - (dash ? Data.DASH.mp : 0)), bonus: h.bonus || !!dash, stance: false } };
     },
     // Вход в город — с особой плитки зала в свой ход; обратно — в любой момент. Ушедший из зала ход теряет.
