@@ -4,6 +4,8 @@
    Новая область = строка в ZONES + её земля в soil. Туман: seen у героя — открытые клетки, ими же рисуются карты (atlas.js). */
 (function () {
   const N = 1000, O = Town.O, M = Town.N, SIGHT = 8, { hash, brush } = Town;
+  // Мир поделён на куски PART×PART клеток; загружены только куски не дальше RING кусков от героя (см. World.live): хотя бы 30 клеток в каждую сторону. around — их границы: [столбец, ряд, столбец, ряд].
+  const PART = 10, RING = 3, rim = v => Math.max(0, Math.min(N / PART - 1, v)), around = p => { const i = Math.floor(p.x / PART), j = Math.floor(p.y / PART); return [rim(i - RING), rim(j - RING), rim(i + RING), rim(j + RING)]; };
   window.Places = {
     hall: { name: "Тестовая комната", n: 10, start: { x: 4, y: 5 }, gate: { x: 4, y: 9 } },                 // gate — плитка, с которой входят в город
     land: { name: "Мир", n: N, start: { x: O + 24, y: O + 27 } },                                        // игра начинается на площади у фонтана
@@ -82,7 +84,8 @@
       c[r] |= b; if (c[r] === -1 && c.every(v => v === -1)) s[key] = 1; if (Land.onOpen) Land.onOpen(h, x, y);
     }
   }
-  const opened = (h, f) => { for (const [k, c] of Object.entries(h.seen || {})) { const [i, j] = k.split(",").map(Number); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if ((c === 1 || c[y] >>> x & 1) && inside(i * 32 + x, j * 32 + y)) f(i * 32 + x, j * 32 + y); } };
+  // Открытые клетки одного квадрата k — по одной в f.
+  const opened = (seen, k, f) => { const c = seen[k], [i, j] = k.split(",").map(Number); if (c) for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if ((c === 1 || c[y] >>> x & 1) && inside(i * 32 + x, j * 32 + y)) f(i * 32 + x, j * 32 + y); };
 
-  window.Land = { N, O, M, SIGHT, ZONES, WILD, zone, place, soil, thing, solid, inside, paint, tint, seen, reveal, opened, onOpen: null };
+  window.Land = { N, O, M, PART, SIGHT, around, ZONES, WILD, zone, place, soil, thing, solid, inside, paint, tint, seen, reveal, opened, onOpen: null };
 })();

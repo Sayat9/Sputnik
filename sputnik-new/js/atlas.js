@@ -10,14 +10,16 @@
   }
 
   /* ===== открытая часть мира ===== */
-  const { N, O, M } = Land, edge = O % M, col = v => Math.floor((v - edge) / M), tiles = new Map(); let small, fog, sg, fg, owner = null, parts = new Map(), late = false, count = 0;
-  // parts — области, где что-то открыто: сколько клеток и их середина (туда ставится название).
+  const { N, O, M } = Land, edge = O % M, col = v => Math.floor((v - edge) / M), tiles = new Map(); let small, fog, sg, fg, owner = null, parts = new Map(), built = new Set(), late = false, count = 0;
+  // Точечная карта собирается квадратами тумана 32×32 и только там, куда смотрят: built — готовые. parts — области, где что-то открыто: сколько клеток и их середина (туда ставится название).
   const open = (x, y) => { sg.fillStyle = Land.tint(x, y); sg.fillRect(x, y, 1, 1); fg.clearRect(x, y, 1, 1); const k = col(x) + "," + col(y), p = parts.get(k) || { n: 0, x: 0, y: 0 }; p.n++; p.x += x; p.y += y; parts.set(k, p); count++; };
-  Land.onOpen = (h, x, y) => { if (owner && h.seen === owner) open(x, y); };
+  Land.onOpen = (h, x, y) => { if (owner && h.seen === owner) { if (built.has((x >> 5) + "," + (y >> 5))) open(x, y); else count++; } };
+  // Собрать квадраты в клетках [a0, a1) × [b0, b1), не дольше 8 мс за кадр. true — осталось ещё.
+  const build = (a0, b0, a1, b1) => { const t = performance.now(); for (let j = b0 >> 5; j <= (b1 - 1) >> 5; j++) for (let i = a0 >> 5; i <= (a1 - 1) >> 5; i++) { const k = i + "," + j; if (built.has(k) || !owner[k]) continue; if (performance.now() - t > 8) return true; built.add(k); Land.opened(owner, k, open); } return false; };
   // Другой герой или загруженное сохранение — собираем заново.
   function sync() {
     const h = World.me; if (owner && h.seen === owner) return; if (!small) { small = sheet(N); fog = sheet(N); sg = small.getContext("2d"); fg = fog.getContext("2d"); }
-    owner = h.seen || (h.seen = {}); parts = new Map(); count = 0; sg.clearRect(0, 0, N, N); fg.fillStyle = "#0d0a08"; fg.fillRect(0, 0, N, N); Land.opened(h, open);
+    owner = h.seen || (h.seen = {}); parts = new Map(); built = new Set(); count = 0; sg.clearRect(0, 0, N, N); fg.fillStyle = "#0d0a08"; fg.fillRect(0, 0, N, N);
   }
   // Плитка области; за один кадр рисуется не больше одной новой, пока её нет — видна точечная карта.
   function tile(k) {
@@ -26,11 +28,12 @@
     tiles.set(k, cv); if (tiles.size > TILES) tiles.delete(tiles.keys().next().value); return cv;
   }
   function world(x, cx, cy, z, X, Y) {
-    sync(); late = false; let wait = false; const W = x.canvas.width, H = x.canvas.height, sx = cx - W / z / 2, sy = cy - H / z / 2, list = [];
+    sync(); late = false; const W = x.canvas.width, H = x.canvas.height, sx = cx - W / z / 2, sy = cy - H / z / 2, list = [];
     // точечный рисунок: только видимая часть, с запасом в две клетки — для мягких краёв
     const a0 = Math.max(0, Math.floor(sx) - 2), b0 = Math.max(0, Math.floor(sy) - 2), a1 = Math.min(N, Math.ceil(sx + W / z) + 2), b1 = Math.min(N, Math.ceil(sy + H / z) + 2), dots = img => { if (a1 > a0 && b1 > b0) x.drawImage(img, a0, b0, a1 - a0, b1 - b0, X(a0), Y(b0), (a1 - a0) * z, (b1 - b0) * z); };
+    let wait = a1 > a0 && b1 > b0 && build(...[a0, b0].map(v => Math.max(0, col(v) * M + edge)), ...[a1, b1].map(v => Math.min(N, (col(v - 1) + 1) * M + edge)));                 // области целиком: иначе середина, где стоит название, прыгала бы
     for (let j = col(sy); j <= col(sy + H / z); j++) for (let i = col(sx); i <= col(sx + W / z); i++) if (parts.has(i + "," + j)) list.push([i + "," + j, i * M + edge, j * M + edge]);
-    x.imageSmoothingEnabled = false; dots(small); x.strokeStyle = "#3a2c1c"; x.lineWidth = Math.max(1, dpr()); x.strokeRect(X(0), Y(0), N * z, N * z); if (z < NEAR || list.length > TILES) return false;
+    x.imageSmoothingEnabled = false; dots(small); x.strokeStyle = "#3a2c1c"; x.lineWidth = Math.max(1, dpr()); x.strokeRect(X(0), Y(0), N * z, N * z); if (z < NEAR || list.length > TILES) return wait;
     x.imageSmoothingEnabled = z < Q; x.imageSmoothingQuality = "high"; for (const [k, a, b] of list) { const cv = tile(k); if (!cv) { wait = true; continue; } const l = Math.round(X(a)), t = Math.round(Y(b)); x.drawImage(cv, l, t, Math.round(X(a + M)) - l, Math.round(Y(b + M)) - t); }
     x.imageSmoothingEnabled = true; dots(fog); x.imageSmoothingEnabled = false; return wait;
   }

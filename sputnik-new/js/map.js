@@ -19,7 +19,7 @@
     const x = canvas.getContext("2d"), me = new Proxy({}, { get: (o, k) => World.me[k], set: (o, k, v) => { World.me[k] = v; return true; } }), vis = new Map(), shakes = new Map(), ghosts = new Map(), veiled = new Set(); let raf = 0, last = 0, base = null, C = 32, ox = 0, oy = 0, S = 1, dpr = 1, move = null, dash = false, wait = false, dead = false, atk = null, bits = [];
     // ghosts — разрушенные предметы, пока удар не дошёл; veiled — лежащее, которое ещё не упало.
     const V = id => vis.get(id) || (vis.set(id, { walk: null, blow: null, ready: 0, side: 0, hold: null }), vis.get(id)), mine = () => V(World.id);                 // что показывает карта: ходьба, удар, стойка каждого героя
-    const wide = () => !!World.me && World.me.at === "land", props = () => World.things(World.me ? World.me.at : "hall"), chunks = new Map(), cam = { x: 0, y: 0, free: false, chase: false }; let drag = null, cw = 0, ch = 0;
+    const wide = () => !!World.me && World.me.at === "land", props = () => World.things(World.me ? World.me.at : "hall"), PART = Land.PART, chunks = new Map(), cam = { x: 0, y: 0, free: false, chase: false }; let drag = null, cw = 0, ch = 0;
     const propAt = p => props().find(q => q.x === p.x && q.y === p.y) || !wide() && World.here().find(h => h.id !== World.id && !h.down && h.x === p.x && h.y === p.y), far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
     function layout() {
@@ -36,21 +36,21 @@
     // Где герой на экране: в пути — между клетками.
     const PACE = v => (v.run ? 140 : v.wide ? 210 : 300), GAIT = v => (v.run ? .75 : .5), ends = w => (w ? w.t0 + w.path.length * PACE(w) : 0);                 // миллисекунд на клетку; шагов ногами на клетку; когда дойдёт
     function where(h, now = performance.now()) { const w = V(h.id).walk; if (!w) return { x: h.x, y: h.y }; const u = Math.max(0, now - w.t0) / PACE(w), i = Math.floor(u); if (i >= w.path.length) return { x: h.x, y: h.y }; const a = i ? w.path[i - 1] : w.from, b = w.path[i], k = u - i; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; }
-    // Камера большого мира: за героем, а после сдвига пальцем — где оставили. Чуть заходит за край, чтобы имя и кнопки не закрывали клетки.
+    // Камера большого мира: за героем, а после сдвига пальцем — где оставили, но не дальше загруженных кусков. У края мира чуть заходит за него, чтобы имя и кнопки не закрывали клетки.
     function look(dt, now) {
-      const p = where(World.me, now), T = TOP * dpr / S, L = LOW * dpr / S, z = Land.N * C;
+      const p = where(World.me, now), T = TOP * dpr / S, L = LOW * dpr / S, [i0, j0, i1, j1] = Land.around(World.me), end = Math.ceil(Land.N / PART) - 1;
       if (!cam.free) { const d = Math.hypot(p.x - cam.x, p.y - cam.y); if (cam.chase && settings().anim && d > .12 && d < 40) { const k = Math.min(1, dt * 9 + .02); cam.x += (p.x - cam.x) * k; cam.y += (p.y - cam.y) * k; } else { cam.x = p.x; cam.y = p.y; cam.chase = false; } }
-      const fit = (c, size, a, b) => (z + a + b <= size ? (size - z) / 2 : Math.max(size - z - b, Math.min(a, c))), my = (T + ch - L * .5) / 2; ox = Math.round(fit(cw / 2 - (cam.x + .5) * C, cw, C * .5, C * .5)); oy = Math.round(fit(my - (cam.y + .5) * C, ch, T, L));
+      const fit = (c, size, from, to, a, b) => { const lo = size - (to + 1) * PART * C - (to === end ? b : 0), hi = (from ? 0 : a) - from * PART * C; return lo > hi ? c : Math.max(lo, Math.min(hi, c)); }, my = (T + ch - L * .5) / 2; ox = Math.round(fit(cw / 2 - (cam.x + .5) * C, cw, i0, i1, C * .5, C * .5)); oy = Math.round(fit(my - (cam.y + .5) * C, ch, j0, j1, T, L));
       if (cam.free) held();
     }
     // Камера встаёт ровно туда, что сейчас на экране (у края города она упирается).
     const held = () => { const T = TOP * dpr / S, L = LOW * dpr / S; cam.x = (cw / 2 - ox) / C - .5; cam.y = ((T + ch - L * .5) / 2 - oy) / C - .5; };
-    // Мир рисуется кусками 10×10 клеток, каждый — один раз. Соседние с экраном готовятся заранее, по одному за кадр, чтобы бег не дёргался; дальние забываются.
-    const PART = 10, part = (i, j) => { const k = i + "," + j; let cv = chunks.get(k); if (!cv) { cv = Object.assign(document.createElement("canvas"), { width: PART * C, height: PART * C }); Land.paint(cv.getContext("2d"), C, i * PART, j * PART, i * PART + PART, j * PART + PART); chunks.set(k, cv); } return cv; };
+    // Мир рисуется загруженными кусками (World.live), каждый — один раз. Соседние с экраном готовятся заранее, по одному за кадр, чтобы бег не дёргался; дальние забываются.
+    const part = (i, j) => { const k = i + "," + j; let cv = chunks.get(k); if (!cv) { cv = Object.assign(document.createElement("canvas"), { width: PART * C, height: PART * C }); Land.paint(cv.getContext("2d"), C, i * PART, j * PART, i * PART + PART, j * PART + PART); chunks.set(k, cv); } return cv; };
     function ground2() {
-      x.fillStyle = "#0d0a08"; x.fillRect(0, 0, cw, ch); const m = Math.ceil(Land.N / PART) - 1, a0 = Math.floor(-ox / C / PART), b0 = Math.floor(-oy / C / PART), a1 = Math.ceil((cw - ox) / C / PART) - 1, b1 = Math.ceil((ch - oy) / C / PART) - 1, size = chunks.size;
-      for (let j = Math.max(0, b0); j <= Math.min(m, b1); j++) for (let i = Math.max(0, a0); i <= Math.min(m, a1); i++) x.drawImage(part(i, j), ox + i * PART * C, oy + j * PART * C);
-      if (chunks.size === size) ahead: for (let j = Math.max(0, b0 - 1); j <= Math.min(m, b1 + 1); j++) for (let i = Math.max(0, a0 - 1); i <= Math.min(m, a1 + 1); i++) if (!chunks.has(i + "," + j)) { part(i, j); break ahead; }
+      x.fillStyle = "#0d0a08"; x.fillRect(0, 0, cw, ch); const on = (i, j) => World.live.has(i + "," + j), a0 = Math.floor(-ox / C / PART), b0 = Math.floor(-oy / C / PART), a1 = Math.ceil((cw - ox) / C / PART) - 1, b1 = Math.ceil((ch - oy) / C / PART) - 1, size = chunks.size;
+      for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) if (on(i, j)) x.drawImage(part(i, j), ox + i * PART * C, oy + j * PART * C);
+      if (chunks.size === size) ahead: for (let j = b0 - 1; j <= b1 + 1; j++) for (let i = a0 - 1; i <= a1 + 1; i++) if (on(i, j) && !chunks.has(i + "," + j)) { part(i, j); break ahead; }
       if (chunks.size > (a1 - a0 + 5) * (b1 - b0 + 5)) for (const k of chunks.keys()) { const [i, j] = k.split(",").map(Number); if (i < a0 - 2 || j < b0 - 2 || i > a1 + 2 || j > b1 + 2) chunks.delete(k); }
     }
     // Светящаяся плитка: вход в город и двери десяти мест.

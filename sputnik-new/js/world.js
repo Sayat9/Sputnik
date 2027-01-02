@@ -11,10 +11,15 @@
   const GOODS = W.GOODS = { arrow: n => (n === 1 ? "стрела" : `стрелы ×${n}`), spear: () => "копьё" };
   const stone = (x, y, at = "hall") => (at === "land" ? Land.solid(x, y) : W.props.some(p => p.x === x && p.y === y));
   W.busy = (x, y, but, at = W.me ? W.me.at : "hall") => stone(x, y, at) || W.list().some(h => h.id !== but && h.at === at && !h.down && h.x === x && h.y === y);
+  /* ===== загруженный мир =====
+     Загружены только куски мира (Land.PART) вокруг героев, которые сейчас в нём: у ведущего — вокруг всех, кто на связи, у игрока — вокруг него самого. live — эти куски, «столбец,ряд».
+     Остального будто нет: не рисуется, карту туда не утащить; враги появляются, ходят и считаются только в загруженных кусках (awake). */
+  W.live = new Set(); W.awake = p => W.live.has(Math.floor(p.x / Land.PART) + "," + Math.floor(p.y / Land.PART));
+  W.refresh = () => { const l = W.live = new Set(); for (const h of W.list()) if (h.at === "land" && (W.master ? !h.off : h.id === W.id)) { const [a, b, c, d] = Land.around(h); for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) l.add(i + "," + j); } };
   /* ===== бой =====
      В зале бой всегда. В большом мире — если в NEAR клетках есть враг, и на тренировочной площадке. Манекены врагами не считаются. foes — враги мира {id, x, y, …}, пока их нет.
      calm — герой в городе и не в бою: оружие убрано. */
-  W.foes = []; W.NEAR = 10; W.fight = h => h.at === "hall" || Town.yard(h) || W.foes.some(f => far(f, h) <= W.NEAR); W.calm = h => h.at === "land" && Town.inside(h) && !W.fight(h);
+  W.foes = []; W.NEAR = 10; W.fight = h => h.at === "hall" || Town.yard(h) || W.foes.some(f => far(f, h) <= W.NEAR && W.awake(f)); W.calm = h => h.at === "land" && Town.inside(h) && !W.fight(h);
   // Куда герой может дойти сейчас: клетка → путь. В большом мире — на Town.STEPS клеток; других обходить не надо, но встать на занятую клетку нельзя, и углы домов не срезаются.
   W.routes = (h, dash, steps = Town.STEPS) => {
     if (h.at === "land") { const m = GameMap.reach(h, steps, Land.solid, Land.N, true); for (const o of W.list()) if (o.at === "land" && o.id !== h.id) m.delete(o.x + "," + o.y); return m; }
@@ -31,18 +36,19 @@
   W.begin = (id, hero) => { W.id = id; W.master = true; W.heroes = {}; W.props = Props.make(); W.items = []; done = new Set(); W.turn = { id: "", round: 1 }; W.add(id, hero); };
   // Вернувшийся игрок получает своего героя как есть; новый герой с тем же id заменяет только облик и имя.
   W.add = (id, hero) => {
-    const h = W.heroes[id], c = W.clean(hero), s = Data.side(c); if (h) { h.off = false; if (["race", "gender", "look", "name"].some(k => h.hero[k] !== c[k])) h.hero = { ...c, weapon: h.hero.weapon }; return h; }
-    const n = (W.heroes[id] = { id, hero: c, at: "land", ...spot("land"), dir: 4, seen: {}, hp: s.hp, mp: s.mp, moved: 0, main: false, bonus: false, guard: false, stance: false, off: false, down: false, stuck: 0, arrows: Data.ARROWS, bag: Data.WEAPONS.map(w => w.id), tie: W.rand() }); Land.reveal(n, n.x, n.y); return n;                 // seen — открытая часть карты
+    const h = W.heroes[id], c = W.clean(hero), s = Data.side(c); if (h) { h.off = false; W.refresh(); if (["race", "gender", "look", "name"].some(k => h.hero[k] !== c[k])) h.hero = { ...c, weapon: h.hero.weapon }; return h; }
+    const n = (W.heroes[id] = { id, hero: c, at: "land", ...spot("land"), dir: 4, seen: {}, hp: s.hp, mp: s.mp, moved: 0, main: false, bonus: false, guard: false, stance: false, off: false, down: false, stuck: 0, arrows: Data.ARROWS, bag: Data.WEAPONS.map(w => w.id), tie: W.rand() }); Land.reveal(n, n.x, n.y); W.refresh(); return n;                 // seen — открытая часть карты
   };
-  W.snapshot = () => ({ heroes: W.heroes, props: W.props.map(({ id, kind, x, y, hp }) => ({ id, kind, x, y, hp })), items: W.items, turn: W.turn });
-  W.load = (id, s) => { W.id = id; W.master = false; W.heroes = {}; for (const h of Object.values(s.heroes)) W.heroes[h.id] = { ...h, hero: W.clean(h.hero) }; W.props = s.props.filter(p => Props.KIND[p.kind]).map(p => ({ ...p, name: Props.KIND[p.kind].name })); W.items = s.items; W.turn = s.turn; };
+  // Мир для игрока id: открытая карта — только его собственная, чужие ему не нужны. Без id — всё целиком, для сохранения.
+  W.card = h => ({ ...h, seen: {} }); W.snapshot = id => ({ heroes: id ? Object.fromEntries(W.list().map(h => [h.id, h.id === id ? h : W.card(h)])) : W.heroes, props: W.props.map(({ id, kind, x, y, hp }) => ({ id, kind, x, y, hp })), items: W.items, turn: W.turn });
+  W.load = (id, s) => { W.id = id; W.master = false; W.heroes = {}; for (const h of Object.values(s.heroes)) W.heroes[h.id] = { ...h, hero: W.clean(h.hero) }; W.props = s.props.filter(p => Props.KIND[p.kind]).map(p => ({ ...p, name: Props.KIND[p.kind].name })); W.items = s.items; W.turn = s.turn; W.refresh(); };
 
   // Сохранение: весь мир одним объектом и обратно. Город мог измениться с новой версией — кто оказался в стене, встаёт рядом. Остальные герои ждут своих игроков.
   W.pack = () => ({ ...W.snapshot(), done: [...done], seq });
   W.unpack = (id, s) => {
     W.load(id, JSON.parse(JSON.stringify(s))); W.master = true; done = new Set(s.done); seq = s.seq;
     for (const h of W.list()) { if (h.at === "town") { h.at = "land"; h.x += Land.O; h.y += Land.O; } if (!Object.hasOwn(Places, h.at)) h.at = "hall"; h.seen = h.seen || {};                 // town — сохранения версии 10: город был отдельным местом
-      h.off = h.id !== id; h.stance = false; h.bag = h.bag.filter(k => Data.weapon(k)); if (!h.down && W.busy(h.x, h.y, h.id, h.at)) Object.assign(h, spot(h.at, { x: h.x, y: h.y })); if (h.at === "land") Land.reveal(h, h.x, h.y); } W.settle();
+      h.off = h.id !== id; h.stance = false; h.bag = h.bag.filter(k => Data.weapon(k)); if (!h.down && W.busy(h.x, h.y, h.id, h.at)) Object.assign(h, spot(h.at, { x: h.x, y: h.y })); if (h.at === "land") Land.reveal(h, h.x, h.y); } W.refresh(); W.settle();
   };
 
   /* ===== линия атаки =====
@@ -120,10 +126,10 @@
   };
   // Событие уже решено ведущим: просто записываем итог. me — что изменилось у того, кто действовал.
   W.take = e => {
-    if (e.k === "join") { W.heroes[e.h.id] = { ...e.h, hero: W.clean(e.h.hero) }; return; } if (e.k === "leave") { delete W.heroes[e.id]; return; }
+    if (e.k === "join") { const o = W.heroes[e.h.id]; W.heroes[e.h.id] = { ...e.h, hero: W.clean(e.h.hero), seen: o ? o.seen : e.h.seen }; W.refresh(); return; } if (e.k === "leave") { delete W.heroes[e.id]; W.refresh(); return; }
     if (e.k === "turn") W.turn = { id: e.id, round: e.round }; const h = W.heroes[e.id]; if (!h) return;
-    if (e.k === "off") h.off = e.off; if (e.k === "turn") Object.assign(h, { hp: e.hp, mp: e.mp, moved: 0, main: false, bonus: false, guard: false, stance: false });
-    if (e.me) { const { weapon, ...o } = e.me; Object.assign(h, o); if (weapon) h.hero.weapon = weapon; if (h.at === "land" && (e.path || o.x != null)) for (const p of e.path || [h]) Land.reveal(h, p.x, p.y); } if (e.items) W.items = e.items;
+    if (e.k === "off") { h.off = e.off; W.refresh(); } if (e.k === "turn") Object.assign(h, { hp: e.hp, mp: e.mp, moved: 0, main: false, bonus: false, guard: false, stance: false });
+    if (e.me) { const { weapon, ...o } = e.me; Object.assign(h, o); if (weapon) h.hero.weapon = weapon; if (o.x != null) { W.refresh(); if (h.at === "land" && (W.master || e.id === W.id)) for (const p of e.path || [h]) Land.reveal(h, p.x, p.y); } } if (e.items) W.items = e.items;
     if (e.k === "blow") { if (e.t.hero != null) { const f = W.heroes[e.t.hero]; if (f) { f.hp = e.hp; f.stuck = e.stuck; if (!e.hp) { f.down = true; f.guard = f.stance = false; } } } else { const p = W.props.find(q => q.id === e.t.prop); if (p) { p.hp = e.hp; if (!e.hp) W.props = W.props.filter(q => q !== p); } } }
   };
 })();

@@ -27,7 +27,7 @@
   N.handle("hello", (d, link) => {
     if (N.role !== "host" || !d) return { error: "closed" }; if (d.ver !== N.ver) return { error: "version" };
     const pid = /^p[A-Z0-9]{6}$/.test(d.pid) ? d.pid : N.newPid(); if (banned[pid]) return { error: "banned" }; if (!World.heroes[pid] && World.list().length >= MAX) return { error: "full" };
-    const h = World.add(pid, d.hero); N.bind(link, pid, h.hero.name); share({ k: "join", h }); all(World.settle()); return { pid, world: World.snapshot() };
+    const h = World.add(pid, d.hero); N.bind(link, pid, h.hero.name); share({ k: "join", h: World.card(h) }); all(World.settle()); return { pid, world: World.snapshot(pid) };
   });
   N.handle("cmd", (c, link, p) => { if (N.role !== "host" || !p) throw new Error("Нет комнаты."); all(World.act(p.pid, c)); return true; });
   N.handle("bye", (d, link, p) => { if (N.role === "host" && p) { link.onclose = null; link.close(); drop(p.pid); } });
