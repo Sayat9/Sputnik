@@ -1,7 +1,7 @@
 /* Большой мир (Land): 1000×1000 клеток, город ровно в середине, вокруг — области 50×50. Дальше пока пусто: заполняем по ходу.
    Координаты общие для всего мира; город (town.js) внутри себя считает от своего угла, наружу отдаёт общие.
    Ничего не хранится в таблицах: что лежит на клетке, считают soil (земля) и thing (предмет) — одинаково у всех игроков.
-   Новая область = строка в ZONES + её земля в soil. Туман: seen у героя — открытые клетки, ими же рисуются карты (atlas.js). */
+   Новая область = строка в ZONES + её земля в soil. Приметы внутри областей (дом фермера, озеро, лагерь) — в sights.js. Туман: seen у героя — открытые клетки, ими же рисуются карты (atlas.js). */
 (function () {
   const N = 1000, O = Town.O, M = Town.N, SIGHT = 8, { hash, brush } = Town;
   // Мир поделён на куски PART×PART клеток; загружены только куски не дальше RING кусков от героя (см. World.live): хотя бы 30 клеток в каждую сторону. around — их границы: [столбец, ряд, столбец, ряд].
@@ -21,10 +21,10 @@
   const place = h => (h.at === "hall" ? Places.hall.name : h.at === "town" ? "Город" : zone(h.x, h.y).name);                 // at town — из сохранений до большого мира
 
   /* ===== земля =====
-     w — пшеница, m — межа между наделами, g — луг, r — камни, d — дорога от ворот, v — пусто. В городе — "". */
+     w — пшеница, m — межа между наделами, g — луг, r — камни, d — дорога от ворот, v — пусто; у примет ещё e, s, a, p, b, o (см. sights.js). В городе — "". */
   const wave = (x, y, k) => { const i = Math.floor(x), j = Math.floor(y), f = t => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), a = hash(i, j, k), b = hash(i + 1, j, k), c = hash(i, j + 1, k), d = hash(i + 1, j + 1, k); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; };
   function soil(x, y) {
-    const i = part(x), j = part(y), p = x - O, q = y - O; if (!i && !j) return ""; if (Math.abs(i) > 1 || Math.abs(j) > 1) return "v";
+    const i = part(x), j = part(y), p = x - O, q = y - O; if (!i && !j) return ""; if (Math.abs(i) > 1 || Math.abs(j) > 1) return "v"; const own = Sights.soil(x, y); if (own) return own;
     const out = (v, s) => (s > 0 ? v - M + 1 : -v);                                                       // сколько клеток от города
     if ((!i && (p === 24 || p === 25) && out(q, j) < 46 + hash(x, y, 21) * 5) || (!j && (q === 24 || q === 25) && out(p, i) < 46 + hash(x, y, 21) * 5)) return "d";
     let k = !i ? (j < 0 ? "w" : "r") : "g";
@@ -35,19 +35,20 @@
   const plot = (x, y) => { const v = hash(Math.floor(x / 13), Math.floor(y / 10), 51); return v < .2 ? 2 : v < .42 ? 1 : 0; };                 // надел: 0 — спелый, 1 — зелёный, 2 — сжатый
   // Предмет на клетке — не больше одного на квадрат 5×5 и не у его края: два предмета никогда не касаются, и запереть проход они не могут.
   function thing(x, y) {
-    const i = Math.floor(x / 5), j = Math.floor(y / 5); if (x - i * 5 !== 1 + Math.floor(hash(i, j, 41) * 3) || y - j * 5 !== 1 + Math.floor(hash(i, j, 42) * 3)) return "";
+    const own = Sights.thing(x, y); if (own != null) return own; const i = Math.floor(x / 5), j = Math.floor(y / 5); if (x - i * 5 !== 1 + Math.floor(hash(i, j, 41) * 3) || y - j * 5 !== 1 + Math.floor(hash(i, j, 42) * 3)) return "";
     const v = hash(i, j, 43); switch (soil(x, y)) { case "g": return v < .32 ? "tree" : v < .36 ? "stump" : ""; case "r": return v < .28 ? "boulder" : v < .5 ? "stones" : ""; case "w": return plot(x, y) === 2 && v < .7 ? "hay" : ""; default: return ""; }
   }
   const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N, solid = (x, y) => !inside(x, y) || (Town.inside({ x, y }) ? Town.solid(x, y) : !!thing(x, y));
+  const tall = (x, y) => solid(x, y) && (!inside(x, y) || Town.inside({ x, y }) || !Sights.LOW.has(thing(x, y)));                 // закрывает выстрел: над водой и забором стрела пролетает
 
   /* ===== отрисовка: клетки [x0, x1) × [y0, y1) мира на холст g, C пикселей на клетку. plain — для карты: без значков на крышах ===== */
   const WHEAT = [["#8f6a24", ["#c2933a", "#d2a546", "#b3842f"], "#efcf78"], ["#6c682a", ["#8f8b38", "#a19a44", "#7f7a30"], "#c9bd62"]], FLOWERS = { west: ["#d8c45c", "#e6dac0"], other: ["#c9d0d8", "#b9789a"] };
-  const COAT = { g: 4, w: 3, r: 2, m: 1, d: 1, v: 0 }, FRINGE = { g: "#4d5a33", w: "#b3842f", r: "#6d675d", m: "#75603f", d: "#75603f" };                 // чья кромка ложится поверх соседа
+  const COAT = { g: 4, w: 3, r: 2, s: 1.5, m: 1, d: 1, e: 1, b: 1, o: 1, v: 0, a: 0, p: 1 }, FRINGE = { g: "#4d5a33", w: "#b3842f", r: "#6d675d", s: "#bda269", m: "#75603f", d: "#75603f" };                 // чья кромка ложится поверх соседа
   function paint(g, C, x0, y0, x1, y1, plain) {
-    const { px, u, fine, grass, dirt, tree, hay } = brush(g, C), X = x => (x - x0) * C, Y = y => (y - y0) * C, w = x1 - x0 + 2, map = []; for (let j = y0 - 1; j <= y1; j++) for (let i = x0 - 1; i <= x1; i++) map.push(inside(i, j) ? soil(i, j) : "#"); const at = (i, j) => map[(j - y0 + 1) * w + i - x0 + 1];
+    const B = brush(g, C), { px, u, fine, grass, dirt, tree, hay } = B, X = x => (x - x0) * C, Y = y => (y - y0) * C, w = x1 - x0 + 2, map = []; for (let j = y0 - 1; j <= y1; j++) for (let i = x0 - 1; i <= x1; i++) map.push(inside(i, j) ? soil(i, j) : "#"); const at = (i, j) => map[(j - y0 + 1) * w + i - x0 + 1];
     for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
       const a = X(i), b = Y(j), k = at(i, j); if (!k) continue;
-      if (k === "#") px("#0d0a08", a, b, C, C);
+      if (k === "#") px("#0d0a08", a, b, C, C); else if (Sights.SOIL[k]) Sights.SOIL[k](B, C, i, j, a, b);
       else if (k === "g") {
         grass(i, j, a, b); const v = wave(i / 7, j / 7, 61), c = FLOWERS[i < O ? "west" : "other"][hash(Math.floor(i / 9), Math.floor(j / 9), 62) > .5 ? 1 : 0];
         if (v > .6) for (let n = 0; n < (fine ? 4 : 1); n++) { const A = a + hash(i * 5 + n, j, 63) * (C - 3 * u), B = b + hash(i, j * 5 + n, 64) * (C - 4 * u); px("#3c4828", A + u / 2, B + u, u, u * 2); px(c, A, B, u * 2, u * 2); }
@@ -64,14 +65,14 @@
       else { px(["#4a4337", "#473f34", "#4d463a"][Math.floor(hash(i, j, 81) * 3)], a, b, C, C); for (let n = 0; n < (fine ? 4 : 1); n++) px(hash(n, i, j) > .5 ? "#564e40" : "#3d372d", a + hash(i * 4 + n, j, 82) * (C - 2 * u), b + hash(i, j * 4 + n, 83) * (C - u), u * 2, u); }
     }
     // рваный край: земля «старше» заходит на соседнюю
-    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) { const k = at(i, j); if (!k || k === "#") continue; for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const o = at(i + dx, j + dy); if (!o || o === "#" || !(COAT[o] > COAT[k])) continue; for (let n = 0; n < (fine ? 7 : 2); n++) { const v = hash(i * 7 + n, j * 7 + dx * 2 + dy, 91) * (C - 3 * u), z = u * (1 + Math.floor(hash(n, i, j) * (fine ? 5 : 2))); px(FRINGE[o], dx ? X(i) + (dx > 0 ? C - z : 0) : X(i) + v, dy ? Y(j) + (dy > 0 ? C - z : 0) : Y(j) + v, dx ? z : 3 * u, dy ? z : 3 * u); } } }
-    for (let j = y0 - 1; j <= y1; j++) for (let i = x0 - 1; i <= x1; i++) { const t = inside(i, j) && at(i, j) && thing(i, j); if (!t) continue; const a = X(i), b = Y(j); if (t === "tree") tree(i, j, a, b); else if (t === "hay") hay(a, b); else { const s = Figure.prop(t, C); g.drawImage(s, Math.round(a + C / 2 - s.width / 2), Math.round(b + C / 2 - s.height / 2)); } }
-    const a = Math.max(x0, O), b = Math.max(y0, O), c = Math.min(x1, O + M), d = Math.min(y1, O + M); if (a >= c || b >= d) return;
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) { const k = at(i, j); if (!k || k === "#") continue; for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const o = at(i + dx, j + dy); if (!o || o === "#" || !(COAT[o] > COAT[k]) || !FRINGE[o]) continue; for (let n = 0; n < (fine ? 7 : 2); n++) { const v = hash(i * 7 + n, j * 7 + dx * 2 + dy, 91) * (C - 3 * u), z = u * (1 + Math.floor(hash(n, i, j) * (fine ? 5 : 2))); px(FRINGE[o], dx ? X(i) + (dx > 0 ? C - z : 0) : X(i) + v, dy ? Y(j) + (dy > 0 ? C - z : 0) : Y(j) + v, dx ? z : 3 * u, dy ? z : 3 * u); } } }
+    for (let j = y0 - 1; j <= y1; j++) for (let i = x0 - 1; i <= x1; i++) { const t = inside(i, j) && at(i, j) && thing(i, j); if (!t) continue; const a = X(i), b = Y(j); if (t === "tree") tree(i, j, a, b); else if (t === "hay") hay(a, b); else if (t === "fence") Sights.fence(B, C, i, j, a, b); else { const q = Sights.look(t, i, j), s = q && Figure.prop(q, C); if (s) g.drawImage(s, Math.round(a + C / 2 - s.width / 2), Math.round(b + C / 2 - s.height / 2)); } }
+    Sights.paint(g, B, C, x0, y0, x1, y1); const a = Math.max(x0, O), b = Math.max(y0, O), c = Math.min(x1, O + M), d = Math.min(y1, O + M); if (a >= c || b >= d) return;
     g.save(); g.beginPath(); g.rect(X(a), Y(b), (c - a) * C, (d - b) * C); g.clip(); g.translate(X(a), Y(b)); Town.paint(g, C, a - O, b - O, c - O, d - O, plain); g.restore();
   }
   // Цвет клетки одной точкой — для карты издалека.
   const TINT = { g: "#4f5c35", r: "#6d675d", m: "#7a673f", d: "#8a7450", v: "#453e32" }, LUMP = { tree: "#33431f", stump: "#6b5a35", boulder: "#8f8a80", stones: "#857f74", hay: "#dcb95f" };
-  const tint = (x, y) => { if (Town.inside({ x, y })) return Town.tint(x, y); const t = thing(x, y), k = soil(x, y); return t ? LUMP[t] : k === "w" ? ["#bd9138", "#8c8738", "#957b48"][plot(x, y)] : TINT[k]; };
+  const tint = (x, y) => { if (Town.inside({ x, y })) return Town.tint(x, y); const own = Sights.tint(x, y); if (own) return own; const t = thing(x, y), k = soil(x, y); return t ? LUMP[t] : k === "w" ? ["#bd9138", "#8c8738", "#957b48"][plot(x, y)] : TINT[k]; };
 
   /* ===== туман =====
      seen — квадраты 32×32: «столбец,ряд» → 32 числа (бит = клетка) или 1, если квадрат открыт весь. Открывают шаги героя (World.take), поэтому у ведущего и игрока выходит одно и то же.
@@ -87,5 +88,5 @@
   // Открытые клетки одного квадрата k — по одной в f.
   const opened = (seen, k, f) => { const c = seen[k], [i, j] = k.split(",").map(Number); if (c) for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if ((c === 1 || c[y] >>> x & 1) && inside(i * 32 + x, j * 32 + y)) f(i * 32 + x, j * 32 + y); };
 
-  window.Land = { N, O, M, PART, SIGHT, around, ZONES, WILD, zone, place, soil, thing, solid, inside, paint, tint, seen, reveal, opened, onOpen: null };
+  window.Land = { N, O, M, PART, SIGHT, around, ZONES, WILD, zone, place, soil, thing, solid, tall, sight: Sights.covers, DENS: Sights.dens, inside, paint, tint, seen, reveal, opened, onOpen: null };
 })();

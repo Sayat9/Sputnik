@@ -1,4 +1,4 @@
-/* Движок рисования фигурок: примитивы, оружие, головы, торсы, облик рас. Перенесён из Sputnik (app/assets/js/battle-top.js), без монстров.
+/* Движок рисования фигурок: примитивы, оружие, головы, торсы, облик рас. Перенесён из Sputnik (app/assets/js/battle-top.js); звери, птицы и рой — в beasts.js.
    Фигурка — вид сверху, смотрит вверх (−y), клетка — поле 100×100 с центром в нуле. Позы тела и сборка — в figure.js. */
 (function () {
   const TAU = Math.PI * 2, RAD = Math.PI / 180, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, O = "#171009";
@@ -27,6 +27,7 @@
   const glow = (x, y, r, col, a = 1) => A(a, () => E(x, y, r, r, "*" + col.replace(/^[!*]/, ""), 0));
   const rag = memo((cx, cy, rx, ry, n = 13, j = .2, seed = 3) => { const r = rnd(seed), a = []; for (let i = 0; i < n * 2; i++) { const t = i / (n * 2) * TAU, k = i % 2 ? 1 + j * (.5 + r() * .8) : 1 - j * .25; a.push(`${r1(cx + cos(t) * rx * k)} ${r1(cy + sin(t) * ry * k)}`); } return "M" + a.join("L") + "Z"; });
   const limb = (pts, w, col) => { line(pts, O, w + 2.8); line(pts, col, w); line(pts.map(p => [p[0] - w * .17, p[1] - w * .12]), tone(col, .38), w * .3, .5); };
+  const claws = (x, y, a, n, l, col, w = 1.6) => { for (let q = 0; q < 2; q++) { c.strokeStyle = q ? col : O; c.lineWidth = q ? w : w + 1.6; c.beginPath(); for (let i = 0; i < n; i++) { const t = a + (i - (n - 1) / 2) * .42; c.moveTo(x + cos(t) * 2, y + sin(t) * 2); c.lineTo(x + cos(t) * l, y + sin(t) * l); } c.stroke(); } };
   const eyes = (x, y, col, r = 1.6) => two(m => { E(m * x, y, r * 1.1, r, "!" + col, O, .8); }), eyesG = eyes;
   const shard = (x, y, a, l, w = 3, col = "#9a6bf0", s = O) => G(x, y, a, () => { P(`M${-w} 0L${r1(-w * .8)} ${r1(-l * .62)}L0 ${-l}L${r1(w * .8)} ${r1(-l * .62)}L${w} 0Z`, col, s, 1.1); L(`M0 ${-l}L${r1(-w * .15)} 0`, tone(col, .6), .9, .7); });
   const rivets = (pts, col = "#e2d6b8", r = .9) => { for (const [x, y] of pts) E(x, y, r, r, "!" + col, 0); };
@@ -116,6 +117,7 @@
       if (o.hog) { E(0, -w * .5 - l, q * .72, q * .5, "#a56a5c", O, 1.2); two(m => E(m * q * .28, -w * .5 - l, 1, 1.2, "!#2a120e", 0)); } else E(0, -w * .5 - l + .6, q * .38, q * .3, "!" + (o.nose || "#15100d"), 0);
       if (o.skullf) { L(`M0 ${-w * .5 - l + 4}L0 ${-w * .2}`, tone(f, -.6), 1.4); two(m => E(m * w * .45, -w * .62, 2.6, 2, "!#0d1320", O, .8)); } else L(`M0 ${-w * .5 - l + 4}L0 ${-w * .3}`, tone(f, -.45), 1.6, .5);
       (o.eg ? eyesG : eyes)(w * .48, -w * .68, o.eye || "#ffb52e", o.er || 1.6); if (o.wh) two(m => { for (const a of [-3, 0, 3]) L(`M${m * q * .5} ${r1(-w * .5 - l * .8)}L${m * (q + 9)} ${r1(-w * .5 - l * .8 + a)}`, "#e6dccb", .8, .8); }); },
+    bird: (s, o) => { const l = o.bk || 13; P(rag(0, 0, 8.6, 9.4, 13, .12, 5), o.sk); P(`M-3.4 -7Q-3 ${-7 - l * .8} 0 ${-8 - l}Q3 ${-7 - l * .8} 3.4 -7Z`, o.beak || "#2a2622", O, 1.3); L(`M0 -8L0 ${-4 - l}`, tone(o.beak || "#2a2622", .4), 1, .6); if (o.crest) two(m => P(`M${m * 2} 0L${m * 6} 12L${m * 7} -1Z`, o.crest, O, 1)); eyes(4.6, -4.6, o.eye || "#ffd23a", 1.5); },
     drag: (s, o) => { HD.beast(s, { hw: 9, hl: 15, sw: 6, ear: "", hj: 0, ...o }); HORN.back(o.hn || "#d9caa2"); two(m => P(`M${m * 7} -2L${m * 14} 3L${m * 8} 5Z`, tone(o.sk, -.25), O, 1.1)); L("M0 -10L0 8", tone(o.sk, -.5), 1.8, .6); },
   };
   const wing = {
@@ -157,8 +159,9 @@
     darkfairy: { sk: "#8f80a8", hd: "hair", ears: "elf", el: 20, z: .97, wd: 16.4, aw: 4.6, cloth: "#40364e", eye: "#d8c0ff", v: [{ hs: "long", hc: "#e4e2ea", cape: "#2f2844" }, { hs: "mess", hc: "#dcdae2", cape: "#43294a" }, { hs: "short", hc: "#1f1a24", knot: 1, cape: "#322a30" }], f: [{ hs: "long", hc: "#33305a", cape: "#2f2a50", wing: ["bug", "#a88aff", 30] }, { hs: "long", hc: "#241c2a", cape: "#4a2444" }, { hs: "mess", hc: "#d0ccd8", band: "#7a3a5a", cape: "#5a2c4a" }] },
     dragon: { sk: "#c89a74", hd: "hair", z: 1.05, wd: 20, dp: 12, aw: 6.2, cloth: "#5a4632", v: [{ hs: "short", hc: "#2f211a", horns: ["ram", "#7a6852"], pad: ["#6a4c34", "fur"], cape: "#4a3424" }, { hs: "short", hc: "#2f211a", horns: ["ram", "#7a6852"], pad: ["#6a4c34", "fur"], cape: "#4a3424" }, { hd: "drag", sk: "#d6cdbe", hn: "#a8987e", beard: "#e6e2da", bl: 2, eye: "#ffc04a", cape: "#5a5238" }], f: [{ hs: "long", hc: "#a8401c", horns: ["small", "#8a6a4e"], cape: "#7a2c20" }, { hd: "drag", sk: "#4f8a54", hn: "#c8b47a", eye: "#ffd23a", cape: "#c8b88e" }, { hd: "drag", sk: "#b0402e", hn: "#6a4a3e", eye: "#ffd23a", cape: "#6a2420" }] },
     dwarf: { sk: "#c88f6c", hd: "hair", z: .94, wd: 21, dp: 13, aw: 7, cloth: "#6a4c34", v: [{ hs: "short", hc: "#8a3f1e", beard: "#9a4a22", bl: 2 }, { hd: "helm", hc: "#8a7450", open: 1, beard: "#c0601e", bl: 2, eye: "", face2: () => { glow(0, -8, 9, "#ffdf8a", .8); E(0, -8, 3, 2.6, "#ffe9a8", O, 1.1); } }, { hd: "helm", hc: "#9a958a", open: 1, trim: "#b08a4a", beard: "#b8b2a8", bl: 2, eye: "" }], f: [{ hs: "long", hc: "#a8481f", braid: 1 }, { hs: "long", hc: "#2a1d18", braid: 1, cloth: "#c8b89a" }, { hs: "short", hc: "#a8a298", knot: 1, braid: 1, cloth: "#6a2a28" }] },
+    goblin: { sk: "#8b8f36", hd: "gob", ears: "gob", z: .95, wd: 17, aw: 4.8, eye: "#ffd23a", hc: "#2b1d13", ft: "#7d8131", cloth: "#5d3a22", v: [{ hs: "mohawk" }, { band: "#6d4327" }, { hs: "mohawk", band: "#4f4438", cloth: "#4d3826" }], f: [{}] },                 // монстр: 1 — с ножом, 2 — лучник, 3 — копейщик
     gnome: { sk: "#d09a78", hd: "hair", ears: "elf", el: 22, z: .84, wd: 16, aw: 4.8, cloth: "#6a4e34", v: [{ hs: "mess", hc: "#4a4038", beard: "#554a40", bl: 2, gog: "#e0b04a" }, { hs: "mess", hc: "#c0561c", gog: "#e8c060" }, { hd: "bald", beard: "#e0dcd4", bl: 2, cloth: "#a89a84" }], f: [{ hs: "mess", hc: "#a8381c", knot: 1, band: "#8a2c22" }, { hs: "mess", hc: "#7a3a8a", gog: "#e0b04a" }, { hs: "short", hc: "#a8a29c", knot: 1, cape: "#6a2424" }] },
   };
   // Всё, что нужно сборщику фигурок. use(ctx) — на каком холсте рисовать.
-  window.Art = { use: ctx => { c = ctx; c.lineJoin = c.lineCap = "round"; }, O, sin, cos, abs, mix, tone, E, P, L, LO, G, two, rag, line, limb, rivets, grad, cx: () => c, W, shieldF, bowD, quiver, head, torso, wings, it, LOOK };
+  window.Art = { use: ctx => { c = ctx; c.lineJoin = c.lineCap = "round"; }, O, RUST, sin, cos, abs, mix, ease, r1, tone, E, P, L, LO, G, A, two, rag, line, cord, claws, limb, rivets, grad, cx: () => c, W, shieldF, bowD, quiver, head, HD, torso, wings, it, LOOK };
 })();

@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Лист моделек</title><style>body{margin:0;background:#4a4036;color:#fff;font:12px sans-serif}canvas{image-rendering:pixelated;display:block}</style>
-<script src="../js/art.js"></script><script src="../js/data.js"></script><script src="../js/figure.js"></script><script src="../js/props.js"></script>
+<script src="../js/art.js"></script><script src="../js/data.js"></script><script src="../js/figure.js"></script><script src="../js/props.js"></script><script src="../js/beasts.js"></script><script src="../js/town.js"></script><script src="../js/sights.js"></script><script src="../js/land.js"></script><script src="../js/foes.js"></script>
 <canvas id="c"></canvas><script>
-/* Проверочный лист: оружие по позам, расы, кадры ходьбы, направления. */
+/* Проверочный лист: оружие по позам, расы, кадры ходьбы, направления; монстры (покой, шаги, бег, удар, стороны); предметы. */
 const C=40,Z=3,N=18,cv=document.getElementById("c"),x=cv.getContext("2d");cv.width=N*C*1.6;cv.height=C*1.9*6;cv.style.width=cv.width*2+"px";x.fillStyle="#4a4036";x.fillRect(0,0,cv.width,cv.height);
 const H={race:"human",gender:"m",look:1,weapon:"sword"},put=(h,d,s,i,j)=>{const p=Figure.sprite(h,d,s,C);x.drawImage(p,Math.round((i+.5)*C*1.6-p.width/2),Math.round((j+.55)*C*1.9-p.height/2))};
 Object.keys(Figure.GEAR).forEach((w,i)=>{put({...H,weapon:w},0,{idle:0},i,0);put({...H,race:"barbarian",weapon:w},4,{idle:0},i,1)});
@@ -10,4 +10,7 @@ for(let i=0;i<8;i++){put(H,4,{walk:i/8},i,4);put({...H,weapon:"greatsword"},2,{w
 const c2=document.body.appendChild(document.createElement("canvas")),y=c2.getContext("2d"),V=[0,.2,.32,.4,.46,.54,.62,.8],GW=Object.keys(Figure.GEAR);c2.width=N*C*1.6;c2.height=C*2.1*9;c2.style.width=c2.width*2+"px";y.fillStyle="#4a4036";y.fillRect(0,0,c2.width,c2.height);
 GW.forEach((w,i)=>V.forEach((v,j)=>{const p=Figure.sprite({...H,weapon:w},0,v?{hit:v}:{idle:0,ready:1},C);y.drawImage(p,Math.round((j+(i%2)*9+.5)*C*1.6-p.width/2),Math.round((Math.floor(i/2)+.62)*C*2.1-p.height/2))}));
 const c3=document.body.appendChild(document.createElement("canvas")),z=c3.getContext("2d");c3.width=N*C*1.6;c3.height=70;c3.style.width=c3.width*2+"px";z.fillStyle="#75664f";z.fillRect(0,0,c3.width,70);Object.keys(Props.KIND).forEach((k,i)=>z.drawImage(Figure.prop(k,C),20+i*70,8));
+const M=Foes.LIST,c4=document.body.appendChild(document.createElement("canvas")),m=c4.getContext("2d"),W4=[...[0,.5].map(v=>[4,{idle:v,ready:0}]),[4,{idle:0,ready:1}],...[0,.125,.25,.375,.5,.625,.75,.875].map(v=>[4,{walk:v}]),...[0,.25,.5,.75].map(v=>[2,{walk:v,run:true}]),...[.15,.3,.42,.6,.8].map(v=>[2,{hit:v}]),...[0,1,2,3,5,6,7].map(d=>[d,{idle:0,ready:1}])],U=C*1.7;c4.width=W4.length*U;c4.height=M.length*U;c4.style.width=c4.width*2+"px";m.fillStyle="#5d6b3c";m.fillRect(0,0,c4.width,c4.height);
+M.forEach((k,j)=>W4.forEach(([d,st],i)=>{const p=Foes.sprite({kind:k},d,st,C);m.drawImage(p,Math.round((i+.5)*U-p.width/2),Math.round((j+.5)*U-p.height/2))}));
+const c5=document.body.appendChild(document.createElement("canvas")),a=c5.getContext("2d"),T=Object.keys(Props.ART).filter(k=>!Props.KIND[k]).map(k=>Figure.prop(k,C));c5.width=N*C*1.6;c5.height=290;c5.style.width=c5.width*2+"px";a.fillStyle="#5d6b3c";a.fillRect(0,0,c5.width,290);let X=8,Y=8,Q=0;for(const p of T){if(X+p.width>c5.width){X=8;Y+=Q+8;Q=0}a.drawImage(p,X,Y);X+=p.width+8;Q=Math.max(Q,p.height)}
 document.title="ok";</script>

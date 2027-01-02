@@ -1,8 +1,9 @@
 /* Карта: круглая (mini — кусок вокруг героя) и большая (big — двигать пальцем, менять масштаб щипком, колесом и кнопками).
    В зале — весь зал. В большом мире — только открытое героем (Land.seen), остальное закрыто туманом.
+   Монстры — красные точки, но только рядом с героем (ALARM клеток).
    Вблизи мир рисуется плитками-областями 50×50 (tile, Q пикселей на клетку), издалека — точка на клетку (small). fog — туман, точка на клетку. */
 (function () {
-  const Q = 16, TILES = 14, NEAR = 5, dpr = () => window.devicePixelRatio || 1, sheet = (w, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const Q = 16, TILES = 14, NEAR = 5, ALARM = 14, rest = () => World.here().filter(u => (u.hero ? u.id !== World.id : World.far(u, World.me) <= ALARM)), dpr = () => window.devicePixelRatio || 1, sheet = (w, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
   function hall() {
     const n = Places.hall.n, cv = sheet(n * Q), g = cv.getContext("2d"), T = ["#75664f", "#6f604b", "#7b6b54", "#6a5c48"]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { g.fillStyle = "#3a3026"; g.fillRect(i * Q, j * Q, Q, Q); g.fillStyle = T[(i * 7 + j * 5 + i * j) % 4]; g.fillRect(i * Q + 1, j * Q + 1, Q - 1, Q - 1); }
     const e = Places.hall.gate; g.fillStyle = "#f4d48e"; g.fillRect(e.x * Q + 2, e.y * Q + 2, Q - 4, Q - 4); g.fillStyle = "#2f5a78"; g.fillRect(e.x * Q + 5, e.y * Q + 5, Q - 10, Q - 10);
@@ -58,12 +59,12 @@
       }
     }
     // герои: чужие — квадрат, свой — стрелка, куда смотрит
-    for (const h of World.here()) if (h.id !== World.id) { const [a, b] = [X(h.x + .5), Y(h.y + .5)]; box("#0d0a08", a, b, pin * .45); box("#6fc3ff", a, b, pin * .3); }
+    for (const h of rest()) { const [a, b] = [X(h.x + .5), Y(h.y + .5)], k = h.hero ? 1 : .78; box("#0d0a08", a, b, pin * .45 * k); box(h.hero ? "#6fc3ff" : "#f0563c", a, b, pin * .3 * k); }
     const p = window.Game && Game.map ? Game.map.where : me; x.save(); x.translate(X(p.x + .5), Y(p.y + .5)); x.rotate(me.dir * Math.PI / 4); for (const [c, k] of [["#0d0a08", 1], ["#ffffff", .72], ["#ff6a3c", .5]]) { x.fillStyle = c; x.beginPath(); x.moveTo(0, -pin * .85 * k); x.lineTo(pin * .62 * k, pin * .62 * k); x.lineTo(0, pin * .28 * k); x.lineTo(-pin * .62 * k, pin * .62 * k); x.closePath(); x.fill(); } x.restore(); return wait;
   }
   let last = "";
   function mini(cv, force) {
-    const r = Math.round(cv.clientWidth * dpr()); if (!r) return; const at = World.me.at, p = Game.map.where, key = [at, r, p.x.toFixed(2), p.y.toFixed(2), World.me.dir, World.props.length, count, World.here().map(h => [h.x, h.y])].join(); if (key === last && !force) return;
+    const r = Math.round(cv.clientWidth * dpr()); if (!r) return; const at = World.me.at, p = Game.map.where, key = [at, r, p.x.toFixed(2), p.y.toFixed(2), World.me.dir, World.props.length, count, rest().map(h => [h.x, h.y])].join(); if (key === last && !force) return;
     if (cv.width !== r) cv.width = cv.height = r; const wide = at === "land", n = Places[at].n; last = draw(cv.getContext("2d"), at, wide ? p.x + .5 : n / 2, wide ? p.y + .5 : n / 2, wide ? r / 26 : r / (n * 1.42), Math.max(12, r / 7.5), 0) ? "" : key;
   }
 

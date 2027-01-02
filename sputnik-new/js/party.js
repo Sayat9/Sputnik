@@ -1,12 +1,20 @@
-/* WAIT — сколько ждать пропавшего игрока, прежде чем отдать его ход дальше. */
 /* Сетевая партия поверх net.js: ведущий держит мир и рассылает события, игроки шлют приказы. Перенесено из Sputnik (netglue.js) в упрощённом виде.
    Сообщения: hello (вход), cmd (приказ игрока), ev (событие мира), bye (игрок ушёл), kicked, closed. Менялся формат — увеличь Net.ver. */
 (function () {
-  const N = Net, KEY = "sputnik-new.room.v1", MAX = 8, WAIT = 15000, banned = {};
+  const N = Net, KEY = "sputnik-new.room.v1", MAX = 8, banned = {};
   const mem = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, keep = o => { try { localStorage.setItem(KEY, JSON.stringify({ ...mem(), ...o })); } catch (e) { /* без хранилища код просто не запомнится */ } };
   const awake = on => { try { if (window.LabApp && LabApp.keepAlive) LabApp.keepAlive(on); } catch (e) { /* старый установщик: связь держится, только пока игра на экране */ } };
   const P = window.Party = { on: {}, error: "", MAX, get lastCode() { return mem().code || ""; } }, tell = (k, d) => P.on[k] && P.on[k](d);
-  const all = l => l.forEach(share), share = e => { if (N.role === "host") N.broadcast("ev", e); tell("event", e); };
+  const all = l => { l.forEach(share); pace(l); }, share = e => { if (N.role === "host") N.broadcast("ev", e); tell("event", e); };
+
+  /* Часы мира — у того, кто считает правила. Монстр в бою делает следующее действие, когда карта доиграла прошлое (due); раз в LIFE мс мир живёт сам: монстры бродят, стаи возвращаются.
+     on.live — идёт ли игра: в меню время стоит. */
+  const due = {}, LIFE = 2500; let life = 0;
+  const pace = l => { const now = performance.now(); for (const e of l) for (const bid of new Set(e.k === "brawl" ? Object.values(e.set) : [e.bid || (World.unit(e.id) || {}).brawl])) if (bid) due[bid] = Math.max(now, due[bid] || 0) + World.span(e); };
+  setInterval(() => {
+    if (!World.master || !World.me || !P.on.live || !P.on.live()) return; const now = performance.now();
+    for (const [bid, b] of Object.entries(World.brawls)) if (World.foes[b.id] && now >= (due[bid] || 0)) { delete due[bid]; all(World.step(bid)); } if (now >= life) { life = now + LIFE; all(World.tick()); }
+  }, 70);
 
   // Приказ своего героя. Возвращает обещание: ошибка — ведущий не разрешил или нет связи.
   P.send = async c => { if (World.master) { all(World.act(World.id, c)); return; } await N.callHost("cmd", c, 8000); };
@@ -21,7 +29,7 @@
   };
   P.kick = pid => { const p = N.players[pid]; if (N.role !== "host" || !World.heroes[pid]) return; banned[pid] = 1; if (p && p.link) { const l = p.link; l.onclose = null; l.send("kicked"); setTimeout(() => l.close(), 300); } drop(pid); };
   const drop = pid => { delete N.players[pid]; if (World.heroes[pid]) { const e = { k: "leave", id: pid }; World.take(e); share(e); all(World.settle()); } tell("net"); };
-  P.skip = pid => { if (N.role === "host" && World.turn.id === pid) all(World.pass()); };                 // ведущий пропускает ход того, кто задумался
+  P.skip = pid => { const h = World.heroes[pid]; if (N.role === "host" && h && World.goes(h)) all(World.pass(h.at === "hall" ? "" : h.brawl)); };                 // ведущий пропускает ход того, кто задумался
 
   // ведущий
   N.handle("hello", (d, link) => {
@@ -39,7 +47,7 @@
   N.on((ev, d) => {
     if (ev === "welcome") { keep({ pid: d.pid }); World.load(d.pid, d.world); P.error = ""; tell("in"); } else if (ev === "refused") { awake(false); tell("out", NO[d.error] || "Ведущий не пустил в комнату."); }
     else if (ev === "joinerror") P.error = /could not connect to peer|ведущий не отвечает|нет ответа/i.test(d) ? "Комната не отвечает. Проверь код и что ведущий в игре. Пробую ещё…" : "Нет связи. Проверь интернет. Пробую ещё…";
-    else if (ev === "codechanged") keep({ host: d }); else if (ev === "player" && d && World.heroes[d.pid] && World.heroes[d.pid].off === d.online) { const e = { k: "off", id: d.pid, off: !d.online }; World.take(e); share(e); if (e.off) setTimeout(() => { const h = World.heroes[d.pid]; if (N.role === "host" && h && h.off) all(World.settle()); }, WAIT); }
+    else if (ev === "codechanged") keep({ host: d }); else if (ev === "player" && d && World.heroes[d.pid] && World.heroes[d.pid].off === d.online) { const e = { k: "off", id: d.pid, off: !d.online }; World.take(e); share(e); if (e.off) setTimeout(() => { const h = World.heroes[d.pid]; if (N.role === "host" && h && h.off) all(World.settle()); }, World.WAIT + 50); }
     tell("net");
   });
 })();

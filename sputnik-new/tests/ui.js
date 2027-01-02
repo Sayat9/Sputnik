@@ -1,0 +1,23 @@
+/* Общая часть проверок в браузере: открывает игру на четырёх экранах сразу и даёт сценарию помощников. Сценарий — функция от них, возвращает обещание.
+   Запуск любого сценария: node tests/<имя>.js [папка для снимков] [экран]. Страница — index.html или PAGE. Ошибка на странице, в сети или в консоли — провал. */
+const { chromium } = require("playwright"), path = require("path"), assert = require("assert"), out = process.argv[2], only = process.argv[3];
+const SIZES = [["phone", 390, 844, 3], ["small", 360, 640, 2], ["desk", 1280, 800, 1], ["land", 844, 390, 2]].filter(s => !only || s[0] === only);
+const T = 475, g = (x, y) => ({ x: x + T, y: y + T });                 // клетка города → клетка мира
+const run = async (scenario, [tag, width, height, dpr]) => {
+  const b = await chromium.launch(), url = "file://" + (process.env.PAGE || path.join(__dirname, "..", "index.html"));
+  try {
+    const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: dpr }), bad = []; p.on("pageerror", e => bad.push(e.message)); p.on("requestfailed", r => bad.push(r.url())); p.on("console", m => m.type() === "error" && bad.push(m.text())); p.setDefaultTimeout(12000);
+    const shot = n => out && p.screenshot({ path: `${out}/${tag}-${n}.png` }), click = s => p.click(s), S = (f, a) => p.evaluate(f, a), stop = () => p.waitForFunction(() => !Game.map.walking), say = () => p.textContent(".say");
+    const calm = () => p.waitForFunction(() => !Game.map.striking && !Game.map.waiting && !Game.map.walking), tap = async c => { const q = await p.evaluate(c => Game.map.toScreen(c), c); await p.mouse.click(q.x, q.y); };
+    // монстры приходят только туда, где их проверяют
+    const quiet = () => S(() => { World.spawn = false; World.foes = {}; }), start = async () => { await click("text=Новая игра"); await p.fill("#name", "Хельга"); await click("[data-weapon=greataxe]"); await click("[data-act=start]"); await quiet(); await p.waitForTimeout(500); };
+    const banner = () => S(() => { const e = document.querySelector("#zone"); return e.classList.contains("on") ? e.textContent : ""; }), clash = () => S(() => { const z = document.querySelector("#zone").getBoundingClientRect(); return [...document.querySelectorAll(".hud button, .hud .mini:not([hidden]), .plate, .round")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.left < z.right && r.right > z.left && r.top < z.bottom && r.bottom > z.top; }).map(e => e.className || e.id || e.textContent).join(); });
+    const pos = () => S(() => ({ ...Game.S.pos })), put = q => S(q => { Object.assign(World.me, q); World.refresh(); Land.reveal(World.me, q.x, q.y); Game.map.cancel(); }, q);
+    // джойстик: тянуть в сторону dx, dy (1 — до упора) ms миллисекунд; сколько клеток прошёл и сколько раз споткнулся
+    const ride = async (dx, dy, ms, n) => { const sb = await (await p.$("#stick")).boundingBox(), sx = sb.x + sb.width / 2, sy = sb.y + sb.height / 2, R0 = sb.width * .3, a = await pos(); await S(() => { window.gaps = 0; window.spy = setInterval(() => { if (!Game.map.walking) window.gaps++; }, 10); }); await p.mouse.move(sx, sy); await p.mouse.down(); await p.mouse.move(sx + dx * R0, sy + dy * R0); await p.waitForTimeout(ms); const gaps = await S(() => { clearInterval(window.spy); return window.gaps; }); if (n) await shot(n); await p.mouse.up(); await stop(); const b = await pos(); return { x: b.x - a.x, y: b.y - a.y, gaps }; };
+    const equip = async (w, shots) => { await click(".round [data-win=bag]"); await click(`[data-pick=${w}]`); if (shots) await shot("a-bag"); const b = await p.$(`[data-swap=${w}]:not(:disabled)`); if (b) await b.click(); await click(".wbox header button"); assert.equal(await S(() => Game.S.hero.weapon), w); };
+    const over = async where => { const l = await p.evaluate(w => (document.documentElement.scrollWidth > innerWidth ? "страница " : "") + [...document.querySelectorAll(w)].filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 2; }).map(e => e.outerHTML.slice(0, 60) + e.scrollWidth + "/" + e.clientWidth).join("\n"), where); assert.ok(!l, "не помещается: " + l); };
+    await p.goto(url); await p.evaluate(() => document.fonts.ready); await scenario({ p, tag, shot, click, S, stop, say, calm, tap, quiet, start, banner, clash, pos, put, ride, equip, over, g, T }); assert.deepEqual(bad, []); console.log("ok", path.basename(process.argv[1], ".js"), tag);
+  } finally { await b.close(); }
+};
+module.exports = scenario => Promise.allSettled(SIZES.map(s => run(scenario, s))).then(l => l.forEach((r, i) => { if (r.status === "rejected") { console.error("ОШИБКА", SIZES[i][0], r.reason); process.exitCode = 1; } }));

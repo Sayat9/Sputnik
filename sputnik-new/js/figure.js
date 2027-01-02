@@ -4,7 +4,7 @@
    Новое оружие: строка в GEAR с позой и рисунком. Новых рисунков тела для этого не нужно.
    Готовый кадр переводится в пиксели и кэшируется: Figure.sprite(hero, dir, state, cell). */
 (function () {
-  const { O, sin, cos, mix, tone, E, L, G, two, rag, line, limb, P, W, it, LOOK } = Art, TAU = Math.PI * 2, RAD = Math.PI / 180;
+  const { O, sin, cos, mix, tone, E, L, LO, G, two, rag, line, limb, P, W, it, LOOK } = Art, TAU = Math.PI * 2, RAD = Math.PI / 180;
 
   /* ===== 5 поз тела =====
      d: lx — вынос кисти вбок, y0 — вынос кисти вперёд, wd — полуширина плеч. st — фаза шага (−1..1), b — дыхание (−1..1).
@@ -89,6 +89,10 @@
     longbow: { pose: "bow", back: Art.quiver(), act: "shoot", shot: "arrow", draw: s => bow(s, 1) },
     gloves: { pose: "guard", act: "punch", hands: "#7a5436", draw: () => {} },
     none: { free: 1, act: "punch", draw: () => {} },
+    // оружие гоблинов: в рюкзаке героя такого не бывает
+    "gob-knife": { pose: "one", act: "swing", len: 27, draw: () => { LO(`M0 5L0 -3`, "#4a2c1a", 2.6); P("M-2.6 -4L-3.4 -20L-1 -18L0 -27L3 -21L2.4 -15L3.6 -12L2.6 -4Z", Art.RUST, O, 1.3); L("M.6 -7L.8 -21", tone(Art.RUST, .5), 1, .7); } },
+    "gob-spear": { pose: "pole", act: "lunge", draw: () => W.spear.d(Art.RUST, 38, "#5f4a30", "#7a2c22") },
+    "gob-bow": { pose: "bow", back: Art.quiver("#5a4a30", "#7d8131"), act: "shoot", shot: "arrow", draw: s => bow(s, 0) },
     "tower-shield": { pose: "guard", act: "bash", over: 1, draw: () => G(0, -4, 0, () => Art.shieldF(["tower", "#6d4a2e", "#a8a49c"]), 1.3, 1.25) },
   };
 
@@ -109,7 +113,7 @@
     if (s.run) q = { ...q, dy: q.dy - 5 - Math.abs(st) * 2, tw: q.tw + sin(s.p * TAU * 2 + 1) * 5 };                                     // бег: корпус подан вперёд и трясётся
     s.sy = q.sy; s.loose = s.a > IMPACT - .02 && s.a < .9;
     G(0, 0, 0, () => {
-      two(m => E(m * wd * (.45 + r * .12), 3 + m * (st * 21 - r * 9) + q.dy * (m < 0 ? .9 : 0), 5, 7.8, "#3a2618", O, 1.5));                                   // ноги: шаг вперёд и назад
+      two(m => { const u = m * wd * (.45 + r * .12), v = 3 + m * (st * 21 - r * 9) + q.dy * (m < 0 ? .9 : 0), c = o.ft || "#3a2618"; if (v > q.dy + 14) { line([[u * .9, q.dy + 4], [u, v]], O, 9); line([[u * .9, q.dy + 4], [u, v]], tone(c, -.3), 6); } E(u, v, 5, 7.8, c, O, 1.5); });                 // ноги: шаг вперёд и назад; отставшая видна до колена
       if (g.len && s.a && !s.toss) trail(act, g.len, wd, s.a);
       G(0, q.dy, 0, () => {
       if (o.cape) cape(o.cape, wd * .92, st, s);
@@ -149,11 +153,11 @@
   const WALK = 8, IDLE = 4, HITS = 18, SPAN = 2.9, SIZE = 1.45;                              // кадров шага и дыхания; холст в клетках; масштаб тела
   const cache = new Map();
   // Мягкие края становятся ровными пикселями, цвета — ступенями, вокруг силуэта — тёмный контур.
-  function pixelate(x, n) {
-    const im = x.getImageData(0, 0, n, n), d = im.data, solid = new Uint8Array(n * n);
-    for (let i = 0; i < n * n; i++) { const k = i * 4; if (d[k + 3] > 120) { solid[i] = 1; for (let j = 0; j < 3; j++) d[k + j] = Math.min(255, Math.round((d[k + j] * 1.1 + 4) / 20) * 20); d[k + 3] = 255; } else d[k + 3] = 0; }
-    for (let y = 0; y < n; y++) for (let q = 0; q < n; q++) { const i = y * n + q; if (solid[i]) continue;
-      if ((q && solid[i - 1]) || (q < n - 1 && solid[i + 1]) || (y && solid[i - n]) || (y < n - 1 && solid[i + n])) { const k = i * 4; d[k] = 16; d[k + 1] = 10; d[k + 2] = 8; d[k + 3] = 255; } }
+  function pixelate(x, n, m = n) {
+    const im = x.getImageData(0, 0, n, m), d = im.data, solid = new Uint8Array(n * m);
+    for (let i = 0; i < n * m; i++) { const k = i * 4; if (d[k + 3] > 120) { solid[i] = 1; for (let j = 0; j < 3; j++) d[k + j] = Math.min(255, Math.round((d[k + j] * 1.1 + 4) / 20) * 20); d[k + 3] = 255; } else d[k + 3] = 0; }
+    for (let y = 0; y < m; y++) for (let q = 0; q < n; q++) { const i = y * n + q; if (solid[i]) continue;
+      if ((q && solid[i - 1]) || (q < n - 1 && solid[i + 1]) || (y && solid[i - n]) || (y < m - 1 && solid[i + n])) { const k = i * 4; d[k] = 16; d[k + 1] = 10; d[k + 2] = 8; d[k + 3] = 255; } }
     x.putImageData(im, 0, 0);
   }
   /* dir — шаги по 45° по часовой, 0 — вверх (в бою бывают половинки). state: { walk: 0..1 } — фаза шага или { idle: секунды } — дыхание;
@@ -168,10 +172,10 @@
     x.setTransform(1, 0, 0, 1, 0, 0); pixelate(x, n); if (cache.size > 700) cache.clear(); cache.set(key, cv); return cv;
   }
   const poseOf = w => (GEAR[w] ? GEAR[w].pose : "guard");
-  // Предмет карты в тех же пикселях.
+  // Предмет карты в тех же пикселях; big — размер в клетках, если он занимает не одну.
   function prop(kind, cell) {
-    const key = "prop" + kind + cell; let cv = cache.get(key); if (cv) return cv; const n = Math.round(cell * 1.3 / 2) * 2, k = cell * 1.12 / 100, x = (cv = Object.assign(document.createElement("canvas"), { width: n, height: n })).getContext("2d", { willReadFrequently: true });
-    x.setTransform(k, 0, 0, k, n / 2, n / 2); Art.use(x); Props.KIND[kind].draw(); x.setTransform(1, 0, 0, 1, 0, 0); pixelate(x, n); cache.set(key, cv); return cv;
+    const key = "prop" + kind + cell; let cv = cache.get(key); if (cv) return cv; const { draw, big } = Props.ART[kind], [n, m] = (big || [1, 1]).map(v => Math.round(cell * (v + .3) / 2) * 2), k = cell * (big ? 1 : 1.12) / 100, x = (cv = Object.assign(document.createElement("canvas"), { width: n, height: m })).getContext("2d", { willReadFrequently: true });
+    x.setTransform(k, 0, 0, k, n / 2, m / 2); Art.use(x); draw(); x.setTransform(1, 0, 0, 1, 0, 0); pixelate(x, n, m); cache.set(key, cv); return cv;
   }
-  window.Figure = { POSES, GEAR, IMPACT, sprite, prop, poseOf, aimOf: (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 8)) + 16) % 16 / 2, dirOf: (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8 };
+  window.Figure = { POSES, GEAR, IMPACT, sprite, prop, poseOf, pixelate, aimOf: (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 8)) + 16) % 16 / 2, dirOf: (dx, dy) => (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8 };
 })();

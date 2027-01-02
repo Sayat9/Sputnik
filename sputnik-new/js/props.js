@@ -14,5 +14,5 @@
   };
   // Расстановка тестовой карты. Предметы занимают клетку: пройти сквозь них нельзя.
   const LAYOUT = [["dummy", 6, 5], ["boulder", 3, 3], ["crate", 7, 3], ["crate", 8, 3], ["barrel", 8, 4], ["stones", 2, 6], ["stump", 5, 8], ["pillar", 1, 1], ["pillar", 8, 8], ["boulder", 0, 8], ["stones", 5, 1]];
-  window.Props = { KIND, make: () => LAYOUT.map(([kind, x, y], id) => ({ id, kind, x, y, name: KIND[kind].name, hp: KIND[kind].hp })) };
+  window.Props = { KIND, ART: { ...KIND }, make: () => LAYOUT.map(([kind, x, y], id) => ({ id, kind, x, y, name: KIND[kind].name, hp: KIND[kind].hp })) };
 })();

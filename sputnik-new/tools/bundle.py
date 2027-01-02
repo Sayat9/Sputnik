@@ -17,6 +17,6 @@ img = "const PACK = " + json.dumps(pack) + ";\nconst IMG = h => h.replace(/asset
 h = once(rd("index.html"), '<link rel="stylesheet" href="css/style.css">', "<style>" + css + "</style>")
 h = once(h, "<script src=\"js/version.js", "<script>window.NO_NET = true;</script>\n<script src=\"js/version.js")   # страница закрыта от сети
 h = once(h, "assets/logo.png", pack["assets/logo.png"])
-for n in ("version", "art", "data", "figure", "props", "town", "land", "net", "world", "party", "save", "stick", "map", "atlas", "app"):
+for n in ("version", "art", "data", "figure", "props", "beasts", "town", "sights", "land", "foes", "net", "world", "brawl", "party", "save", "stick", "map", "atlas", "app"):
     h = once(h, f'<script src="js/{n}.js"></script>', "<script>\n" + (img + app if n == "app" else rd(f"js/{n}.js")) + "</script>")
 pathlib.Path(sys.argv[1]).write_text(h, encoding="utf8")
