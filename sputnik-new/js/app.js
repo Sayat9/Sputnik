@@ -52,24 +52,25 @@
   const WIN = {
     status: ["Статус", () => { const h = S.hero, r = Data.race(h.race), w = Data.weapon(h.weapon), core = Data.core(h), side = Data.side(h), me = World.me;
       return `<section class="outfit"><div>${SLOTS.l.map(slot).join("")}</div><figure><img src="${Data.portrait(h)}" alt="Портрет героя"><figcaption>${esc(h.name)}</figcaption></figure><div>${SLOTS.r.map(slot).join("")}</div></section>
-      <h3>О персонаже</h3><dl><dt>Раса</dt><dd>${esc(r.name)}</dd><dt>Пол</dt><dd>${GENDERS[h.gender]}</dd><dt>Оружие</dt><dd>${esc(w.name)}${town() && !armed() ? ", убрано" : ""}</dd><dt>Урон</dt><dd>${Data.dmgText(h)}, ${w.type}</dd><dt>Дальность</dt><dd>${cells(Data.reach(h))}</dd><dt>Уровень</dt><dd>${Data.level(h)}, множитель прироста ${Data.num(Data.grow(h))}</dd></dl>
+      <h3>О персонаже</h3><dl><dt>Раса</dt><dd>${esc(r.name)}</dd><dt>Пол</dt><dd>${GENDERS[h.gender]}</dd><dt>Оружие</dt><dd>${esc(w.name)}${World.calm(me) ? ", убрано" : ""}</dd><dt>Урон</dt><dd>${Data.dmgText(h)}, ${w.type}</dd><dt>Дальность</dt><dd>${cells(Data.reach(h))}</dd><dt>Уровень</dt><dd>${Data.level(h)}, множитель прироста ${Data.num(Data.grow(h))}</dd></dl>
       <h3>Характеристики</h3><div class="stats">${Object.entries(Data.CORE).map(([k, n]) => `<div><small>${n}</small><b>${core[k]}</b></div>`).join("")}</div>
       <h3>Показатели</h3><dl class="side">${Object.entries(Data.SIDE).map(([k, [n, , u]]) => `<dt>${n}</dt><dd>${k === "hp" || k === "mp" ? Data.num(me[k]) + " из " : ""}${Data.num(side[k])}${u || ""}</dd>`).join("")}<dt>Скорость</dt><dd>${cells(Data.speed(h))}</dd><dt>Стрелы</dt><dd>${me.arrows}</dd>${me.stuck ? `<dt>Застряло стрел</dt><dd>${me.stuck}</dd>` : ""}</dl>
       <p class="have">${S.status === "player" ? "Твоего героя хранит ведущий." : Save.failed ? "Сохранить не получилось: нет доступа к памяти устройства." : `Игра сохраняется сама. Последний раз: ${new Date(Save.time).toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}.`}</p><button class="pbtn wide" data-act="quit"><b>Выйти в главное меню</b></button>`; }],
     room: ["Комната", () => { const n = Net, host = S.status === "host", l = [...new Set([...World.order(), ...World.list()])], dot = on => `<i class="dot${on ? " on" : ""}"></i>`;
       return `${n.code ? `<p class="codecap">Код комнаты</p><p class="code" id="code">${esc(n.code)}</p>` : ""}<p class="roomsay" role="status">${esc(Party.error || (n.status === "starting" ? "Создаю комнату…" : host ? "Отправь код друзьям: они выбирают «Сетевая игра» → «Игрок»." : n.status === "online" ? "Ты в комнате ведущего." : "Связь пропала. Подключаюсь снова…"))}</p>
       ${host && n.code ? `<button class="pbtn wide" data-act="copy"><b>${S.copied ? "Скопировано" : "Скопировать код"}</b></button>` : ""}${host && !n.code && n.status === "off" ? `<button class="pbtn wide gold" data-act="room"><b>Попробовать ещё раз</b></button>` : ""}
-      <h3>Герои: ${l.length} из ${Party.MAX}</h3><ul class="crew">${l.map(h => `<li>${dot(!h.off)}<span>${esc(h.hero.name)}<small>${h.id === "host" ? "ведущий" : h.off ? "нет связи" : "игрок"}${h.id === World.id ? ", это ты" : ""}${h.down ? ", пал" : h.at === "town" ? ", в городе" : World.goes(h) ? ", сейчас ходит" : ""}</small></span>${host && h.id !== World.id && World.goes(h) ? `<button class="pbtn small" data-skip="${h.id}"><b>Пропустить</b></button>` : ""}${host && h.id !== World.id ? `<button class="pbtn small" data-kick="${h.id}"><b>${S.kick === h.id ? "Точно?" : "Убрать"}</b></button>` : ""}</li>`).join("")}</ul>
+      <h3>Герои: ${l.length} из ${Party.MAX}</h3><ul class="crew">${l.map(h => `<li>${dot(!h.off)}<span>${esc(h.hero.name)}<small>${h.id === "host" ? "ведущий" : h.off ? "нет связи" : "игрок"}${h.id === World.id ? ", это ты" : ""}${h.down ? ", пал" : h.at === "land" ? ", " + Land.place(h).toLowerCase() : World.goes(h) ? ", сейчас ходит" : ""}</small></span>${host && h.id !== World.id && World.goes(h) ? `<button class="pbtn small" data-skip="${h.id}"><b>Пропустить</b></button>` : ""}${host && h.id !== World.id ? `<button class="pbtn small" data-kick="${h.id}"><b>${S.kick === h.id ? "Точно?" : "Убрать"}</b></button>` : ""}</li>`).join("")}</ul>
       ${n.logs.length ? `<details><summary>Журнал связи</summary><pre>${esc(n.logs.slice(-20).join("\n"))}</pre></details>` : ""}
       <button class="pbtn wide" data-act="${host ? "close" : "quit"}"><b>${host ? "Закрыть комнату" : "Выйти из комнаты"}</b></button>`; }],
     bag: ["Рюкзак", () => { const cur = S.hero.weapon, w = Data.weapon(S.pick || cur), on = w.id === cur;
-      return `<div class="bagsel"><img src="assets/items/${w.id}.webp" alt=""><div><b>${esc(w.name)}</b><span>Урон ${Data.dmgText(as(w.id))}, ${w.type}. Дальность: ${cells(Data.reach(as(w.id)))}.${on ? "" : town() ? (armed() ? "" : " В городе оружие убрано.") : !World.mine ? " Сменить можно в свой ход." : World.me.bonus ? " Доп. действие уже потрачено." : " Смена: доп. действие."}</span></div><button class="pbtn${on ? "" : " gold"}" data-swap="${w.id}"${on || !(armed() || (World.mine && !World.me.bonus)) ? " disabled" : ""}><b>${on ? "В руках" : "Взять"}</b></button></div>
+      return `<div class="bagsel"><img src="assets/items/${w.id}.webp" alt=""><div><b>${esc(w.name)}</b><span>Урон ${Data.dmgText(as(w.id))}, ${w.type}. Дальность: ${cells(Data.reach(as(w.id)))}.${on ? "" : wide() ? (World.calm(World.me) ? " В городе оружие убрано." : "") : !World.mine ? " Сменить можно в свой ход." : World.me.bonus ? " Доп. действие уже потрачено." : " Смена: доп. действие."}</span></div><button class="pbtn${on ? "" : " gold"}" data-swap="${w.id}"${on || (wide() ? World.calm(World.me) : !World.mine || World.me.bonus) ? " disabled" : ""}><b>${on ? "В руках" : "Взять"}</b></button></div>
       <div class="baggrid">${WEAPONS.filter(q => World.me.bag.includes(q.id)).map(q => `<button class="slot full${q.id === cur ? " worn" : ""}" data-pick="${q.id}" aria-pressed="${q.id === w.id}" aria-label="${esc(q.name)}${q.id === cur ? ", в руках" : ""}"><img src="assets/items/${q.id}.webp" alt=""><small>${esc(q.name)}</small></button>`).join("")}<div class="slot full ammo" role="img" aria-label="Стрелы: ${World.me.arrows}">${icon("arrows", "#d8b67c", "#d2553c")}<small>Стрелы ×${World.me.arrows}</small></div>${"<div class=\"slot\"></div>".repeat(5)}</div>`; }],
     shop: ["Магазин", () => `<p>Товаров пока нет.</p><div class="baggrid shelf">${"<div class=\"slot\"></div>".repeat(12)}</div>`],
-    map: ["Карта", () => `<div class="atlas"><canvas id="atlas" aria-label="Карта места: ${Places[World.me.at].name}"></canvas><div class="zoom"><button class="pbtn small" data-zoom="1.6" aria-label="Ближе"><b>+</b></button><button class="pbtn small" data-zoom="0.625" aria-label="Дальше"><b>−</b></button><button class="pbtn small" data-zoom="0"><b>К герою</b></button></div></div>`],
+    map: ["Карта", () => `<div class="atlas"><canvas id="atlas" aria-label="Карта: ${Land.place(World.me)}"></canvas><div class="zoom"><button class="pbtn small" data-zoom="1.6" aria-label="Ближе"><b>+</b></button><button class="pbtn small" data-zoom="0.625" aria-label="Дальше"><b>−</b></button><button class="pbtn small" data-zoom="0"><b>К герою</b></button></div></div>`],
   };
-  const town = () => !!World.me && World.me.at === "town", armed = () => town() && Town.yard(World.me), roaming = () => town() && !armed(); let atlas = null;
-  function win() { const el = $("win"); if (!el) return; if (S.win === "map" && atlas && atlas.at === World.me.at && $("atlas")) return atlas.paint(); const old = el.querySelector(".scroll"), top = old && el.dataset.w === S.win ? old.scrollTop : 0; el.hidden = !S.win; el.dataset.w = S.win; el.innerHTML = S.win ? `<section class="wbox" role="dialog" aria-label="${WIN[S.win][0]}"><header><h2>${WIN[S.win][0]}</h2><button class="pbtn small" data-win="">Закрыть</button></header><div class="scroll">${WIN[S.win][1]()}</div></section>` : ""; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; atlas = null; if (S.win === "map") { el.querySelector("h2").textContent = Places[World.me.at].name; atlas = Atlas.big(el); } }
+  const wide = () => !!World.me && World.me.at === "land", armed = () => wide() && World.fight(World.me), roaming = () => wide() && !armed();                 // большой мир; бой в нём; свободная ходьба
+  let atlas = null;
+  function win() { const el = $("win"); if (!el) return; if (S.win === "map" && atlas && atlas.at === World.me.at && $("atlas")) return atlas.paint(); const old = el.querySelector(".scroll"), top = old && el.dataset.w === S.win ? old.scrollTop : 0; el.hidden = !S.win; el.dataset.w = S.win; el.innerHTML = S.win ? `<section class="wbox" role="dialog" aria-label="${WIN[S.win][0]}"><header><h2>${WIN[S.win][0]}</h2><button class="pbtn small" data-win="">Закрыть</button></header><div class="scroll">${WIN[S.win][1]()}</div></section>` : ""; const n = el.querySelector(".scroll"); if (n) n.scrollTop = top; atlas = null; if (S.win === "map") { el.querySelector("h2").textContent = Land.place(World.me); atlas = Atlas.big(el); } }
   function openWin(w) { if ((map.walking && !roaming()) || map.striking) return; Stick.drop(); if (map.moving || map.attacking) map.cancel(); if (w !== "shop" && S.win !== "shop") S.panel = ""; S.win = w; S.pick = ""; S.kick = "";                 // из магазина возвращаемся в разговор
     win(); deck(); }
 
@@ -97,7 +98,7 @@
     smith: { text: "Кузнец: «Заходи. Что нужно?»", shop: true, help: "Кузнец торгует оружием и бронёй. Открой «Магазин», чтобы посмотреть товары: пока полки пусты." },
     board: { text: "Объявлений пока нет." },
   };
-  const SAY = { fountain: "Фонтан в центре города.", hatch: "Канализационный люк: закрыт.", yard: "Площадка: бой с манекенами, стрелы не тратятся. Уйти: «Движение».", north: "Северный выход: пока закрыт.", west: "Западный выход: пока закрыт.", east: "Восточный выход: пока закрыт.", smith: "Кузница: можно поговорить с кузнецом.", board: "Доска объявлений: можно прочитать." };
+  const SAY = { fountain: "Фонтан в центре города.", hatch: "Канализационный люк: закрыт.", yard: "Площадка: бой с манекенами, стрелы не тратятся. Уйти: «Движение».", north: "Северный выход: дальше пшеничные поля.", west: "Западный выход: дальше поля.", east: "Восточный выход: дальше поля.", south: "Южный выход: дальше каменистая земля.", smith: "Кузница: можно поговорить с кузнецом.", board: "Доска объявлений: можно прочитать." };
   /* ===== вне боя: нижняя панель с джойстиком. Пока герой идёт, она не пересоздаётся — меняются только надпись и кнопка ===== */
   const canTalk = () => { const s = Town.near(World.me); return !!s && !!TALK[s.id]; }, hands = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
   const roamSay = () => { const s = Town.near(World.me); return S.note ? esc(S.note) : s ? esc(SAY[s.id] || `${s.name}: пока закрыто.`) : hands ? "Стрелки: нажать – шаг, держать – бег." : "Тяни слегка – шаг, сильно – бег."; };
@@ -105,16 +106,25 @@
 
   /* ===== круглая карта в углу и названия мест на крышах ===== */
   const MINI = () => (innerHeight < 700 ? 84 : 104);                                    // размер круглой карты; в стиле он же — --mini
-  function locale() { const g = app.querySelector(".game"), el = $("mini"); if (!g || !World.me) return; g.classList.toggle("town", town()); g.style.setProperty("--mini", MINI() + "px"); el.hidden = !S.mini; if (S.mini) Atlas.mini(el.querySelector("canvas"), true); }
+  function locale() { const g = app.querySelector(".game"), el = $("mini"); if (!g || !World.me) return; g.classList.toggle("wide", wide()); g.style.setProperty("--mini", MINI() + "px"); el.hidden = !S.mini; if (S.mini) Atlas.mini(el.querySelector("canvas"), true); }
   function signs() {
-    const fx = $("fx"), l = town() ? Town.sites : []; if (!l.length) { for (const e of fx.querySelectorAll(".sign")) e.remove(); return; } const b = app.querySelector(".stage").getBoundingClientRect();
+    const fx = $("fx"), l = wide() ? Town.sites : []; if (!l.length) { for (const e of fx.querySelectorAll(".sign")) e.remove(); return; } const b = app.querySelector(".stage").getBoundingClientRect();
     for (const s of l) { let e = $("sg-" + s.id); if (!e) { e = Object.assign(document.createElement("b"), { className: "sign", id: "sg-" + s.id, textContent: s.name }); fx.prepend(e); } const [x, y, w, h] = s.r, q = map.toScreen({ x: x + w / 2 - .5, y: y + h / 2 - .5 }), c = map.cell; e.style.transform = `translate(${Math.round(q.x - b.left)}px, ${Math.round(q.y - b.top + c * .62)}px) translateX(-50%)`; e.hidden = q.x < b.left - 90 || q.x > b.right + 90 || q.y < b.top - 60 || q.y > b.bottom + 30; }
+  }
+
+  /* ===== название области: вошёл — на SHOW мс появляется вверху экрана =====
+     Табличка одна: новое название сменяет прежнее, наложиться они не могут. Показали одно и то же дважды за SHORT мс — следующие MUTE мс при входе молчим. */
+  const SHOW = 2800, SHORT = 10000, MUTE = 10000, entry = { zone: "", log: {} };
+  function crossing() {
+    const el = $("zone"), p = map.where, z = wide() ? Land.zone(Math.round(p.x), Math.round(p.y)) : { id: "" }, now = performance.now(); if (!el || z.id === entry.zone) return; entry.zone = z.id; el.classList.remove("on"); clearTimeout(entry.timer);
+    if (!z.id) return; const q = entry.log[z.id] || (entry.log[z.id] = { shown: [], mute: 0 }); if (now < q.mute) return; q.shown = [...q.shown.filter(t => now - t < SHORT), now]; if (q.shown.length > 1) { q.shown = []; q.mute = now + MUTE; }
+    el.textContent = z.name; void el.offsetWidth; el.classList.add("on"); entry.timer = setTimeout(() => el.classList.remove("on"), SHOW);
   }
 
   /* ===== имя, здоровье и мана у каждого героя =====
      Табличка стоит над героем или под ним — там, где не закрывает предмет, другого героя, оружие в его руках или окошко урона. */
   function plates(list) {
-    const fx = $("fx"); if (!fx || !map) return; signs(); if (Atlas.seek()) Save.touch(); if (S.mini) Atlas.mini($("mini").querySelector("canvas")); if (S.win === "map" && atlas) atlas.paint(); const st = app.querySelector(".stage"), box = st.getBoundingClientRect(), c = map.cell, t = map.target, tipY = t && ($("tip").classList.contains("under") ? t.y + 1 : t.y - 1), seen = new Set();
+    const fx = $("fx"); if (!fx || !map) return; signs(); crossing(); if (S.mini) Atlas.mini($("mini").querySelector("canvas")); if (S.win === "map" && atlas) atlas.paint(); const st = app.querySelector(".stage"), box = st.getBoundingClientRect(), c = map.cell, t = map.target, tipY = t && ($("tip").classList.contains("under") ? t.y + 1 : t.y - 1), seen = new Set();
     for (const { x, y, h, v } of list) {
       seen.add("pl-" + h.id); let el = $("pl-" + h.id); if (!el) { el = Object.assign(document.createElement("div"), { className: "plate", id: "pl-" + h.id, innerHTML: "<b></b><i class=\"hp\"><u></u></i><i class=\"mp\"><u></u></i>" }); fx.prepend(el); }
       const s = Data.side(h.hero), hp = v.hold ? v.hold.hp : h.hp, down = h.down && !v.hold, now = World.goes(h) && list.length > 1, key = [h.hero.name, hp, h.mp, h.off, down, h.guard, now].join(); if (el.dataset.k !== key) { el.dataset.k = key; el.firstChild.textContent = (now ? "▸ " : "") + h.hero.name + (down ? " (пал)" : h.off ? " (нет связи)" : h.guard ? " (защита)" : ""); el.classList.toggle("now", now); el.classList.toggle("down", down); el.querySelector(".hp u").style.width = Math.max(0, Math.min(1, hp / s.hp)) * 100 + "%"; el.querySelector(".mp u").style.width = Math.max(0, Math.min(1, h.mp / s.mp)) * 100 + "%"; el.classList.toggle("off", h.off); }
@@ -122,7 +132,7 @@
         const price = m => { const j = h.y + m, look = h.dir % 8, up = look > 6.4 || look < 1.6, down = look > 2.4 && look < 5.6; let k = m < 0 ? (up ? 1 : 0) : (down ? 1 : 0) + .1; for (const [d, w] of [[0, 2], [-1, .6], [1, .6]]) if (World.busy(h.x + d, j, h.id)) k += w; if (h.id === World.id && t && tipY === j && Math.abs(t.x - h.x) < 3) k += 3; if (m > 0 && h.y === map.N - 1 && map.toScreen({ x: h.x, y: h.y + 1 }).y > box.bottom) k += 5; return k; };
         v.side = price(-1) <= price(1) ? -1 : 1;
       }
-      const q = map.toScreen({ x, y }), w = el.offsetWidth / 2 + 3, hgt = el.offsetHeight; el.style.transform = `translate(${Math.round(Math.max(w, Math.min(box.width - w, q.x - box.left)) - w + 3)}px, ${Math.round(q.y - box.top + (v.side < 0 ? -c * .67 - hgt : c * .67))}px)`;
+      const q = map.toScreen({ x, y }); el.hidden = q.x < box.left - c || q.x > box.right + c || q.y < box.top - c || q.y > box.bottom + c; if (el.hidden) continue; const w = el.offsetWidth / 2 + 3, hgt = el.offsetHeight; el.style.transform = `translate(${Math.round(Math.max(w, Math.min(box.width - w, q.x - box.left)) - w + 3)}px, ${Math.round(q.y - box.top + (v.side < 0 ? -c * .67 - hgt : c * .67))}px)`;
     }
     for (const el of fx.querySelectorAll(".plate")) if (!seen.has(el.id)) el.remove();
   }
@@ -135,7 +145,7 @@
       <img class="logo" src="assets/logo.png" alt="" width="132" height="132">
       <p class="eyebrow">Выживание за варвара</p><h1>Лабиринт Рафдонии</h1><div class="rule"><span></span></div>
       <p class="sub">Раз в месяц открываются врата лабиринта. Спустись за камнями и вернись живым.</p>
-      ${was ? `<button class="btn primary big" data-act="resume">Продолжить<small>${esc(heroOf(was).name)}, ${Places[was.world.heroes[was.id].at].name.toLowerCase()}${was.status === "host" ? ", комната" : ""}</small></button>` : ""}${S.broken ? `<p class="err" role="alert">Сохранение не открылось.</p>` : ""}
+      ${was ? `<button class="btn primary big" data-act="resume">Продолжить<small>${esc(heroOf(was).name)}, ${Land.place(was.world.heroes[was.id]).toLowerCase()}${was.status === "host" ? ", комната" : ""}</small></button>` : ""}${S.broken ? `<p class="err" role="alert">Сохранение не открылось.</p>` : ""}
       <button class="btn${was ? "" : " primary"} big" data-act="new">Новая игра</button>
       <button class="btn big" data-go="net">Сетевая игра</button>
       <button class="btn big" data-go="settings">Настройки</button>
@@ -162,7 +172,7 @@
       <section><h2>Оружие</h2>${weaponGrid(d.weapon)}</section></main>`; },
     game: () => { const h = S.hero; return `<main class="game"><div class="stage"><canvas id="map" aria-label="Место вокруг героя"></canvas><div class="fx" id="fx"><div class="tip" id="tip" hidden></div></div>
       <div class="hud"><div class="mini" id="mini" hidden><button data-act="map" aria-label="Открыть большую карту"><canvas></canvas></button><button class="minix" data-act="mini-off" aria-label="Убрать карту">×</button></div><button class="mug" data-win="status" aria-label="${esc(h.name)}: статус персонажа"><img src="${Data.portrait(h)}" alt=""><span><b>${esc(h.name)}</b><i>${esc(Data.race(h.race).name)}</i></span></button>${S.status === "solo" ? "" : `<button class="pbtn small" id="chip" data-win="room"></button>`}</div>
-      <div class="round"><button data-win="bag" aria-label="Рюкзак">${icon("bag", "#a8703c", "#f4d48e")}</button><button data-act="map" aria-label="Карта">${icon("map", "#e2cf9c", "#b8412c")}</button></div><div class="strip" id="strip"></div><div class="scene" id="scene" hidden><img data-id="smith" src="assets/town/smith.webp" alt="Кузница" hidden><img data-id="board" src="assets/town/board.webp" alt="Доска объявлений" hidden></div></div>
+      <div class="round"><button data-win="bag" aria-label="Рюкзак">${icon("bag", "#a8703c", "#f4d48e")}</button><button data-act="map" aria-label="Карта">${icon("map", "#e2cf9c", "#b8412c")}</button></div><div class="zone" id="zone" role="status"></div><div class="strip" id="strip"></div><div class="scene" id="scene" hidden><img data-id="smith" src="assets/town/smith.webp" alt="Кузница" hidden><img data-id="board" src="assets/town/board.webp" alt="Доска объявлений" hidden></div></div>
       <div class="deck" id="deck"></div><div class="win" id="win" hidden></div></main>`; },
   };
   const weaponGrid = cur => Object.entries(Figure.POSES).map(([k, p]) => `<h3>${p.name}</h3><div class="grid weapons">${WEAPONS.filter(w => Figure.poseOf(w.id) === k).map(w => `<button class="tile" data-weapon="${w.id}" aria-pressed="${cur === w.id}"><img src="assets/items/${w.id}.webp" alt="" loading="lazy"><b>${esc(w.name)}</b><small>${Data.dmgText({ ...S.draft, weapon: w.id })}</small></button>`).join("")}</div>`).join("");
@@ -174,9 +184,9 @@
       if (roaming()) return `<div class="roam"><p class="say" role="status">${roamSay()}</p>
         <div class="stick" id="stick" role="img" aria-label="Джойстик: тяни в сторону, куда идти">${[0, 90, 180, 270].map(r => `<i style="--r:${r}deg"></i>`).join("")}<b></b></div>
         <div class="side"><button class="pbtn" data-act="talk"${canTalk() ? "" : " disabled"}>${icon("talk", "#f0e6d0", "#8a5a2c")}<b>Взаимо&shy;действие</b></button><button class="pbtn" data-act="back">${icon("door", "#8b8177", "#c98a4a")}<b>В тестовую комнату</b></button></div></div>`;
-      if (town()) {
+      if (wide()) {
         const m = map && map.moving, a = map && map.attacking, t = a && map.target, w = map && !ready();
-        const say = S.note ? esc(S.note) : map && map.walking ? "Герой в пути…" : map && map.waiting ? "Жду ответа ведущего…" : map && map.striking ? "Удар!" : t ? `${map.risk.length ? `На пути ещё манекен: попасть ${chance(map.risk)}%.` : "Манекен."} Нажми ещё раз, чтобы ${map.tossing ? "бросить" : "ударить"}.` : a ? "Выбери манекен." : m ? `Выбери клетку: до ${Town.STEPS} шагов. Карту можно двигать пальцем.` : S.last ? esc(S.last) + "." : SAY.yard;
+        const say = S.note ? esc(S.note) : map && map.walking ? "Герой в пути…" : map && map.waiting ? "Жду ответа ведущего…" : map && map.striking ? "Удар!" : t ? `${map.risk.length ? `На пути ещё манекен: попасть ${chance(map.risk)}%.` : "Манекен."} Нажми ещё раз, чтобы ${map.tossing ? "бросить" : "ударить"}.` : a ? "Выбери манекен." : m ? `Выбери клетку: до ${Town.STEPS} шагов. Карту можно двигать пальцем.` : S.last ? esc(S.last) + "." : Town.yard(World.me) ? SAY.yard : "Рядом враг: идёт бой.";
         return `<div class="top"><p class="say" role="status">${say}</p></div><div class="acts four">
         <button class="pbtn${m ? " on" : ""}" data-act="move" aria-pressed="${!!m}"${w ? " disabled" : ""}>${icon("move")}<b>${m ? "Отмена" : "Движение"}</b></button>
         <button class="pbtn${a ? " war" : ""}" data-act="attack" aria-pressed="${!!a}"${w ? " disabled" : ""}>${icon("attack", "#dfe7ea", "#d6a64c")}<b>${a ? "Отмена" : "Атака"}</b></button>
@@ -198,7 +208,7 @@
       <div class="picks">${t.shop ? `<button class="pbtn" data-win="shop"><b>Магазин</b></button>` : ""}${t.help ? `<button class="pbtn${S.page ? " on" : ""}" data-act="help" aria-pressed="${!!S.page}"><b>Инструкция</b></button>` : ""}<button class="pbtn" data-panel=""><b>Закрыть</b></button></div></section>`; },
     skills: () => {
       const D = Data.DASH, h = World.me, mine = World.mine, far = Data.dash(S.hero) - h.moved, spear = S.hero.weapon === "spear", row = (act, ic, name, text, cost, why) => `<button class="pbtn skill" data-act="${act}"${why || !mine ? " disabled" : ""}>${ic}<span><b>${name}</b><small>${why || text}</small></span><em>${cost}</em></button>`;
-      if (town()) return box("Навыки", row("toss", icon("toss", "#a8703c", "#dfe7ea"), "Бросок копья", `До ${cells(Data.reach(S.hero, true)).replace("клетки", "клеток")}, копьё вернётся`, "", !armed() ? "Только на площадке" : spear ? "" : "Сначала возьми копьё в руки").replace(/ disabled/, armed() && spear ? "" : " disabled"));
+      if (wide()) return box("Навыки", row("toss", icon("toss", "#a8703c", "#dfe7ea"), "Бросок копья", `До ${cells(Data.reach(S.hero, true)).replace("клетки", "клеток")}, копьё вернётся`, "", !armed() ? "Только в бою" : spear ? "" : "Сначала возьми копьё в руки").replace(/ disabled/, armed() && spear ? "" : " disabled"));
       return box("Навыки", `${mine ? "" : `<p class="have">Навыки доступны в свой ход.</p>`}${row("dash", icon("dash", "#c98a4a", "#8fd0ff"), "Рывок", `Бегом до ${cells(Math.max(0, far))}, доп. действие`.replace("клетки,", "клеток,"), `${D.mp} мана`, h.bonus ? "Доп. действие уже потрачено" : h.mp < D.mp ? "Не хватает маны" : far < 1 ? "Шаги кончились" : "")}
       ${h.bag.includes("spear") ? row("toss", icon("toss", "#a8703c", "#dfe7ea"), "Бросок копья", `До ${Data.reach(S.hero, true)} клеток, основное действие`, "", spear ? "" : "Сначала возьми копьё в руки") : ""}
       ${row("rest", icon("rest", "#ffe58a", "#e2632a"), "Отдых", "Всё здоровье и мана, основное действие", "", "")}<p class="have">Мана: ${Data.num(h.mp)} из ${Data.num(Data.side(S.hero).mp)}</p>`); },
@@ -217,7 +227,7 @@
     app.className = S.screen; app.innerHTML = VIEW[S.screen](); const m = app.querySelector("main"); if (top) m.scrollTop = top;
     if (S.screen === "menu") upd();
     if (S.screen === "create") doll();
-    if (S.screen === "game") { map = GameMap.create($("map"), { settings: () => S.settings, send, onState: () => { deck(); tip(); strip(); }, onHit: hit, onDraw: plates, room: () => (S.mini ? MINI() + 14 : 0) }); locale(); deck(); chip(); win(); strip(); }
+    if (S.screen === "game") { map = GameMap.create($("map"), { settings: () => S.settings, send, onState: () => { deck(); tip(); strip(); }, onHit: hit, onDraw: plates, room: () => (S.mini ? MINI() + 14 : 0) }); entry.zone = ""; locale(); deck(); chip(); win(); strip(); }
   }
   /* ===== сеть ===== */
   // quiet — шаг свободной ходьбы: отказ (клетку заняли) ничего не пишет на экран
@@ -252,10 +262,10 @@
     "net-start": () => { if (S.net === "player" && !/^[A-Z2-9]{5}$/.test(S.code)) { $("err").textContent = "Введи код из 5 букв и цифр."; $("roomcode").focus(); return; } S.status = S.net; go("create"); },
     rename: () => { const l = Data.NAMES[S.draft.gender].filter(n => n !== S.draft.name); S.draft.name = l[Math.floor(Math.random() * l.length)]; $("name").value = S.draft.name; $("err").textContent = ""; save(); },
     start: () => { const n = S.draft.name.trim(), was = S.status !== "player" && Save.read(); if (!n) { $("err").textContent = "Введи имя или нажми «Случайное»."; $("name").focus(); return; }
-      if (was && !S.sure) { S.sure = true; $("err").textContent = `Сохранение одно: ${heroOf(was).name} пропадёт. Нажми «Начать» ещё раз, если согласен.`; $("err").scrollIntoView({ block: "center" }); return; } Atlas.known.clear(); S.room = ""; const hero = { ...S.draft, name: n };
+      if (was && !S.sure) { S.sure = true; $("err").textContent = `Сохранение одно: ${heroOf(was).name} пропадёт. Нажми «Начать» ещё раз, если согласен.`; $("err").scrollIntoView({ block: "center" }); return; } S.room = ""; const hero = { ...S.draft, name: n };
       if (S.status === "player") { go("join"); Party.join(S.code, hero); return; } World.begin("host", hero); go("game"); Save.now(); if (S.status === "host") { ACT.room(); openWin("room"); } },
     // Продолжить: мир как был; комната ведущего открывается под тем же кодом, и друзья возвращаются к своим героям.
-    resume: () => { const s = Save.read(); try { World.unpack(s.id, s.world); } catch (e) { S.broken = true; return render(); } Atlas.known.clear(); for (const k of s.known || []) Atlas.known.add(k); S.status = s.status === "host" && !window.NO_NET ? "host" : "solo"; go("game"); S.room = s.room; if (S.status === "host") ACT.room(); },
+    resume: () => { const s = Save.read(); try { World.unpack(s.id, s.world); } catch (e) { S.broken = true; return render(); } S.status = s.status === "host" && !window.NO_NET ? "host" : "solo"; go("game"); S.room = s.room; if (S.status === "host") ACT.room(); },
     room: () => { Party.host(S.room); },
     close: () => { leave(); S.win = ""; render(); },
     copy: async () => { let ok = true; try { await navigator.clipboard.writeText(Net.code); } catch (e) { const r = document.createRange(), s = getSelection(); r.selectNodeContents($("code")); s.removeAllRanges(); s.addRange(r); ok = document.execCommand("copy"); s.removeAllRanges(); } S.copied = ok; win(); setTimeout(() => { S.copied = false; if (S.win === "room") win(); }, 1500); },
@@ -270,7 +280,7 @@
     "mini-off": () => { S.mini = false; locale(); map.relayout(); },
     talk: () => { S.talk = Town.near(World.me).id; S.page = ""; S.panel = "talk"; if (map.moving || map.attacking) map.cancel(); deck(); },
     help: () => { S.page = S.page ? "" : "help"; deck(); },
-    enter: () => order({ k: "go", to: "town" }), back: () => order({ k: "go", to: "hall" }),
+    enter: () => order({ k: "go", to: "land" }), back: () => order({ k: "go", to: "hall" }),
     quit: () => { leave(); go("menu"); },
   };
   app.addEventListener("click", e => {
@@ -291,7 +301,7 @@
   }
   document.addEventListener("keydown", e => { if (e.key === "Escape") back(); });
   window.addEventListener("resize", () => setTimeout(() => { tip(); locale(); }, 60));
-  Save.auto(() => (S.screen === "game" && S.status !== "player" && World.me ? { status: S.status, room: (S.status === "host" && Net.code) || S.room, id: World.id, known: [...Atlas.known], world: World.pack() } : null));
+  Save.auto(() => (S.screen === "game" && S.status !== "player" && World.me ? { status: S.status, room: (S.status === "host" && Net.code) || S.room, id: World.id, world: World.pack() } : null));
   Stick.init({ can: () => S.screen === "game" && !S.win && !S.panel && !!map && roaming(), steer: s => { if (s) S.note = ""; if (map) map.steer(s); }, step: a => { S.note = ""; map.step(a); } });
   window.Game = { S, back, get map() { return map; }, get atlas() { return atlas; } };
   render(); if (APP) APP.ready();
